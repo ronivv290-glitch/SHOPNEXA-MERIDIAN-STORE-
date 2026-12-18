@@ -257,6 +257,26 @@ export function CheckoutView() {
       return;
     }
 
+    if (!address.full_name.trim() || !address.mobile.trim()) {
+      showToast(
+        tr(language, 'Please enter your full name and mobile number.', 'অনুগ্রহ করে আপনার পুরো নাম ও মোবাইল নম্বর লিখুন।'),
+        'error'
+      );
+      return;
+    }
+
+    if ((paymentMethod === 'bkash' || paymentMethod === 'nagad' || paymentMethod === 'international_card') && !transactionId.trim()) {
+      showToast(
+        tr(
+          language,
+          'Please enter your payment Transaction ID before confirming.',
+          'অর্ডার নিশ্চিত করার আগে পেমেন্ট ট্রানজেকশন আইডি লিখুন।'
+        ),
+        'error'
+      );
+      return;
+    }
+
     setSubmitting(true);
     try {
       if (authToken && saveAddressToAccount && !address.id) {

@@ -1467,7 +1467,7 @@ app.post('/api/admin/auth/step2-password', authLimiter, (req, res) => {
 
   const payload = verifyToken(stepToken);
   if (!payload || payload.role !== 'admin_step_2' || isChallengeTokenBurned(stepToken)) {
-    res.status(401).json({ restart: true, error: 'Authentication step expired. Please start from Step 1.' });
+    res.status(401).json({ restart: true, error: 'Authentication session expired. Please start again.' });
     return;
   }
 
@@ -1480,7 +1480,7 @@ app.post('/api/admin/auth/step2-password', authLimiter, (req, res) => {
     res.status(401).json({
       restart: locked,
       error: locked
-        ? 'Too many incorrect password attempts. Please start again from Step 1.'
+        ? 'Too many incorrect password attempts. Please start again.'
         : 'Incorrect administrator password.',
     });
     return;
@@ -1707,7 +1707,7 @@ app.post('/api/admin/auth/step4-gmail-otp/verify', authLimiter, (req, res) => {
     res.status(401).json({
       restart: locked,
       error: locked
-        ? 'Too many incorrect verification code attempts. Please start again from Step 1.'
+        ? 'Too many incorrect verification code attempts. Please start again.'
         : 'Incorrect Gmail verification code. Please check your inbox and try again.',
     });
     return;
@@ -1731,7 +1731,7 @@ app.post('/api/admin/auth/step4-gmail-otp/resend', authLimiter, async (req, res)
 
   const payload = verifyToken(stepToken);
   if (!payload || payload.role !== 'admin_step_4' || isChallengeTokenBurned(stepToken)) {
-    res.status(401).json({ restart: true, error: 'Verification session expired. Please start again from Step 1.' });
+    res.status(401).json({ restart: true, error: 'Verification session expired. Please start again.' });
     return;
   }
 
@@ -1821,7 +1821,7 @@ app.post('/api/admin/auth/step4-secret-code/verify', authLimiter, (req, res) => 
   }
 
   if (secretCode.length < 4) {
-    res.status(400).json({ error: 'Please enter your Step 4 Secret Passcode.' });
+    res.status(400).json({ error: 'Please enter your security passcode.' });
     return;
   }
 
@@ -1834,8 +1834,8 @@ app.post('/api/admin/auth/step4-secret-code/verify', authLimiter, (req, res) => 
     res.status(401).json({
       restart: locked,
       error: locked
-        ? 'Too many incorrect secret passcode attempts. Please start again from Step 1.'
-        : 'Incorrect Step 4 Secret Passcode. Please try again.',
+        ? 'Too many incorrect passcode attempts. Please start again.'
+        : 'Incorrect security passcode. Please try again.',
     });
     return;
   }
@@ -1899,7 +1899,7 @@ app.post('/api/admin/auth/step4-recovery', authLimiter, (req, res) => {
     res.status(401).json({
       restart: locked,
       error: locked
-        ? 'Too many invalid recovery attempts. Please start again from Step 1.'
+        ? 'Too many invalid recovery attempts. Please start again.'
         : 'Invalid or already used recovery code.',
     });
     return;
@@ -1926,7 +1926,7 @@ app.post('/api/admin/auth/step4-bootstrap-recovery', authLimiter, (req, res) => 
 
   const payload = verifyToken(stepToken);
   if (!payload || payload.role !== 'admin_step_4' || isChallengeTokenBurned(stepToken)) {
-    res.status(401).json({ restart: true, error: 'Session expired. Please start again from Step 1.' });
+    res.status(401).json({ restart: true, error: 'Session expired. Please start again.' });
     return;
   }
 
@@ -2665,7 +2665,11 @@ function findMatchingShippingZone(
         z.country.toLowerCase() === countryLower &&
         z.district.toLowerCase() === normalizedDistrict
     ) ||
-    zones.find((z) => z.country.toLowerCase() === countryLower && !String(z.district || '').trim()) ||
+    zones.find((z) => {
+      if (z.country.toLowerCase() !== countryLower) return false;
+      const dist = String(z.district || '').trim().toLowerCase();
+      return !dist || dist === 'all' || dist === 'all districts' || dist === 'nationwide' || dist === 'any' || dist === '*';
+    }) ||
     zones.find((z) => z.country.toLowerCase() === countryLower) ||
     zones.find((z) => z.country.toLowerCase() === 'international') ||
     zones[0]

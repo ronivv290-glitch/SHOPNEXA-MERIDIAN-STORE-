@@ -32,9 +32,7 @@ import {
   ShieldCheck,
   RefreshCw,
   CheckCircle2,
-  Lock,
   Mail,
-  UserCheck,
   Clock,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
@@ -729,7 +727,7 @@ export function AdminDashboard() {
       if (!res.ok) {
         const msg =
           translateApiMessage(data.error, language) ||
-          tr(language, 'Incorrect Step 4 Secret Passcode.', 'ধাপ ৪-এর সিক্রেট পাসকোড সঠিক নয়।');
+          tr(language, 'Incorrect security passcode.', 'সিক্রেট পাসকোডটি সঠিক নয়।');
         setStepError(msg);
         showToast(msg, 'error');
         if (data.restart) {
@@ -999,28 +997,6 @@ export function AdminDashboard() {
   };
 
   if (!adminToken) {
-    const totalSteps = authStatus?.loginMode === 'password_gmail' ? 3 : 4;
-    const stepLabels =
-      totalSteps === 3
-        ? ([
-            { step: 1, label: tr(language, 'Username', 'ইউজারনেম'), icon: UserCheck },
-            { step: 2, label: tr(language, 'Password', 'পাসওয়ার্ড'), icon: Lock },
-            { step: 3, label: tr(language, 'Gmail', 'জিমেইল'), icon: Mail },
-          ] as const)
-        : ([
-            { step: 1, label: tr(language, 'Username', 'ইউজারনেম'), icon: UserCheck },
-            { step: 2, label: tr(language, 'Password', 'পাসওয়ার্ড'), icon: Lock },
-            { step: 3, label: tr(language, 'Gmail', 'জিমেইল'), icon: Mail },
-            {
-              step: 4,
-              label:
-                authStatus?.loginMode === 'secret_code'
-                  ? tr(language, 'Secret Pin', 'সিক্রেট পিন')
-                  : tr(language, 'Gmail Verify', 'জিমেইল ভেরিফাই'),
-              icon: ShieldCheck,
-            },
-          ] as const);
-
     return (
       <div className="min-h-[80vh] flex items-center justify-center px-3 sm:px-4 py-8 sm:py-14 bg-[#F5F7FA]">
         <div className="w-full max-w-md border border-[#11245C]/25 bg-white text-zinc-800 p-5 sm:p-8 space-y-5 shadow-2xl">
@@ -1043,14 +1019,12 @@ export function AdminDashboard() {
                   {authStatus?.needsInitialSetup
                     ? tr(language, 'Admin Security Setup', 'অ্যাডমিন নিরাপত্তা সেটআপ')
                     : loginStep === 1
-                    ? tr(language, 'Step 1: Admin Username', 'ধাপ ১: অ্যাডমিন ইউজারনেম')
+                    ? tr(language, 'Admin Sign In', 'অ্যাডমিন সাইন ইন')
                     : loginStep === 2
-                    ? tr(language, 'Step 2: Admin Password', 'ধাপ ২: অ্যাডমিন পাসওয়ার্ড')
+                    ? tr(language, 'Verify Identity', 'পরিচয় যাচাই')
                     : loginStep === 3
-                    ? tr(language, 'Step 3: Registered Gmail', 'ধাপ ৩: নিবন্ধিত জিমেইল')
-                    : step4Info?.verificationType === 'secret_code'
-                    ? tr(language, 'Step 4: Secret Passcode', 'ধাপ ৪: সিক্রেট পাসকোড')
-                    : tr(language, 'Step 4: Gmail Verify', 'ধাপ ৪: জিমেইল ভেরিফাই')}
+                    ? tr(language, 'Account Verification', 'অ্যাকাউন্ট যাচাই')
+                    : tr(language, 'Security Check', 'নিরাপত্তা যাচাই')}
                 </h1>
               </div>
             </div>
@@ -1064,35 +1038,6 @@ export function AdminDashboard() {
             </button>
           </div>
 
-          {!authStatus?.needsInitialSetup && (
-            <div className={`grid ${totalSteps === 3 ? 'grid-cols-3' : 'grid-cols-4'} gap-1.5 border border-zinc-200 bg-[#F5F7FA] p-2`}>
-              {stepLabels.map(({ step, label, icon: Icon }) => {
-                const done = loginStep > step;
-                const active = loginStep === step;
-                return (
-                  <div
-                    key={step}
-                    className={`flex flex-col items-center justify-center py-2 px-1 text-center border transition-colors ${
-                      active
-                        ? 'border-[#11245C] bg-[#11245C]/10 text-[#11245C]'
-                        : done
-                        ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                        : 'border-zinc-200 bg-white text-zinc-500'
-                    }`}
-                  >
-                    <div className="flex items-center gap-1">
-                      {done ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Icon className="w-3.5 h-3.5" />}
-                      <span className="font-mono text-[10px] font-bold">
-                        {step}/{totalSteps}
-                      </span>
-                    </div>
-                    <span className="text-[10px] font-medium mt-0.5 truncate max-w-full">{label}</span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
           <p className="text-xs text-zinc-500 leading-relaxed">
             {authStatus?.needsInitialSetup
               ? tr(
@@ -1103,43 +1048,31 @@ export function AdminDashboard() {
               : loginStep === 1
               ? tr(
                   language,
-                  `Step 1 of ${totalSteps}: Enter your registered administrator username.`,
-                  `ধাপ ১/${totalSteps === 3 ? '৩' : '৪'}: আপনার নিবন্ধিত অ্যাডমিন ইউজারনেম লিখুন।`
+                  'Enter your administrator username to continue.',
+                  'এগিয়ে যেতে আপনার অ্যাডমিন ইউজারনেম লিখুন।'
                 )
               : loginStep === 2
               ? tr(
                   language,
-                  `Step 2 of ${totalSteps}: Enter your administrator password.`,
-                  `ধাপ ২/${totalSteps === 3 ? '৩' : '৪'}: আপনার অ্যাডমিন পাসওয়ার্ড লিখুন।`
+                  'Enter your administrator password to continue.',
+                  'এগিয়ে যেতে আপনার অ্যাডমিন পাসওয়ার্ড লিখুন।'
                 )
               : loginStep === 3
-              ? totalSteps === 3
-                ? tr(
-                    language,
-                    'Step 3 of 3: Enter your registered Gmail address to unlock the Admin Dashboard immediately.',
-                    'ধাপ ৩/৩: আপনার নিবন্ধিত জিমেইল ঠিকানা লিখুন — যাচাই হলেই সরাসরি অ্যাডমিন ড্যাশবোর্ডে প্রবেশ করবেন।'
-                  )
-                : authStatus?.loginMode === 'secret_code'
-                ? tr(
-                    language,
-                    'Step 3 of 4: Enter your registered Gmail address to continue to your Step 4 Secret Passcode.',
-                    'ধাপ ৩/৪: পরবর্তী সিক্রেট পাসকোড ধাপে যেতে আপনার নিবন্ধিত জিমেইল লিখুন।'
-                  )
-                : tr(
-                    language,
-                    'Step 3 of 4: Enter the registered Gmail address you log in with to receive your 6-digit verification code.',
-                    'ধাপ ৩/৪: আপনি যে জিমেইল দিয়ে লগইন করেন তা লিখুন — ওই জিমেইলে ৬-ডিজিট ভেরিফিকেশন কোড পাঠানো হবে।'
-                  )
+              ? tr(
+                  language,
+                  'Enter your registered Gmail address to continue.',
+                  'এগিয়ে যেতে আপনার নিবন্ধিত জিমেইল ঠিকানা লিখুন।'
+                )
               : step4Info?.verificationType === 'secret_code'
               ? tr(
                   language,
-                  'Step 4 of 4: Enter your Step 4 Secret Passcode to unlock the Admin Dashboard.',
-                  'ধাপ ৪/৪: অ্যাডমিন ড্যাশবোর্ড আনলক করতে আপনার ধাপ ৪-এর সিক্রেট পাসকোড লিখুন।'
+                  'Enter your private security passcode to unlock the dashboard.',
+                  'ড্যাশবোর্ড খুলতে আপনার গোপন সিক্রেট পাসকোডটি লিখুন।'
                 )
               : tr(
                   language,
-                  'Step 4 of 4: Verify the 6-digit code sent to your Gmail address to unlock the Admin Dashboard.',
-                  'ধাপ ৪/৪: অ্যাডমিন ড্যাশবোর্ড আনলক করতে আপনার জিমেইলে পাঠানো ৬-ডিজিট ভেরিফিকেশন কোডটি লিখুন।'
+                  'Enter the 6-digit verification code sent to your Gmail inbox.',
+                  'আপনার জিমেইল ইনবক্সে পাঠানো ৬-ডিজিট ভেরিফিকেশন কোডটি লিখুন।'
                 )}
           </p>
 
@@ -1263,25 +1196,6 @@ export function AdminDashboard() {
                     placeholder={tr(language, 'Enter registered admin Gmail', 'নিবন্ধিত অ্যাডমিন জিমেইল লিখুন')}
                     className="w-full bg-[#F5F7FA] border border-zinc-300 px-4 py-3 text-zinc-900 placeholder:text-zinc-400 text-sm focus:border-[#11245C] focus:outline-none"
                   />
-                  <p className="text-[11px] text-zinc-500 mt-1.5">
-                    {totalSteps === 3
-                      ? tr(
-                          language,
-                          'No email code needed — once your registered Gmail matches, you will enter the dashboard directly.',
-                          'কোনো ইমেইল কোড লাগবে না — নিবন্ধিত জিমেইল মিললেই সরাসরি ড্যাশবোর্ডে প্রবেশ করবেন।'
-                        )
-                      : authStatus?.loginMode === 'secret_code'
-                      ? tr(
-                          language,
-                          'After matching your registered Gmail, enter your Step 4 Secret Passcode.',
-                          'জিমেইল মিললে পরবর্তী ধাপে আপনার সিক্রেট পাসকোড দিয়ে প্রবেশ করবেন।'
-                        )
-                      : tr(
-                          language,
-                          'A 6-digit verification code will be sent to your registered Gmail inbox via Brevo.',
-                          'আপনার নিবন্ধিত জিমেইল ইনবক্সে ৬-ডিজিটের একটি ভেরিফিকেশন কোড পাঠানো হবে।'
-                        )}
-                  </p>
                 </div>
               )}
 
@@ -1292,15 +1206,7 @@ export function AdminDashboard() {
               >
                 {authBusy
                   ? tr(language, 'Verifying...', 'যাচাই করা হচ্ছে...')
-                  : loginStep === 1
-                  ? tr(language, 'Next: Password →', 'পরবর্তী: পাসওয়ার্ড →')
-                  : loginStep === 2
-                  ? tr(language, 'Next: Registered Gmail →', 'পরবর্তী: নিবন্ধিত জিমেইল →')
-                  : totalSteps === 3
-                  ? tr(language, 'Verify Gmail & Enter Dashboard →', 'জিমেইল যাচাই করে প্রবেশ করুন →')
-                  : authStatus?.loginMode === 'secret_code'
-                  ? tr(language, 'Next: Secret Passcode →', 'পরবর্তী: সিক্রেট পাসকোড →')
-                  : tr(language, 'Send Gmail Verification Code →', 'জিমেইলে ভেরিফিকেশন কোড পাঠান →')}
+                  : tr(language, 'Continue →', 'এগিয়ে যান →')}
               </button>
 
               {loginStep > 1 && (
@@ -1309,7 +1215,7 @@ export function AdminDashboard() {
                   onClick={() => resetLoginFlow()}
                   className="w-full py-2.5 border border-zinc-300 hover:border-zinc-400 text-zinc-600 font-medium transition-colors"
                 >
-                  {tr(language, 'Restart from Step 1', 'ধাপ ১ থেকে আবার শুরু করুন')}
+                  {tr(language, 'Start Over', 'আবার শুরু করুন')}
                 </button>
               )}
             </form>
@@ -1323,12 +1229,12 @@ export function AdminDashboard() {
                     </div>
                     <div className="space-y-1">
                       <h2 className="text-sm font-semibold text-zinc-900">
-                        {tr(language, 'Enter Step 4 Secret Passcode', 'ধাপ ৪-এর সিক্রেট পাসকোড দিন')}
+                        {tr(language, 'Enter Security Passcode', 'সিক্রেট পাসকোড দিন')}
                       </h2>
                       <p className="text-[11px] text-zinc-500 leading-relaxed">
                         {tr(
                           language,
-                          'Enter your private Step 4 Secret Passcode to unlock the Admin Dashboard.',
+                          'Enter your private security passcode to unlock the Admin Dashboard.',
                           'অ্যাডমিন ড্যাশবোর্ড আনলক করতে আপনার নির্ধারিত সিক্রেট পাসকোডটি লিখুন।'
                         )}
                       </p>
@@ -1559,7 +1465,7 @@ export function AdminDashboard() {
                 onClick={() => resetLoginFlow()}
                 className="w-full py-2.5 border border-zinc-300 hover:border-zinc-400 text-zinc-600 font-medium transition-colors"
               >
-                {tr(language, 'Restart Login from Step 1', 'ধাপ ১ থেকে পুনরায় লগইন করুন')}
+                {tr(language, 'Start Over', 'আবার শুরু করুন')}
               </button>
             </div>
           )}
@@ -3367,12 +3273,12 @@ export function AdminDashboard() {
                       <p className="text-zinc-600 leading-relaxed">
                         {formatDetailedAddress(selectedOrder.address, language) || tr(language, 'No address details provided', 'ঠিকানার বিস্তারিত দেওয়া হয়নি')}
                       </p>
-                      {selectedOrder.address.landmark && (
+                      {selectedOrder.address?.landmark && (
                         <p className="text-zinc-500">
                           {tr(language, 'Landmark:', 'পরিচিত স্থান:')} {selectedOrder.address.landmark}
                         </p>
                       )}
-                      {selectedOrder.address.instructions && (
+                      {selectedOrder.address?.instructions && (
                         <p className="text-zinc-500">
                           {tr(language, 'Delivery Note:', 'ডেলিভারি নির্দেশনা:')} {selectedOrder.address.instructions}
                         </p>
