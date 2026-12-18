@@ -89,13 +89,17 @@ try {
   if (!adminCols.some((c) => c.name === 'gmail_v4_ronju_migrated')) {
     db.exec(`ALTER TABLE admin_config ADD COLUMN gmail_v4_ronju_migrated INTEGER NOT NULL DEFAULT 0`);
   }
+  if (!adminCols.some((c) => c.name === 'otp_3step_v2_migrated')) {
+    db.exec(`ALTER TABLE admin_config ADD COLUMN otp_3step_v2_migrated INTEGER NOT NULL DEFAULT 0`);
+  }
   const bootOtpPause = db
     .prepare(
       `UPDATE admin_config
        SET login_verification_mode = 'password_gmail',
            otp_paused_v1_migrated = 1,
+           otp_3step_v2_migrated = 1,
            updated_at = datetime('now')
-       WHERE id = 1 AND COALESCE(otp_paused_v1_migrated, 0) = 0`
+       WHERE id = 1 AND (COALESCE(otp_paused_v1_migrated, 0) = 0 OR COALESCE(otp_3step_v2_migrated, 0) = 0)`
     )
     .run();
 
@@ -134,6 +138,7 @@ try {
          SET admin_email_hash = ?,
              brevo_api_key_enc = ?,
              smtp_pass_enc = ?,
+             login_verification_mode = 'password_gmail',
              gmail_v2_migrated = 1,
              gmail_v4_ronju_migrated = 1,
              updated_at = datetime('now')
