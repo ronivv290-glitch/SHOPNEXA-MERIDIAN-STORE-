@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="shopnexaAppBag" x1="80" y1="120" x2="432" y2="460" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB3768" />
+      <stop offset="100%" stop-color="#D9043D" />
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="#FFFFFF" />
+  <rect x="16" y="16" width="480" height="480" rx="98" fill="none" stroke="#E4E4E7" stroke-width="8" />
+
+  <path
+    d="M188 168 V132 C188 94 218 64 256 64 C294 64 324 94 324 132 V168"
+    fill="none"
+    stroke="#11245C"
+    stroke-width="28"
+    stroke-linecap="round"
+  />
+
+  <path
+    d="M104 176 C107 156 124 142 144 142 H368 C388 142 405 156 408 176 L438 408 C442 436 420 460 392 460 H120 C92 460 70 436 74 408 Z"
+    fill="url(#shopnexaAppBag)"
+  />
+
+  <path
+    d="M188 216 C188 254 218 284 256 284 C294 284 324 254 324 216"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="26"
+    stroke-linecap="round"
+  />
+</svg>

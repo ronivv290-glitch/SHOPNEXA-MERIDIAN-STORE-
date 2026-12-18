@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="obsidianBg" cx="50%" cy="38%" r="72%">
+      <stop offset="0%" stop-color="#141622" />
+      <stop offset="70%" stop-color="#070913" />
+      <stop offset="100%" stop-color="#030511" />
+    </radialGradient>
+    <linearGradient id="champagneGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6E299" />
+      <stop offset="45%" stop-color="#E4C76B" />
+      <stop offset="80%" stop-color="#C9A227" />
+      <stop offset="100%" stop-color="#9B7714" />
+    </linearGradient>
+    <linearGradient id="swooshGold" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#B88E1A" />
+      <stop offset="50%" stop-color="#F7E5A1" />
+      <stop offset="100%" stop-color="#C9A227" />
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="108" fill="url(#obsidianBg)" />
+  <rect x="28" y="28" width="456" height="456" rx="88" fill="none" stroke="url(#champagneGold)" stroke-width="4" stroke-opacity="0.9" />
+
+  <!-- Shopping Bag Handle -->
+  <path
+    d="M204 176 C204 114, 308 114, 308 176"
+    fill="none"
+    stroke="url(#champagneGold)"
+    stroke-width="16"
+    stroke-linecap="round"
+  />
+  <path
+    d="M220 176 C220 132, 292 132, 292 176"
+    fill="none"
+    stroke="#05070F"
+    stroke-width="4"
+    stroke-linecap="round"
+  />
+
+  <!-- Luxury Shopping Bag Body -->
+  <path
+    d="M156 174 L356 174 L378 390 C380 404 370 416 356 416 L156 416 C142 416 132 404 134 390 Z"
+    fill="url(#champagneGold)"
+  />
+
+  <!-- Bag Eyelets -->
+  <circle cx="204" cy="196" r="10" fill="#05070F" />
+  <circle cx="308" cy="196" r="10" fill="#05070F" />
+
+  <!-- Negative-space Shopping Cart Silhouette inside Bag -->
+  <path
+    d="M174 238 L206 238 L228 326 L332 326 L350 264 L214 264"
+    fill="none"
+    stroke="#05070F"
+    stroke-width="15"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="238" cy="362" r="16" fill="#05070F" />
+  <circle cx="318" cy="362" r="16" fill="#05070F" />
+  <circle cx="238" cy="362" r="7" fill="url(#champagneGold)" />
+  <circle cx="318" cy="362" r="7" fill="url(#champagneGold)" />
+
+  <!-- Dynamic Golden Swoosh -->
+  <path
+    d="M108 310 C156 364, 344 334, 396 226 C406 206, 394 188, 378 194 C394 214, 348 308, 134 300 C114 299, 102 303, 108 310 Z"
+    fill="url(#swooshGold)"
+    stroke="#05070F"
+    stroke-width="4"
+  />
+
+  <!-- Diamond Sparkles -->
+  <path d="M342 120 L348 134 L362 140 L348 146 L342 160 L336 146 L322 140 L336 134 Z" fill="url(#champagneGold)" />
+  <path d="M170 132 L174 142 L184 146 L174 150 L170 160 L166 150 L156 146 L166 142 Z" fill="#F6E299" />
+  <path d="M398 286 L402 294 L410 298 L402 302 L398 310 L394 302 L386 298 L394 294 Z" fill="#F6E299" />
+</svg>

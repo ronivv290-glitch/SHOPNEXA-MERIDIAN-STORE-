@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
+  --font-brand: "Barlow Condensed", "Noto Sans Bengali", "Plus Jakarta Sans", sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-obsidian: #09090b;
+  --color-charcoal: #141417;
+  --color-navy: #11245c;
+  --color-navy-dark: #0b1a44;
+  --color-brand-red: #d9043d;
+  --color-surface: #f5f7fa;
+  --color-gold: #11245c;
+  --color-gold-light: #1e3a8a;
+  --color-gold-dark: #0b1a44;
+  --color-ivory: #faf9f6;
+}
+
+@layer base {
+  html, body {
+    font-family: var(--font-sans);
+    background-color: #f5f7fa;
+    color: #09090b;
+    line-height: 1.55;
+    scroll-behavior: smooth;
+    overflow-x: clip;
+    max-width: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1, h2, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.gold-gradient-text {
+  background: linear-gradient(135deg, #d9043d 0%, #11245c 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.gold-shimmer-border {
+  border-color: rgba(17, 36, 92, 0.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

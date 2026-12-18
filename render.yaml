@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: shopnexa-marketplace
+    runtime: node
+    # IMPORTANT: Render "free" plan uses an ephemeral filesystem that resets when sleeping/restarting (~15-60 mins).
+    # For permanent 24/7 product & image storage on Render, upgrade to "starter" (or higher) and enable the disk block below:
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    healthCheckPath: /health
+    # disk:
+    #   name: shopnexa-data
+    #   mountPath: /var/data
+    #   sizeGB: 50
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Add your free Neon (neon.tech) or Supabase (supabase.com) PostgreSQL URL in Render Environment Variables
+      # so products, orders, settings & uploaded photos NEVER wipe on Render Free sleep or restarts:
+      # - key: DATABASE_URL
+      #   sync: false
+      # - key: DATA_DIR
+      #   value: /var/data
