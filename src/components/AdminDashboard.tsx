@@ -390,9 +390,24 @@ export function AdminDashboard() {
   }, [settings]);
 
   useEffect(() => {
-    fetch('/api/admin/auth/status')
+    fetch('/api/admin/auth/status', { cache: 'no-store' })
       .then((r) => r.json())
-      .then(setAuthStatus)
+      .then((status) => {
+        setAuthStatus(status);
+        if (status?.loginMode === 'password_gmail') {
+          setLoginStep((prev) => {
+            if (prev === 4) {
+              clearPendingAdminFlow();
+              setStepToken('');
+              setStepExpiresAt(0);
+              setStep4Info(null);
+              setRecoveryMode(false);
+              return 1;
+            }
+            return prev;
+          });
+        }
+      })
       .catch(() => {});
   }, []);
 
@@ -549,7 +564,14 @@ export function AdminDashboard() {
     if (data.username) setAdminDisplayName(data.username);
     setAdminSession(data.token);
     resetLoginFlow();
-    showToast(tr(language, 'Gmail Admin Verification Completed (5-hour session active)', 'জিমেইল ভেরিফিকেশন সফল হয়েছে (৫ ঘণ্টার লগইন চালু হয়েছে)'), 'success');
+    showToast(
+      tr(
+        language,
+        'Admin login successful (5-hour session active)',
+        'অ্যাডমিন লগইন সফল হয়েছে (৫ ঘণ্টার সেশন চালু হয়েছে)'
+      ),
+      'success'
+    );
   };
 
   const handleAdminAuth = async (e: React.FormEvent) => {

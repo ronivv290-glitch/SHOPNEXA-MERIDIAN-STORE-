@@ -6,7 +6,7 @@ import { PWAInstallButton } from './PWAInstallButton.tsx';
 import { BrandWordmark } from './BrandWordmark.tsx';
 
 export function Footer() {
-  const { settings, navigate, canShowCustomerDownload, language } = useStore();
+  const { settings, navigate, canShowCustomerDownload, language, isBuyerAppMode } = useStore();
 
   const sloganText = translateSiteDefault(
     settings?.logo_slogan,
@@ -107,6 +107,20 @@ export function Footer() {
                 {tr(language, 'Terms & Conditions', 'শর্তাবলী')}
               </button>
             </li>
+            {!isBuyerAppMode && (
+              <>
+                <li>
+                  <button type="button" onClick={() => navigate({ page: 'upload' })} className="text-[#11245C] font-semibold hover:underline">
+                    {tr(language, 'Product Upload', 'প্রোডাক্ট আপলোড')}
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => navigate({ page: 'admin' })} className="text-[#11245C] font-semibold hover:underline">
+                    {tr(language, 'Admin Login', 'অ্যাডমিন লগইন')}
+                  </button>
+                </li>
+              </>
+            )}
           </ul>
         </div>
 

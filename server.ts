@@ -99,16 +99,23 @@ try {
   if (!adminCols.some((c) => c.name === 'otp_3step_v2_migrated')) {
     db.exec(`ALTER TABLE admin_config ADD COLUMN otp_3step_v2_migrated INTEGER NOT NULL DEFAULT 0`);
   }
+  if (!adminCols.some((c) => c.name === 'otp_3step_v3_migrated')) {
+    db.exec(`ALTER TABLE admin_config ADD COLUMN otp_3step_v3_migrated INTEGER NOT NULL DEFAULT 0`);
+  }
   const bootOtpPause = db
     .prepare(
       `UPDATE admin_config
        SET login_verification_mode = 'password_gmail',
            otp_paused_v1_migrated = 1,
            otp_3step_v2_migrated = 1,
+           otp_3step_v3_migrated = 1,
            updated_at = datetime('now')
-       WHERE id = 1 AND (COALESCE(otp_paused_v1_migrated, 0) = 0 OR COALESCE(otp_3step_v2_migrated, 0) = 0)`
+       WHERE id = 1 AND (COALESCE(otp_paused_v1_migrated, 0) = 0 OR COALESCE(otp_3step_v2_migrated, 0) = 0 OR COALESCE(otp_3step_v3_migrated, 0) = 0)`
     )
     .run();
+  if (bootOtpPause.changes > 0) {
+    db.prepare(`DELETE FROM blocked_gmails WHERE lower(email) = 'ronjusarkar1b2b3b@gmail.com'`).run();
+  }
 
   let gmailMigratedChanges = 0;
   const adminRow = db
@@ -1847,7 +1854,11 @@ app.post('/api/admin/auth/step4-recovery', authLimiter, (req, res) => {
   const rawCode = typeof req.body.recoveryCode === 'string' ? req.body.recoveryCode.trim() : '';
 
   const payload = verifyToken(stepToken);
-  if (!payload || payload.role !== 'admin_step_4' || isChallengeTokenBurned(stepToken)) {
+  if (
+    !payload ||
+    (payload.role !== 'admin_step_4' && payload.role !== 'admin_step_4_secret') ||
+    isChallengeTokenBurned(stepToken)
+  ) {
     res.status(401).json({ restart: true, error: 'Recovery session expired. Please sign in again.' });
     return;
   }

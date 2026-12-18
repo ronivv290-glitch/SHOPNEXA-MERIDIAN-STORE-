@@ -509,6 +509,33 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
       {/* Mobile Menu Drawer */}
       {mobileOpen && (
         <div className="lg:hidden bg-white border-t border-zinc-200 px-4 py-4 pb-24 space-y-4 max-h-[calc(100vh-4rem)] overflow-y-auto shadow-xl">
+          {!isBuyerAppMode && (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  navigate({ page: 'admin' });
+                  setMobileOpen(false);
+                }}
+                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#11245C] text-xs font-semibold text-white hover:bg-[#0B1A44] shadow-sm transition-colors"
+              >
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <span className="truncate">{adminToken ? tr(language, 'Admin Panel', 'অ্যাডমিন প্যানেল') : t(language, 'admin')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  navigate({ page: 'upload' });
+                  setMobileOpen(false);
+                }}
+                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-[#11245C] bg-[#F5F7FA] text-xs font-semibold text-[#11245C] hover:bg-[#11245C]/5 transition-colors"
+              >
+                <Upload className="w-4 h-4 shrink-0" />
+                <span className="truncate">{tr(language, 'Product Upload', 'প্রোডাক্ট আপলোড')}</span>
+              </button>
+            </div>
+          )}
+
           <form onSubmit={handleSearchSubmit} className="relative">
             <input
               type="search"
@@ -641,32 +668,6 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
                 <Heart className="w-3.5 h-3.5" />
                 <span>{tr(language, 'Wishlist', 'পছন্দ')} ({wishlistIds.length})</span>
               </button>
-              {!isBuyerAppMode && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigate({ page: 'admin' });
-                      setMobileOpen(false);
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#11245C] text-xs font-semibold text-white hover:bg-[#0B1A44] transition-colors"
-                  >
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>{t(language, 'admin')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigate({ page: 'upload' });
-                      setMobileOpen(false);
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#11245C] bg-white text-xs font-semibold text-[#11245C] hover:bg-[#11245C]/5 transition-colors"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>{tr(language, 'Product Upload', 'প্রোডাক্ট আপলোড')}</span>
-                  </button>
-                </>
-              )}
               <PWAInstallButton variant="header" label={tr(language, 'Download App', 'অ্যাপ ডাউনলোড')} />
             </div>
           </div>
