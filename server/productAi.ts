@@ -1,0 +1,517 @@
+import fs from 'fs';
+import path from 'path';
+import { GoogleGenAI } from '@google/genai';
+
+export interface ProductAiDraftInput {
+  prompt: string;
+  productType: 'own' | 'affiliate';
+  language: 'en' | 'bn' | 'ar' | 'es';
+  categories: Array<{ id: number; name: string }>;
+  imageDataUrl?: string;
+  existingImagePath?: string;
+  uploadsDir: string;
+  legacyUploadsDir: string;
+}
+
+export interface ProductAiDraftResult {
+  name: string;
+  brand: string;
+  category_id: number;
+  subcategory: string;
+  country_of_origin: string;
+  collection_tag: string;
+  short_description: string;
+  full_description: string;
+  highlights: string[];
+  specs: Array<{ key: string; value: string }>;
+}
+
+export class ProductAiError extends Error {
+  status: number;
+  code: string;
+
+  constructor(status: number, code: string, message: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+const EXT_TO_MIME: Record<string, string> = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+};
+
+function getGeminiApiKey(): string {
+  const raw = (process.env.GEMINI_API_KEY || '').trim();
+  if (!raw || raw === 'MY_GEMINI_API_KEY') return '';
+  return raw;
+}
+
+function parseDataUrlImage(dataUrl: string): { mimeType: string; data: string } | null {
+  const match = dataUrl.trim().match(/^data:(image\/(?:jpeg|jpg|png|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/i);
+  if (!match) return null;
+  const rawMime = match[1].toLowerCase();
+  const mimeType = rawMime === 'image/jpg' ? 'image/jpeg' : rawMime;
+  if (!ALLOWED_IMAGE_MIMES.has(mimeType)) return null;
+  const cleanBase64 = match[2].replace(/\s+/g, '');
+  if (!cleanBase64 || cleanBase64.length > 10 * 1024 * 1024) return null;
+  return { mimeType, data: cleanBase64 };
+}
+
+function loadLocalUploadImage(
+  imagePath: string,
+  uploadsDir: string,
+  legacyUploadsDir: string
+): { mimeType: string; data: string } | null {
+  if (!imagePath.startsWith('/uploads/')) return null;
+  const safeName = path.basename(imagePath);
+  if (!safeName || safeName === '.' || safeName === '..') return null;
+  const ext = path.extname(safeName).toLowerCase();
+  const mimeType = EXT_TO_MIME[ext];
+  if (!mimeType) return null;
+
+  for (const dir of [uploadsDir, legacyUploadsDir]) {
+    if (!dir) continue;
+    const full = path.join(dir, safeName);
+    try {
+      if (fs.existsSync(full)) {
+        const stat = fs.statSync(full);
+        if (stat.size > 0 && stat.size <= 8 * 1024 * 1024) {
+          return { mimeType, data: fs.readFileSync(full).toString('base64') };
+        }
+      }
+    } catch {
+      // try next candidate directory
+    }
+  }
+  return null;
+}
+
+function extractGeminiError(err: unknown): ProductAiError {
+  const rawMsg = err instanceof Error ? err.message : String(err);
+  const statusMatch = rawMsg.match(/\b(400|401|403|404|429|500|503)\b/);
+  const status = statusMatch ? Number(statusMatch[1]) : 502;
+
+  if (/API_KEY_INVALID|API key not valid/i.test(rawMsg) || status === 400 || status === 403) {
+    return new ProductAiError(
+      status === 403 ? 403 : 400,
+      'API_KEY_INVALID',
+      'GEMINI_API_KEY is invalid or does not have permission. Please check the key in your Render Environment Variables or Settings > Secrets.'
+    );
+  }
+  if (/RESOURCE_EXHAUSTED|quota|rate limit/i.test(rawMsg) || status === 429) {
+    return new ProductAiError(
+      429,
+      'RESOURCE_EXHAUSTED',
+      'Gemini API quota limit reached. Please wait a moment and try again or upgrade your API billing tier.'
+    );
+  }
+  return new ProductAiError(502, 'GEMINI_REQUEST_FAILED', 'Could not generate product details right now. Please try again.');
+}
+
+export async function generateProductDraftWithGemini(input: ProductAiDraftInput): Promise<ProductAiDraftResult> {
+  const apiKey = getGeminiApiKey();
+  if (!apiKey) {
+    throw new ProductAiError(
+      503,
+      'GEMINI_NOT_CONFIGURED',
+      'GEMINI_API_KEY is not configured on the server yet. Add it in Render Environment Variables or Settings > Secrets.'
+    );
+  }
+
+  const trimmedPrompt = input.prompt.trim().slice(0, 2000);
+  const imagePayload =
+    (input.imageDataUrl ? parseDataUrlImage(input.imageDataUrl) : null) ||
+    (input.existingImagePath
+      ? loadLocalUploadImage(input.existingImagePath, input.uploadsDir, input.legacyUploadsDir)
+      : null);
+
+  if (!trimmedPrompt && !imagePayload) {
+    throw new ProductAiError(
+      400,
+      'INPUT_REQUIRED',
+      'Please enter a short product description/name or attach a product photo.'
+    );
+  }
+
+  const ai = new GoogleGenAI({
+    apiKey,
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  });
+
+  const validCategoryIds = new Set(input.categories.map((c) => c.id));
+  const fallbackCategoryId = input.categories[0]?.id || 1;
+  const categoriesList = input.categories.map((c) => `- id: ${c.id}, name: ${c.name}`).join('\n');
+  const langLabel =
+    input.language === 'bn'
+      ? 'Bengali (বাংলা)'
+      : input.language === 'ar'
+      ? 'Arabic'
+      : input.language === 'es'
+      ? 'Spanish'
+      : 'English';
+
+  const contentBlocks: Array<
+    { type: 'image'; mime_type: string; data: string } | { type: 'text'; text: string }
+  > = [];
+
+  if (imagePayload) {
+    contentBlocks.push({
+      type: 'image',
+      mime_type: imagePayload.mimeType,
+      data: imagePayload.data,
+    });
+  }
+
+  contentBlocks.push({
+    type: 'text',
+    text: [
+      `Generate complete e-commerce listing copy for this ${input.productType === 'affiliate' ? 'trusted partner' : 'direct-selling'} product on SHOPNEXA MERIDIAN STORE.`,
+      trimmedPrompt ? `Seller note:\n${trimmedPrompt}` : 'Infer the product details accurately from the attached photo.',
+      `Write all text fields naturally in ${langLabel}. Keep brand names and technical specs accurate.`,
+      `Pick the single best matching category_id from this list:\n${categoriesList}`,
+      'Return only truthful, realistic product copy without inventing fake warranties, fake certifications, or placeholder prices.',
+    ].join('\n\n'),
+  });
+
+  let rawJsonText = '';
+  try {
+    const interaction = await ai.interactions.create({
+      model: 'gemini-helium',
+      system_instruction:
+        'You are an expert e-commerce catalog editor for SHOPNEXA MERIDIAN STORE. Output clean, conversion-ready product copy matching the exact JSON schema.',
+      input: contentBlocks,
+      store: false,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            name: { type: 'string', description: 'Concise, searchable product title.' },
+            brand: { type: 'string', description: 'Brand name if visible/known, otherwise empty string.' },
+            category_id: { type: 'integer', description: 'Matching numeric ID from the provided category list.' },
+            subcategory: { type: 'string', description: 'Specific subcategory label.' },
+            country_of_origin: { type: 'string', description: 'Country if stated, otherwise empty string.' },
+            collection_tag: { type: 'string', description: 'Short 1-3 word merchandising tag.' },
+            short_description: { type: 'string', description: '1-2 sentence summary for product cards.' },
+            full_description: { type: 'string', description: 'Structured, clear product description.' },
+            highlights: {
+              type: 'array',
+              items: { type: 'string' },
+              description: '4 to 6 concise key bullet points.',
+            },
+            specs: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  key: { type: 'string' },
+                  value: { type: 'string' },
+                },
+                required: ['key', 'value'],
+              },
+              description: 'Up to 6 factual specification key/value pairs.',
+            },
+          },
+          required: [
+            'name',
+            'brand',
+            'category_id',
+            'subcategory',
+            'country_of_origin',
+            'collection_tag',
+            'short_description',
+            'full_description',
+            'highlights',
+            'specs',
+          ],
+        },
+      },
+    });
+    rawJsonText = interaction.output_text?.trim() || '';
+  } catch (err) {
+    throw extractGeminiError(err);
+  }
+
+  if (!rawJsonText) {
+    throw new ProductAiError(502, 'GEMINI_EMPTY_RESPONSE', 'Gemini returned an empty response. Please try again.');
+  }
+
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(rawJsonText) as Record<string, unknown>;
+  } catch {
+    throw new ProductAiError(502, 'GEMINI_INVALID_JSON', 'Could not parse AI response. Please try again.');
+  }
+
+  const candidateCatId = Number(parsed.category_id);
+  const categoryId = Number.isInteger(candidateCatId) && validCategoryIds.has(candidateCatId)
+    ? candidateCatId
+    : fallbackCategoryId;
+
+  const highlights = Array.isArray(parsed.highlights)
+    ? parsed.highlights.map((h) => String(h ?? '').trim()).filter(Boolean).slice(0, 8)
+    : [];
+
+  const specs = Array.isArray(parsed.specs)
+    ? parsed.specs
+        .map((item) => {
+          const obj = item as { key?: unknown; value?: unknown };
+          return {
+            key: String(obj?.key ?? '').trim().slice(0, 80),
+            value: String(obj?.value ?? '').trim().slice(0, 160),
+          };
+        })
+        .filter((s) => s.key && s.value)
+        .slice(0, 8)
+    : [];
+
+  return {
+    name: String(parsed.name ?? '').trim().slice(0, 180),
+    brand: String(parsed.brand ?? '').trim().slice(0, 80),
+    category_id: categoryId,
+    subcategory: String(parsed.subcategory ?? '').trim().slice(0, 80),
+    country_of_origin: String(parsed.country_of_origin ?? '').trim().slice(0, 80),
+    collection_tag: String(parsed.collection_tag ?? '').trim().slice(0, 60),
+    short_description: String(parsed.short_description ?? '').trim().slice(0, 500),
+    full_description: String(parsed.full_description ?? '').trim().slice(0, 5000),
+    highlights,
+    specs,
+  };
+}
+
+export interface ProductAiChatMessage {
+  role: 'user' | 'assistant';
+  text: string;
+}
+
+export interface ProductAiChatInput {
+  message: string;
+  history: ProductAiChatMessage[];
+  currentForm?: Record<string, unknown>;
+  productType: 'own' | 'affiliate';
+  language: 'en' | 'bn' | 'ar' | 'es';
+  categories: Array<{ id: number; name: string }>;
+  imageDataUrl?: string;
+  existingImagePath?: string;
+  uploadsDir: string;
+  legacyUploadsDir: string;
+}
+
+export interface ProductAiChatResult {
+  reply: string;
+  has_draft_update: boolean;
+  draft: Partial<ProductAiDraftResult> | null;
+}
+
+export async function chatWithProductAiAssistant(input: ProductAiChatInput): Promise<ProductAiChatResult> {
+  const apiKey = getGeminiApiKey();
+  if (!apiKey) {
+    throw new ProductAiError(
+      503,
+      'GEMINI_NOT_CONFIGURED',
+      'GEMINI_API_KEY is not configured on the server yet. Add it in Render Environment Variables or Settings > Secrets.'
+    );
+  }
+
+  const trimmedMsg = input.message.trim().slice(0, 2000);
+  const imagePayload =
+    (input.imageDataUrl ? parseDataUrlImage(input.imageDataUrl) : null) ||
+    (input.existingImagePath
+      ? loadLocalUploadImage(input.existingImagePath, input.uploadsDir, input.legacyUploadsDir)
+      : null);
+
+  if (!trimmedMsg && !imagePayload) {
+    throw new ProductAiError(400, 'INPUT_REQUIRED', 'Please write a message or attach a product photo.');
+  }
+
+  const ai = new GoogleGenAI({
+    apiKey,
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  });
+
+  const validCategoryIds = new Set(input.categories.map((c) => c.id));
+  const categoriesList = input.categories.map((c) => `- id: ${c.id}, name: ${c.name}`).join('\n');
+  const langLabel =
+    input.language === 'bn'
+      ? 'Bengali (বাংলা)'
+      : input.language === 'ar'
+      ? 'Arabic'
+      : input.language === 'es'
+      ? 'Spanish'
+      : 'English';
+
+  const recentHistory = Array.isArray(input.history)
+    ? input.history
+        .slice(-10)
+        .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string' && m.text.trim())
+        .map((m) => `${m.role === 'user' ? 'Seller' : 'Assistant'}: ${m.text.trim().slice(0, 800)}`)
+        .join('\n')
+    : '';
+
+  const formSummary = input.currentForm
+    ? JSON.stringify({
+        name: String(input.currentForm.name || '').slice(0, 180),
+        brand: String(input.currentForm.brand || '').slice(0, 80),
+        category_id: Number(input.currentForm.category_id) || undefined,
+        subcategory: String(input.currentForm.subcategory || '').slice(0, 80),
+        country_of_origin: String(input.currentForm.country_of_origin || '').slice(0, 80),
+        collection_tag: String(input.currentForm.collection_tag || '').slice(0, 60),
+        short_description: String(input.currentForm.short_description || '').slice(0, 400),
+        full_description: String(input.currentForm.full_description || '').slice(0, 1200),
+      })
+    : '{}';
+
+  const contentBlocks: Array<
+    { type: 'image'; mime_type: string; data: string } | { type: 'text'; text: string }
+  > = [];
+
+  if (imagePayload) {
+    contentBlocks.push({
+      type: 'image',
+      mime_type: imagePayload.mimeType,
+      data: imagePayload.data,
+    });
+  }
+
+  contentBlocks.push({
+    type: 'text',
+    text: [
+      `You are the private product upload assistant for the owner/manager of SHOPNEXA MERIDIAN STORE (${input.productType === 'affiliate' ? 'trusted partner product' : 'direct-selling own product'}).`,
+      `Reply naturally and helpfully in ${langLabel} (or match the language of the seller's latest message).`,
+      `Available categories:\n${categoriesList}`,
+      `Current product form values:\n${formSummary}`,
+      recentHistory ? `Recent conversation:\n${recentHistory}` : '',
+      trimmedMsg
+        ? `Seller's latest message:\n${trimmedMsg}`
+        : 'The seller attached a product photo. Analyze it, explain what you see, and prepare a complete product draft.',
+      'Rules:\n- In "reply", give a friendly, practical response (answer questions, explain changes, suggest tips like better photos/pricing/keywords).\n- If the seller wants to create, fill, rewrite, or adjust any product form fields (or attached a photo for a product), set "has_draft_update" to true and include the complete updated draft fields in "draft" (keep fields the seller did not ask to change consistent with the current form, and use empty strings/arrays only if unknown).\n- If the seller is just asking a general question/chatting without requesting form changes, set "has_draft_update" to false and omit changes.\n- Never invent fake warranties, fake certifications, or fake prices.',
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+  });
+
+  let rawJsonText = '';
+  try {
+    const interaction = await ai.interactions.create({
+      model: 'gemini-helium',
+      system_instruction:
+        'You are a friendly, expert private e-commerce product assistant for SHOPNEXA MERIDIAN STORE. You chat directly with the store owner to prepare, refine, and optimize product listings. Always respond with valid JSON matching the schema.',
+      input: contentBlocks,
+      store: false,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            reply: {
+              type: 'string',
+              description: 'Conversational reply to the seller in their language.',
+            },
+            has_draft_update: {
+              type: 'boolean',
+              description: 'True when draft fields should be applied to the product form.',
+            },
+            draft: {
+              type: 'object',
+              properties: {
+                name: { type: 'string' },
+                brand: { type: 'string' },
+                category_id: { type: 'integer' },
+                subcategory: { type: 'string' },
+                country_of_origin: { type: 'string' },
+                collection_tag: { type: 'string' },
+                short_description: { type: 'string' },
+                full_description: { type: 'string' },
+                highlights: { type: 'array', items: { type: 'string' } },
+                specs: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      key: { type: 'string' },
+                      value: { type: 'string' },
+                    },
+                    required: ['key', 'value'],
+                  },
+                },
+              },
+            },
+          },
+          required: ['reply', 'has_draft_update'],
+        },
+      },
+    });
+    rawJsonText = interaction.output_text?.trim() || '';
+  } catch (err) {
+    throw extractGeminiError(err);
+  }
+
+  if (!rawJsonText) {
+    throw new ProductAiError(502, 'GEMINI_EMPTY_RESPONSE', 'Gemini returned an empty response. Please try again.');
+  }
+
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(rawJsonText) as Record<string, unknown>;
+  } catch {
+    throw new ProductAiError(502, 'GEMINI_INVALID_JSON', 'Could not parse AI response. Please try again.');
+  }
+
+  const reply = String(parsed.reply ?? '').trim().slice(0, 3000) || 'Done.';
+  const hasDraft = Boolean(parsed.has_draft_update && parsed.draft && typeof parsed.draft === 'object');
+  if (!hasDraft) {
+    return { reply, has_draft_update: false, draft: null };
+  }
+
+  const d = parsed.draft as Record<string, unknown>;
+  const cleanDraft: Partial<ProductAiDraftResult> = {};
+  if (typeof d.name === 'string' && d.name.trim()) cleanDraft.name = d.name.trim().slice(0, 180);
+  if (typeof d.brand === 'string' && d.brand.trim()) cleanDraft.brand = d.brand.trim().slice(0, 80);
+  const catId = Number(d.category_id);
+  if (Number.isInteger(catId) && validCategoryIds.has(catId)) cleanDraft.category_id = catId;
+  if (typeof d.subcategory === 'string' && d.subcategory.trim()) cleanDraft.subcategory = d.subcategory.trim().slice(0, 80);
+  if (typeof d.country_of_origin === 'string' && d.country_of_origin.trim()) {
+    cleanDraft.country_of_origin = d.country_of_origin.trim().slice(0, 80);
+  }
+  if (typeof d.collection_tag === 'string' && d.collection_tag.trim()) {
+    cleanDraft.collection_tag = d.collection_tag.trim().slice(0, 60);
+  }
+  if (typeof d.short_description === 'string' && d.short_description.trim()) {
+    cleanDraft.short_description = d.short_description.trim().slice(0, 500);
+  }
+  if (typeof d.full_description === 'string' && d.full_description.trim()) {
+    cleanDraft.full_description = d.full_description.trim().slice(0, 5000);
+  }
+  if (Array.isArray(d.highlights)) {
+    const hs = d.highlights.map((h) => String(h ?? '').trim()).filter(Boolean).slice(0, 8);
+    if (hs.length > 0) cleanDraft.highlights = hs;
+  }
+  if (Array.isArray(d.specs)) {
+    const ss = d.specs
+      .map((item) => {
+        const obj = item as { key?: unknown; value?: unknown };
+        return {
+          key: String(obj?.key ?? '').trim().slice(0, 80),
+          value: String(obj?.value ?? '').trim().slice(0, 160),
+        };
+      })
+      .filter((s) => s.key && s.value)
+      .slice(0, 8);
+    if (ss.length > 0) cleanDraft.specs = ss;
+  }
+
+  const actuallyHasFields = Object.keys(cleanDraft).length > 0;
+  return {
+    reply,
+    has_draft_update: actuallyHasFields,
+    draft: actuallyHasFields ? cleanDraft : null,
+  };
+}

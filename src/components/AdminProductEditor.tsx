@@ -16,6 +16,8 @@ import {
   Check,
   Link2,
   Clock,
+  Send,
+  MessageSquare,
 } from 'lucide-react';
 import type {
   Category,
@@ -333,6 +335,197 @@ export function AdminProductEditor({
     seed && (seed.validity_value || 0) > 0 ? String(seed.validity_value) : ''
   );
   const [resetValidity, setResetValidity] = useState(false);
+
+  type AiDraftFields = {
+    name?: string;
+    brand?: string;
+    category_id?: number;
+    subcategory?: string;
+    country_of_origin?: string;
+    collection_tag?: string;
+    short_description?: string;
+    full_description?: string;
+    highlights?: string[];
+    specs?: Array<{ key: string; value: string }>;
+  };
+  type AiChatItem = {
+    id: string;
+    role: 'user' | 'assistant';
+    text: string;
+    imagePreview?: string;
+    draft?: AiDraftFields | null;
+    applied?: boolean;
+  };
+
+  const [aiChatOpen, setAiChatOpen] = useState(true);
+  const [aiAutoApply, setAiAutoApply] = useState(true);
+  const [aiMessages, setAiMessages] = useState<AiChatItem[]>([]);
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [aiPhotoDataUrl, setAiPhotoDataUrl] = useState('');
+  const [aiPhotoName, setAiPhotoName] = useState('');
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [aiError, setAiError] = useState('');
+  const aiPhotoInputRef = useRef<HTMLInputElement | null>(null);
+  const aiScrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (aiScrollRef.current) {
+      aiScrollRef.current.scrollTop = aiScrollRef.current.scrollHeight;
+    }
+  }, [aiMessages, aiGenerating]);
+
+  const applyAiDraftToForm = (d: AiDraftFields, showNotice = true) => {
+    if (d.name) setName(d.name);
+    if (d.brand) setBrand(d.brand);
+    if (d.category_id && categories.some((c) => c.id === d.category_id)) setCategoryId(d.category_id);
+    if (d.subcategory) setSubcategory(d.subcategory);
+    if (d.country_of_origin) setCountryOfOrigin(d.country_of_origin);
+    if (d.collection_tag) setCollectionTag(d.collection_tag);
+    if (d.short_description) setShortDescription(d.short_description);
+    if (d.full_description) setFullDescription(d.full_description);
+    if (Array.isArray(d.highlights) && d.highlights.length > 0) {
+      setHighlightsText(d.highlights.join('\n'));
+    }
+    if (Array.isArray(d.specs) && d.specs.length > 0) {
+      setSpecsList(d.specs);
+    }
+    if (showNotice) {
+      showToast(
+        tr(
+          language,
+          'Applied AI draft to the form! Review price, photos & stock, then save.',
+          'AI-এর তৈরি তথ্য ফর্মে বসে গেছে! এবার দাম, ছবি ও স্টক দেখে সেভ করুন।'
+        ),
+        'success'
+      );
+    }
+  };
+
+  const handleSelectAiPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!ALLOWED_IMAGE_MIME.has(file.type)) {
+      setAiError(tr(language, 'Please choose a JPG, PNG, WEBP, or GIF image.', 'দয়া করে JPG, PNG, WEBP বা GIF ছবি দিন।'));
+      return;
+    }
+    if (file.size > 6 * 1024 * 1024) {
+      setAiError(tr(language, 'Photo must be under 6 MB for AI analysis.', 'AI বিশ্লেষণের জন্য ছবি ৬ মেগাবাইটের কম হতে হবে।'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setAiPhotoDataUrl(reader.result);
+        setAiPhotoName(file.name);
+        setAiError('');
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSendAiChat = async (overrideText?: string) => {
+    if (aiGenerating) return;
+    const textToSend = (overrideText ?? aiPrompt).trim();
+    const photoToSend = aiPhotoDataUrl;
+    const firstUploaded = images.find((u) => u.startsWith('/uploads/'));
+    if (!textToSend && !photoToSend && !firstUploaded) {
+      setAiError(
+        tr(
+          language,
+          'Write a message or attach a product photo first.',
+          'আগে একটি মেসেজ লিখুন অথবা পণ্যের ছবি দিন।'
+        )
+      );
+      return;
+    }
+
+    const userMsg: AiChatItem = {
+      id: createRequestId(),
+      role: 'user',
+      text: textToSend || tr(language, '[Sent product photo]', '[পণ্যের ছবি পাঠানো হয়েছে]'),
+      imagePreview: photoToSend || undefined,
+    };
+    const nextHistory = [...aiMessages, userMsg].slice(-12).map((m) => ({
+      role: m.role,
+      text: m.text,
+    }));
+
+    setAiMessages((prev) => [...prev, userMsg]);
+    if (!overrideText) setAiPrompt('');
+    setAiPhotoDataUrl('');
+    setAiPhotoName('');
+    if (aiPhotoInputRef.current) aiPhotoInputRef.current.value = '';
+    setAiGenerating(true);
+    setAiError('');
+
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (activeAuthToken) headers.Authorization = `Bearer ${activeAuthToken}`;
+      const res = await fetch('/api/ai/product-chat', {
+        method: 'POST',
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({
+          message: textToSend,
+          history: nextHistory.slice(0, -1),
+          product_type: productType,
+          language,
+          currentForm: {
+            name,
+            brand,
+            category_id: categoryId,
+            subcategory,
+            country_of_origin: countryOfOrigin,
+            collection_tag: collectionTag,
+            short_description: shortDescription,
+            full_description: fullDescription,
+          },
+          imageDataUrl: photoToSend || undefined,
+          existingImagePath: !photoToSend && firstUploaded ? firstUploaded : undefined,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        code?: string;
+        reply?: string;
+        has_draft_update?: boolean;
+        draft?: AiDraftFields | null;
+      };
+      if (!res.ok || !data.ok) {
+        const msg =
+          data.code === 'GEMINI_NOT_CONFIGURED'
+            ? tr(
+                language,
+                'GEMINI_API_KEY is not set on the server yet. Add it in Render Environment Variables or Settings > Secrets.',
+                'সার্ভারে এখনো GEMINI_API_KEY বসানো হয়নি। Render Environment Variables বা Settings > Secrets-এ কী-টা বসান।'
+              )
+            : data.error || tr(language, 'Could not get a reply from AI assistant.', 'AI থেকে উত্তর পাওয়া যায়নি।');
+        setAiError(msg);
+        return;
+      }
+
+      const shouldAutoApply = Boolean(aiAutoApply && data.has_draft_update && data.draft);
+      if (shouldAutoApply && data.draft) {
+        applyAiDraftToForm(data.draft, true);
+      }
+
+      setAiMessages((prev) => [
+        ...prev,
+        {
+          id: createRequestId(),
+          role: 'assistant',
+          text: data.reply || tr(language, 'Updated!', 'আপডেট করা হয়েছে!'),
+          draft: data.has_draft_update && data.draft ? data.draft : null,
+          applied: shouldAutoApply,
+        },
+      ]);
+    } catch {
+      setAiError(tr(language, 'Network error while contacting AI assistant.', 'AI সার্ভারে সংযোগ পাওয়া যায়নি।'));
+    } finally {
+      setAiGenerating(false);
+    }
+  };
   const [savedExpiresAt, setSavedExpiresAt] = useState<string | null>(initialProduct?.expires_at ?? null);
 
   const handleCopyDirectLink = async (urlToCopy: string) => {
@@ -2032,6 +2225,221 @@ export function AdminProductEditor({
                 </div>
               </div>
             )}
+
+            {/* Private Gemini AI Product Assistant Chatbox */}
+            <div className="bg-white border border-[#11245C]/30 rounded-xl overflow-hidden shadow-sm">
+              <div className="bg-gradient-to-r from-[#11245C] to-[#1E3A8A] text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAiChatOpen((v) => !v)}
+                  className="flex items-center gap-2 text-left"
+                >
+                  <MessageSquare className="w-4 h-4 shrink-0" />
+                  <span className="text-xs sm:text-sm font-bold">
+                    {tr(language, 'Private AI Product Chat (Gemini)', 'প্রাইভেট AI চ্যাট সহকারী (Gemini)')}
+                  </span>
+                </button>
+                <div className="flex items-center gap-3 text-[11px]">
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={aiAutoApply}
+                      onChange={(e) => setAiAutoApply(e.target.checked)}
+                      className="rounded border-white/40 accent-emerald-400"
+                    />
+                    <span className="text-white/90">
+                      {tr(language, 'Auto-fill form', 'অটো ফর্মে বসাও')}
+                    </span>
+                  </label>
+                  {aiMessages.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAiMessages([]);
+                        setAiError('');
+                      }}
+                      className="text-white/80 hover:text-white underline"
+                    >
+                      {tr(language, 'Clear', 'মুছুন')}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setAiChatOpen((v) => !v)}
+                    className="px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 font-semibold"
+                  >
+                    {aiChatOpen ? tr(language, 'Hide', 'লুকান') : tr(language, 'Open', 'খুলুন')}
+                  </button>
+                </div>
+              </div>
+
+              {aiChatOpen && (
+                <div className="p-3.5 space-y-3 bg-[#F8FAFC]">
+                  {/* Conversation History */}
+                  <div
+                    ref={aiScrollRef}
+                    className="max-h-60 overflow-y-auto space-y-2.5 pr-1"
+                  >
+                    {aiMessages.length === 0 ? (
+                      <div className="space-y-2 py-1">
+                        <p className="text-[11px] text-zinc-600">
+                          {tr(
+                            language,
+                            'Chat in Bengali or English, attach a product photo, ask for advice, or tell AI how to rewrite your product listing.',
+                            'বাংলা বা ইংরেজিতে মেসেজ করুন, পণ্যের ছবি দিন, পরামর্শ চান অথবা বলুন ফর্মে কী কী লিখতে হবে।'
+                          )}
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {[
+                            tr(language, 'Write full details from my photo', 'ছবি দেখে পুরো বিবরণ তৈরি করো'),
+                            tr(language, 'Make title catchy & SEO friendly', 'নামটা আরও আকর্ষণীয় ও SEO ফ্রেন্ডলি করো'),
+                            tr(language, 'Suggest pricing & selling tips', 'বিক্রি বাড়ানোর পরামর্শ দাও'),
+                          ].map((chip) => (
+                            <button
+                              key={chip}
+                              type="button"
+                              onClick={() => setAiPrompt(chip)}
+                              className="px-2.5 py-1 rounded-full border border-[#11245C]/25 bg-white hover:bg-[#EEF2FF] text-[10px] font-semibold text-[#11245C] transition-colors"
+                            >
+                              {chip}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      aiMessages.map((msg) => (
+                        <div
+                          key={msg.id}
+                          className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                        >
+                          <div
+                            className={`max-w-[88%] rounded-2xl px-3 py-2 text-xs leading-relaxed whitespace-pre-wrap space-y-1.5 ${
+                              msg.role === 'user'
+                                ? 'bg-[#11245C] text-white rounded-br-sm'
+                                : 'bg-white text-zinc-800 border border-zinc-200 rounded-bl-sm shadow-xs'
+                            }`}
+                          >
+                            {msg.imagePreview && (
+                              <img
+                                src={msg.imagePreview}
+                                alt="Attached"
+                                className="w-20 h-20 rounded-lg object-cover border border-white/20"
+                              />
+                            )}
+                            <div>{msg.text}</div>
+                            {msg.role === 'assistant' && msg.draft && (
+                              <div className="pt-1 border-t border-zinc-100 flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    applyAiDraftToForm(msg.draft!, true);
+                                    setAiMessages((prev) =>
+                                      prev.map((item) =>
+                                        item.id === msg.id ? { ...item, applied: true } : item
+                                      )
+                                    );
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold transition-colors"
+                                >
+                                  <Check className="w-3 h-3" />
+                                  <span>
+                                    {msg.applied
+                                      ? tr(language, 'Applied (Apply again)', 'ফর্মে বসানো হয়েছে (আবার বসান)')
+                                      : tr(language, 'Apply to Form', 'ফর্মে বসাও')}
+                                  </span>
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ))
+                    )}
+                    {aiGenerating && (
+                      <div className="flex justify-start">
+                        <div className="bg-white border border-zinc-200 rounded-2xl rounded-bl-sm px-3 py-2 text-[11px] text-zinc-500 inline-flex items-center gap-2">
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#11245C]" />
+                          <span>{tr(language, 'Thinking...', 'উত্তর লিখছে...')}</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Attached Photo Preview */}
+                  {aiPhotoDataUrl && (
+                    <div className="flex items-center gap-2 text-[11px] text-zinc-600 bg-white border border-zinc-200 rounded-lg px-2.5 py-1.5">
+                      <img
+                        src={aiPhotoDataUrl}
+                        alt="AI preview"
+                        className="w-8 h-8 rounded object-cover border border-zinc-200"
+                      />
+                      <span className="truncate flex-1">{aiPhotoName}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAiPhotoDataUrl('');
+                          setAiPhotoName('');
+                          if (aiPhotoInputRef.current) aiPhotoInputRef.current.value = '';
+                        }}
+                        className="text-red-600 hover:underline font-medium"
+                      >
+                        {tr(language, 'Remove', 'বাদ দিন')}
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Message Input Bar */}
+                  <div className="flex items-end gap-2">
+                    <input
+                      ref={aiPhotoInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      onChange={handleSelectAiPhoto}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => aiPhotoInputRef.current?.click()}
+                      title={tr(language, 'Attach photo', 'ছবি যোগ করুন')}
+                      className="p-2.5 rounded-xl border border-zinc-300 bg-white hover:border-[#11245C] text-[#11245C] shrink-0"
+                    >
+                      <ImageIcon className="w-4 h-4" />
+                    </button>
+                    <textarea
+                      rows={1}
+                      value={aiPrompt}
+                      onChange={(e) => setAiPrompt(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault();
+                          void handleSendAiChat();
+                        }
+                      }}
+                      placeholder={tr(
+                        language,
+                        'Message your AI assistant... (Enter to send)',
+                        'AI-কে মেসেজ লিখুন... (পাঠাতে Enter চাপুন)'
+                      )}
+                      className="flex-1 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#11245C] focus:outline-none resize-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={aiGenerating}
+                      onClick={() => void handleSendAiChat()}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-60 text-white text-xs font-semibold shrink-0 transition-colors"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>{tr(language, 'Send', 'পাঠান')}</span>
+                    </button>
+                  </div>
+
+                  {aiError && (
+                    <p className="text-[11px] text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                      {aiError}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
 
             {/* Clear Storefront Visibility & Product System Indicator */}
             {status === 'draft' ? (

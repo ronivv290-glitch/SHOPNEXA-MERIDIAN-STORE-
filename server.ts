@@ -53,6 +53,7 @@ import {
   clearAdminSessionCookie,
   isValidSafeUrl,
   sanitizeString,
+  isCookieMutationAuthorized,
   type AuthenticatedRequest,
 } from './server/security.ts';
 import {
@@ -79,6 +80,12 @@ import type {
   SupportedTranslationLang,
 } from './src/types.ts';
 import { registerProductManagerRoutes } from './server/productManagerRoutes.ts';
+import {
+  generateProductDraftWithGemini,
+  chatWithProductAiAssistant,
+  ProductAiError,
+  type ProductAiChatMessage,
+} from './server/productAi.ts';
 
 initDatabase();
 try {
@@ -838,6 +845,109 @@ app.post('/api/products/translate-batch-bn', async (req, res) => {
   } catch (err) {
     logServerError('/api/products/translate-batch-bn', err);
     res.status(500).json({ ok: false, error: 'Batch translation failed' });
+  }
+});
+
+app.post('/api/ai/generate-product-draft', async (req: AuthenticatedRequest, res) => {
+  if (!req.auth || (req.auth.role !== 'admin' && req.auth.role !== 'product_manager')) {
+    res.status(403).json({ ok: false, error: 'Admin or Product Upload login required.' });
+    return;
+  }
+  if (req.authSource === 'cookie' && !isCookieMutationAuthorized(req)) {
+    res.status(403).json({ ok: false, error: 'Cross-origin request blocked.' });
+    return;
+  }
+  try {
+    const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt : '';
+    const productType: 'own' | 'affiliate' = req.body?.product_type === 'affiliate' ? 'affiliate' : 'own';
+    const language = parseRequestedTranslationLang(req.body?.language, 'bn');
+    const imageDataUrl = typeof req.body?.imageDataUrl === 'string' ? req.body.imageDataUrl : undefined;
+    const existingImagePath = typeof req.body?.existingImagePath === 'string' ? req.body.existingImagePath : undefined;
+
+    const categories = db
+      .prepare(`SELECT id, name FROM categories ORDER BY sort_order ASC, id ASC`)
+      .all() as Array<{ id: number; name: string }>;
+
+    const draft = await generateProductDraftWithGemini({
+      prompt,
+      productType,
+      language,
+      categories,
+      imageDataUrl,
+      existingImagePath,
+      uploadsDir: UPLOADS_DIR,
+      legacyUploadsDir: LEGACY_UPLOADS_DIR,
+    });
+
+    res.json({ ok: true, draft });
+  } catch (err) {
+    if (err instanceof ProductAiError) {
+      res.status(err.status).json({ ok: false, code: err.code, error: err.message });
+      return;
+    }
+    logServerError('/api/ai/generate-product-draft', err);
+    res.status(500).json({ ok: false, error: 'Failed to generate product draft.' });
+  }
+});
+
+app.post('/api/ai/product-chat', async (req: AuthenticatedRequest, res) => {
+  if (!req.auth || (req.auth.role !== 'admin' && req.auth.role !== 'product_manager')) {
+    res.status(403).json({ ok: false, error: 'Admin or Product Upload login required.' });
+    return;
+  }
+  if (req.authSource === 'cookie' && !isCookieMutationAuthorized(req)) {
+    res.status(403).json({ ok: false, error: 'Cross-origin request blocked.' });
+    return;
+  }
+  try {
+    const message = typeof req.body?.message === 'string' ? req.body.message : '';
+    const history: ProductAiChatMessage[] = Array.isArray(req.body?.history)
+      ? req.body.history
+          .slice(-12)
+          .filter(
+            (m: unknown): m is ProductAiChatMessage =>
+              Boolean(
+                m &&
+                  typeof m === 'object' &&
+                  ((m as ProductAiChatMessage).role === 'user' || (m as ProductAiChatMessage).role === 'assistant') &&
+                  typeof (m as ProductAiChatMessage).text === 'string'
+              )
+          )
+      : [];
+    const currentForm =
+      req.body?.currentForm && typeof req.body.currentForm === 'object'
+        ? (req.body.currentForm as Record<string, unknown>)
+        : undefined;
+    const productType: 'own' | 'affiliate' = req.body?.product_type === 'affiliate' ? 'affiliate' : 'own';
+    const language = parseRequestedTranslationLang(req.body?.language, 'bn');
+    const imageDataUrl = typeof req.body?.imageDataUrl === 'string' ? req.body.imageDataUrl : undefined;
+    const existingImagePath = typeof req.body?.existingImagePath === 'string' ? req.body.existingImagePath : undefined;
+
+    const categories = db
+      .prepare(`SELECT id, name FROM categories ORDER BY sort_order ASC, id ASC`)
+      .all() as Array<{ id: number; name: string }>;
+
+    const result = await chatWithProductAiAssistant({
+      message,
+      history,
+      currentForm,
+      productType,
+      language,
+      categories,
+      imageDataUrl,
+      existingImagePath,
+      uploadsDir: UPLOADS_DIR,
+      legacyUploadsDir: LEGACY_UPLOADS_DIR,
+    });
+
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    if (err instanceof ProductAiError) {
+      res.status(err.status).json({ ok: false, code: err.code, error: err.message });
+      return;
+    }
+    logServerError('/api/ai/product-chat', err);
+    res.status(500).json({ ok: false, error: 'Failed to chat with AI assistant.' });
   }
 });
 
