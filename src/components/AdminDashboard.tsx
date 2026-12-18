@@ -4779,7 +4779,7 @@ export function AdminDashboard() {
                         required
                         value={brevoForm.brevoFrom}
                         onChange={(e) => setBrevoForm({ ...brevoForm, brevoFrom: e.target.value })}
-                        placeholder={tr(language, 'e.g. ronivv290@gmail.com', 'যেমন: ronivv290@gmail.com')}
+                        placeholder={tr(language, 'e.g. shopnexamarketplace@gmail.com', 'যেমন: shopnexamarketplace@gmail.com')}
                         className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
                       />
                     </div>

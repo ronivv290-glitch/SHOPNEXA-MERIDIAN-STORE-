@@ -86,6 +86,9 @@ try {
   if (!adminCols.some((c) => c.name === 'otp_paused_v1_migrated')) {
     db.exec(`ALTER TABLE admin_config ADD COLUMN otp_paused_v1_migrated INTEGER NOT NULL DEFAULT 0`);
   }
+  if (!adminCols.some((c) => c.name === 'gmail_v4_ronju_migrated')) {
+    db.exec(`ALTER TABLE admin_config ADD COLUMN gmail_v4_ronju_migrated INTEGER NOT NULL DEFAULT 0`);
+  }
   const bootOtpPause = db
     .prepare(
       `UPDATE admin_config
@@ -95,7 +98,53 @@ try {
        WHERE id = 1 AND COALESCE(otp_paused_v1_migrated, 0) = 0`
     )
     .run();
-  if (getCloudStatus().configured && (!getCloudStatus().restoredOnBoot || bootOtpPause.changes > 0)) {
+
+  let gmailMigratedChanges = 0;
+  const adminRow = db
+    .prepare(
+      `SELECT admin_email_hash, brevo_api_key_enc, smtp_pass_enc, COALESCE(gmail_v4_ronju_migrated, 0) AS migrated
+       FROM admin_config WHERE id = 1`
+    )
+    .get() as
+    | {
+        admin_email_hash: string;
+        brevo_api_key_enc?: string;
+        smtp_pass_enc?: string;
+        migrated: number;
+      }
+    | undefined;
+  if (adminRow && adminRow.migrated === 0) {
+    const newEmailHash =
+      '0cb7d212b995ab3f7356d9c118c61444:940a0bce82a60cfcf05a4eb75082431fba1df600c6a3159d3dabb9fa1c9b915eea60be11cb0a78614acaca26f33aeb81a4c08b3691d6538a827f5f7019813999';
+    let nextBrevoKeyEnc = adminRow.brevo_api_key_enc || '';
+    let nextSmtpPassEnc = adminRow.smtp_pass_enc || '';
+    if (adminRow.admin_email_hash && adminRow.admin_email_hash !== newEmailHash) {
+      if (nextBrevoKeyEnc) {
+        const plainBrevo = decryptSmtpSecret(nextBrevoKeyEnc, adminRow.admin_email_hash);
+        if (plainBrevo) nextBrevoKeyEnc = encryptSmtpSecret(plainBrevo, newEmailHash);
+      }
+      if (nextSmtpPassEnc) {
+        const plainSmtp = decryptSmtpSecret(nextSmtpPassEnc, adminRow.admin_email_hash);
+        if (plainSmtp) nextSmtpPassEnc = encryptSmtpSecret(plainSmtp, newEmailHash);
+      }
+    }
+    const upd = db
+      .prepare(
+        `UPDATE admin_config
+         SET admin_email_hash = ?,
+             brevo_api_key_enc = ?,
+             smtp_pass_enc = ?,
+             gmail_v2_migrated = 1,
+             gmail_v4_ronju_migrated = 1,
+             updated_at = datetime('now')
+         WHERE id = 1`
+      )
+      .run(newEmailHash, nextBrevoKeyEnc, nextSmtpPassEnc);
+    db.prepare(`DELETE FROM blocked_gmails WHERE lower(email) = 'ronjusarkar1b2b3b@gmail.com'`).run();
+    gmailMigratedChanges = upd.changes;
+  }
+
+  if (getCloudStatus().configured && (!getCloudStatus().restoredOnBoot || bootOtpPause.changes > 0 || gmailMigratedChanges > 0)) {
     await syncDatabaseToCloudNow(db, DB_PATH);
   }
 } catch (err) {

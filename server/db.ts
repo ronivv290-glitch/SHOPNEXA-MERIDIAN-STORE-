@@ -811,7 +811,7 @@ export function initDatabase(): void {
   const DEFAULT_ADMIN_HASH =
     'abdd686bd9bd81ff005ee6e648e84a40:c8706d9e1beeb99da442a608c2e42782cf933e1cad107840511367b8de50749921cdb92bfe9b958a119eef0ddae94eee907cf69d823663950ead673d4bb6fba9';
   const DEFAULT_ADMIN_EMAIL_HASH =
-    '03b2511542c980b0f7d334ce8eca5c18:245dd8bd4de76d405577be774a6d61b96650ea37d3da515e7419783e7dd4a2484204272c40c83e94839b1566ecd99f8bce85661ef7720907d08ad869b45f4f81';
+    '0cb7d212b995ab3f7356d9c118c61444:940a0bce82a60cfcf05a4eb75082431fba1df600c6a3159d3dabb9fa1c9b915eea60be11cb0a78614acaca26f33aeb81a4c08b3691d6538a827f5f7019813999';
   db.prepare(
     `INSERT OR IGNORE INTO admin_config (id, admin_username, admin_password_hash, admin_email_hash, setup_completed, gmail_v2_migrated) VALUES (1, 'Robiul', ?, ?, 1, 1)`
   ).run(DEFAULT_ADMIN_HASH, DEFAULT_ADMIN_EMAIL_HASH);
