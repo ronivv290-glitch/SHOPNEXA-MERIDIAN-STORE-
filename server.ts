@@ -81,12 +81,13 @@ import type {
 } from './src/types.ts';
 import { registerProductManagerRoutes } from './server/productManagerRoutes.ts';
 import {
-  MAX_AI_PHOTOS,
   generateProductDraftWithGemini,
   chatWithProductAiAssistant,
   ProductAiError,
   type ProductAiChatMessage,
 } from './server/productAi.ts';
+
+const MAX_AI_PHOTOS = 10;
 
 initDatabase();
 try {
