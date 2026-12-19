@@ -348,11 +348,17 @@ export function AdminProductEditor({
     highlights?: string[];
     specs?: Array<{ key: string; value: string }>;
   };
+  const MAX_AI_PHOTOS = 10;
+  type AiAttachedPhoto = {
+    id: string;
+    name: string;
+    dataUrl: string;
+  };
   type AiChatItem = {
     id: string;
     role: 'user' | 'assistant';
     text: string;
-    imagePreview?: string;
+    imagePreviews?: string[];
     draft?: AiDraftFields | null;
     applied?: boolean;
   };
@@ -361,8 +367,8 @@ export function AdminProductEditor({
   const [aiAutoApply, setAiAutoApply] = useState(true);
   const [aiMessages, setAiMessages] = useState<AiChatItem[]>([]);
   const [aiPrompt, setAiPrompt] = useState('');
-  const [aiPhotoDataUrl, setAiPhotoDataUrl] = useState('');
-  const [aiPhotoName, setAiPhotoName] = useState('');
+  const [aiPhotos, setAiPhotos] = useState<AiAttachedPhoto[]>([]);
+  const [aiPreparingPhotos, setAiPreparingPhotos] = useState(false);
   const [aiGenerating, setAiGenerating] = useState(false);
   const [aiError, setAiError] = useState('');
   const aiPhotoInputRef = useRef<HTMLInputElement | null>(null);
@@ -401,39 +407,128 @@ export function AdminProductEditor({
     }
   };
 
-  const handleSelectAiPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!ALLOWED_IMAGE_MIME.has(file.type)) {
-      setAiError(tr(language, 'Please choose a JPG, PNG, WEBP, or GIF image.', 'দয়া করে JPG, PNG, WEBP বা GIF ছবি দিন।'));
-      return;
-    }
-    if (file.size > 6 * 1024 * 1024) {
-      setAiError(tr(language, 'Photo must be under 6 MB for AI analysis.', 'AI বিশ্লেষণের জন্য ছবি ৬ মেগাবাইটের কম হতে হবে।'));
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setAiPhotoDataUrl(reader.result);
-        setAiPhotoName(file.name);
-        setAiError('');
-      }
-    };
-    reader.readAsDataURL(file);
-  };
+  const readFileAsDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          resolve(reader.result);
+        } else {
+          reject(new Error('Could not read file'));
+        }
+      };
+      reader.onerror = () => reject(new Error('Could not read file'));
+      reader.readAsDataURL(file);
+    });
 
-  const handleSendAiChat = async (overrideText?: string) => {
-    if (aiGenerating) return;
-    const textToSend = (overrideText ?? aiPrompt).trim();
-    const photoToSend = aiPhotoDataUrl;
-    const firstUploaded = images.find((u) => u.startsWith('/uploads/'));
-    if (!textToSend && !photoToSend && !firstUploaded) {
+  const handleSelectAiPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = Array.from(e.target.files || []);
+    if (aiPhotoInputRef.current) aiPhotoInputRef.current.value = '';
+    if (selectedFiles.length === 0) return;
+
+    const remainingSlots = MAX_AI_PHOTOS - aiPhotos.length;
+    if (remainingSlots <= 0) {
       setAiError(
         tr(
           language,
-          'Write a message or attach a product photo first.',
-          'আগে একটি মেসেজ লিখুন অথবা পণ্যের ছবি দিন।'
+          `You can attach up to ${MAX_AI_PHOTOS} photos at once.`,
+          `একসাথে সর্বোচ্চ ${MAX_AI_PHOTOS}টি ছবি সিলেক্ট করা যাবে।`
+        )
+      );
+      return;
+    }
+
+    const cappedFiles = selectedFiles.slice(0, remainingSlots);
+    const warnings: string[] = [];
+    if (selectedFiles.length > remainingSlots) {
+      warnings.push(
+        tr(
+          language,
+          `Only the first ${remainingSlots} photo(s) were added (max ${MAX_AI_PHOTOS} total).`,
+          `সর্বোচ্চ ${MAX_AI_PHOTOS}টি ছবি দেওয়া যাবে, তাই প্রথম ${remainingSlots}টি ছবি যোগ করা হয়েছে।`
+        )
+      );
+    }
+
+    setAiPreparingPhotos(true);
+    setAiError('');
+
+    try {
+      const added: AiAttachedPhoto[] = [];
+      let skippedType = 0;
+      let skippedSize = 0;
+
+      for (const rawFile of cappedFiles) {
+        if (!ALLOWED_IMAGE_MIME.has(rawFile.type)) {
+          skippedType += 1;
+          continue;
+        }
+        if (rawFile.size > 15 * 1024 * 1024) {
+          skippedSize += 1;
+          continue;
+        }
+        const preparedFile = await optimizeProductImage(rawFile);
+        if (preparedFile.size > 6 * 1024 * 1024) {
+          skippedSize += 1;
+          continue;
+        }
+        const dataUrl = await readFileAsDataUrl(preparedFile);
+        added.push({
+          id: createRequestId(),
+          name: rawFile.name,
+          dataUrl,
+        });
+      }
+
+      if (skippedType > 0) {
+        warnings.push(
+          tr(
+            language,
+            `${skippedType} file(s) skipped (only JPG, PNG, WEBP, or GIF allowed).`,
+            `${skippedType}টি ফাইল বাদ দেওয়া হয়েছে (শুধু JPG, PNG, WEBP বা GIF ছবি দিন)।`
+          )
+        );
+      }
+      if (skippedSize > 0) {
+        warnings.push(
+          tr(
+            language,
+            `${skippedSize} photo(s) skipped (must be under 6 MB after optimization).`,
+            `${skippedSize}টি ছবি অনেক বড় হওয়ায় বাদ দেওয়া হয়েছে (৬ মেগাবাইটের কম হতে হবে)।`
+          )
+        );
+      }
+
+      if (added.length > 0) {
+        setAiPhotos((prev) => [...prev, ...added].slice(0, MAX_AI_PHOTOS));
+      }
+      if (warnings.length > 0) {
+        setAiError(warnings.join(' '));
+      }
+    } catch {
+      setAiError(
+        tr(
+          language,
+          'Could not read one or more selected photos. Please try again.',
+          'এক বা একাধিক ছবি পড়া যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।'
+        )
+      );
+    } finally {
+      setAiPreparingPhotos(false);
+    }
+  };
+
+  const handleSendAiChat = async (overrideText?: string) => {
+    if (aiGenerating || aiPreparingPhotos) return;
+    const textToSend = (overrideText ?? aiPrompt).trim();
+    const photosToSend = [...aiPhotos];
+    const firstUploaded = images.find((u) => u.startsWith('/uploads/'));
+    if (!textToSend && photosToSend.length === 0 && !firstUploaded) {
+      setAiError(
+        tr(
+          language,
+          'Write a message or attach at least one product photo first.',
+          'আগে একটি মেসেজ লিখুন অথবা অন্তত ১টি পণ্যের ছবি দিন।'
         )
       );
       return;
@@ -442,8 +537,16 @@ export function AdminProductEditor({
     const userMsg: AiChatItem = {
       id: createRequestId(),
       role: 'user',
-      text: textToSend || tr(language, '[Sent product photo]', '[পণ্যের ছবি পাঠানো হয়েছে]'),
-      imagePreview: photoToSend || undefined,
+      text:
+        textToSend ||
+        (photosToSend.length > 1
+          ? tr(
+              language,
+              `[Sent ${photosToSend.length} product photos]`,
+              `[${photosToSend.length}টি পণ্যের ছবি পাঠানো হয়েছে]`
+            )
+          : tr(language, '[Sent product photo]', '[পণ্যের ছবি পাঠানো হয়েছে]')),
+      imagePreviews: photosToSend.length > 0 ? photosToSend.map((p) => p.dataUrl) : undefined,
     };
     const nextHistory = [...aiMessages, userMsg].slice(-12).map((m) => ({
       role: m.role,
@@ -452,8 +555,7 @@ export function AdminProductEditor({
 
     setAiMessages((prev) => [...prev, userMsg]);
     if (!overrideText) setAiPrompt('');
-    setAiPhotoDataUrl('');
-    setAiPhotoName('');
+    setAiPhotos([]);
     if (aiPhotoInputRef.current) aiPhotoInputRef.current.value = '';
     setAiGenerating(true);
     setAiError('');
@@ -480,8 +582,9 @@ export function AdminProductEditor({
             short_description: shortDescription,
             full_description: fullDescription,
           },
-          imageDataUrl: photoToSend || undefined,
-          existingImagePath: !photoToSend && firstUploaded ? firstUploaded : undefined,
+          imageDataUrls: photosToSend.length > 0 ? photosToSend.map((p) => p.dataUrl) : undefined,
+          imageDataUrl: photosToSend[0]?.dataUrl || undefined,
+          existingImagePath: photosToSend.length === 0 && firstUploaded ? firstUploaded : undefined,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {
@@ -2285,8 +2388,8 @@ export function AdminProductEditor({
                         <p className="text-[11px] text-zinc-600">
                           {tr(
                             language,
-                            'Chat in Bengali or English, attach a product photo, ask for advice, or tell AI how to rewrite your product listing.',
-                            'বাংলা বা ইংরেজিতে মেসেজ করুন, পণ্যের ছবি দিন, পরামর্শ চান অথবা বলুন ফর্মে কী কী লিখতে হবে।'
+                            `Chat in Bengali or English, attach up to ${MAX_AI_PHOTOS} product photos at once, ask for advice, or tell AI how to rewrite your product listing.`,
+                            `বাংলা বা ইংরেজিতে মেসেজ করুন, একসাথে সর্বোচ্চ ${MAX_AI_PHOTOS}টি পণ্যের ছবি দিন, পরামর্শ চান অথবা বলুন ফর্মে কী কী লিখতে হবে।`
                           )}
                         </p>
                         <div className="flex flex-wrap gap-1.5">
@@ -2319,12 +2422,17 @@ export function AdminProductEditor({
                                 : 'bg-white text-zinc-800 border border-zinc-200 rounded-bl-sm shadow-xs'
                             }`}
                           >
-                            {msg.imagePreview && (
-                              <img
-                                src={msg.imagePreview}
-                                alt="Attached"
-                                className="w-20 h-20 rounded-lg object-cover border border-white/20"
-                              />
+                            {msg.imagePreviews && msg.imagePreviews.length > 0 && (
+                              <div className="flex flex-wrap gap-1.5">
+                                {msg.imagePreviews.map((src, idx) => (
+                                  <img
+                                    key={`${msg.id}-img-${idx}`}
+                                    src={src}
+                                    alt={`Attached ${idx + 1}`}
+                                    className="w-16 h-16 rounded-lg object-cover border border-white/20"
+                                  />
+                                ))}
+                              </div>
                             )}
                             <div>{msg.text}</div>
                             {msg.role === 'assistant' && msg.draft && (
@@ -2364,26 +2472,73 @@ export function AdminProductEditor({
                     )}
                   </div>
 
-                  {/* Attached Photo Preview */}
-                  {aiPhotoDataUrl && (
-                    <div className="flex items-center gap-2 text-[11px] text-zinc-600 bg-white border border-zinc-200 rounded-lg px-2.5 py-1.5">
-                      <img
-                        src={aiPhotoDataUrl}
-                        alt="AI preview"
-                        className="w-8 h-8 rounded object-cover border border-zinc-200"
-                      />
-                      <span className="truncate flex-1">{aiPhotoName}</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAiPhotoDataUrl('');
-                          setAiPhotoName('');
-                          if (aiPhotoInputRef.current) aiPhotoInputRef.current.value = '';
-                        }}
-                        className="text-red-600 hover:underline font-medium"
-                      >
-                        {tr(language, 'Remove', 'বাদ দিন')}
-                      </button>
+                  {/* Attached Photos Preview (up to 10) */}
+                  {(aiPhotos.length > 0 || aiPreparingPhotos) && (
+                    <div className="space-y-2 bg-white border border-zinc-200 rounded-lg px-2.5 py-2">
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-600">
+                        <span className="font-semibold text-[#11245C]">
+                          {aiPreparingPhotos
+                            ? tr(language, 'Preparing photos...', 'ছবি প্রস্তুত হচ্ছে...')
+                            : tr(
+                                language,
+                                `${aiPhotos.length}/${MAX_AI_PHOTOS} photos attached`,
+                                `${aiPhotos.length}/${MAX_AI_PHOTOS}টি ছবি সিলেক্ট করা হয়েছে`
+                              )}
+                        </span>
+                        {aiPhotos.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAiPhotos([]);
+                              if (aiPhotoInputRef.current) aiPhotoInputRef.current.value = '';
+                            }}
+                            className="text-red-600 hover:underline font-medium"
+                          >
+                            {tr(language, 'Remove all', 'সব বাদ দিন')}
+                          </button>
+                        )}
+                      </div>
+                      {aiPhotos.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {aiPhotos.map((photo, idx) => (
+                            <div
+                              key={photo.id}
+                              className="relative group w-14 h-14 rounded-lg overflow-hidden border border-zinc-200 bg-zinc-50 shrink-0"
+                              title={photo.name}
+                            >
+                              <img
+                                src={photo.dataUrl}
+                                alt={`AI preview ${idx + 1}`}
+                                className="w-full h-full object-cover"
+                              />
+                              <button
+                                type="button"
+                                aria-label={tr(language, 'Remove photo', 'ছবি বাদ দিন')}
+                                onClick={() =>
+                                  setAiPhotos((prev) => prev.filter((item) => item.id !== photo.id))
+                                }
+                                className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/75 hover:bg-red-600 text-white text-[10px] leading-none flex items-center justify-center"
+                              >
+                                ×
+                              </button>
+                              <span className="absolute bottom-0 left-0 right-0 bg-black/55 text-white text-[9px] text-center leading-tight">
+                                {idx + 1}
+                              </span>
+                            </div>
+                          ))}
+                          {aiPhotos.length < MAX_AI_PHOTOS && (
+                            <button
+                              type="button"
+                              onClick={() => aiPhotoInputRef.current?.click()}
+                              disabled={aiPreparingPhotos}
+                              className="w-14 h-14 rounded-lg border border-dashed border-[#11245C]/40 hover:border-[#11245C] hover:bg-[#EEF2FF] text-[#11245C] text-[10px] font-semibold flex flex-col items-center justify-center gap-0.5 shrink-0 disabled:opacity-50"
+                            >
+                              <span className="text-sm leading-none">+</span>
+                              <span>{MAX_AI_PHOTOS - aiPhotos.length}</span>
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -2392,17 +2547,28 @@ export function AdminProductEditor({
                     <input
                       ref={aiPhotoInputRef}
                       type="file"
+                      multiple
                       accept="image/jpeg,image/png,image/webp,image/gif"
-                      onChange={handleSelectAiPhoto}
+                      onChange={(e) => void handleSelectAiPhoto(e)}
                       className="hidden"
                     />
                     <button
                       type="button"
+                      disabled={aiPreparingPhotos || aiPhotos.length >= MAX_AI_PHOTOS}
                       onClick={() => aiPhotoInputRef.current?.click()}
-                      title={tr(language, 'Attach photo', 'ছবি যোগ করুন')}
-                      className="p-2.5 rounded-xl border border-zinc-300 bg-white hover:border-[#11245C] text-[#11245C] shrink-0"
+                      title={tr(
+                        language,
+                        `Attach up to ${MAX_AI_PHOTOS} photos`,
+                        `একসাথে সর্বোচ্চ ${MAX_AI_PHOTOS}টি ছবি যোগ করুন`
+                      )}
+                      className="relative p-2.5 rounded-xl border border-zinc-300 bg-white hover:border-[#11245C] disabled:opacity-50 text-[#11245C] shrink-0"
                     >
                       <ImageIcon className="w-4 h-4" />
+                      {aiPhotos.length > 0 && (
+                        <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#11245C] text-white text-[10px] font-bold flex items-center justify-center">
+                          {aiPhotos.length}
+                        </span>
+                      )}
                     </button>
                     <textarea
                       rows={1}
@@ -2423,7 +2589,7 @@ export function AdminProductEditor({
                     />
                     <button
                       type="button"
-                      disabled={aiGenerating}
+                      disabled={aiGenerating || aiPreparingPhotos}
                       onClick={() => void handleSendAiChat()}
                       className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-60 text-white text-xs font-semibold shrink-0 transition-colors"
                     >

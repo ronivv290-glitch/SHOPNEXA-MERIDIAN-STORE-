@@ -2,12 +2,16 @@ import fs from 'fs';
 import path from 'path';
 import { GoogleGenAI } from '@google/genai';
 
+export const MAX_AI_PHOTOS = 10;
+const MAX_TOTAL_IMAGE_BASE64_BYTES = 24 * 1024 * 1024;
+
 export interface ProductAiDraftInput {
   prompt: string;
   productType: 'own' | 'affiliate';
   language: 'en' | 'bn' | 'ar' | 'es';
   categories: Array<{ id: number; name: string }>;
   imageDataUrl?: string;
+  imageDataUrls?: string[];
   existingImagePath?: string;
   uploadsDir: string;
   legacyUploadsDir: string;
@@ -114,6 +118,49 @@ function extractGeminiError(err: unknown): ProductAiError {
   return new ProductAiError(502, 'GEMINI_REQUEST_FAILED', 'Could not generate product details right now. Please try again.');
 }
 
+function collectImagePayloads(input: {
+  imageDataUrl?: string;
+  imageDataUrls?: string[];
+  existingImagePath?: string;
+  uploadsDir: string;
+  legacyUploadsDir: string;
+}): Array<{ mimeType: string; data: string }> {
+  const candidates: string[] = [];
+  if (Array.isArray(input.imageDataUrls) && input.imageDataUrls.length > 0) {
+    for (const raw of input.imageDataUrls) {
+      if (typeof raw === 'string' && raw.trim()) {
+        candidates.push(raw);
+      }
+      if (candidates.length >= MAX_AI_PHOTOS) break;
+    }
+  } else if (typeof input.imageDataUrl === 'string' && input.imageDataUrl.trim()) {
+    candidates.push(input.imageDataUrl);
+  }
+
+  const payloads: Array<{ mimeType: string; data: string }> = [];
+  let totalBytes = 0;
+  for (const dataUrl of candidates) {
+    const parsed = parseDataUrlImage(dataUrl);
+    if (!parsed) continue;
+    if (totalBytes + parsed.data.length > MAX_TOTAL_IMAGE_BASE64_BYTES) {
+      throw new ProductAiError(
+        413,
+        'IMAGES_TOO_LARGE',
+        'Total image size is too large for AI analysis. Please select smaller photos or fewer than 10 images.'
+      );
+    }
+    payloads.push(parsed);
+    totalBytes += parsed.data.length;
+  }
+
+  if (payloads.length === 0 && input.existingImagePath) {
+    const existing = loadLocalUploadImage(input.existingImagePath, input.uploadsDir, input.legacyUploadsDir);
+    if (existing) payloads.push(existing);
+  }
+
+  return payloads;
+}
+
 export async function generateProductDraftWithGemini(input: ProductAiDraftInput): Promise<ProductAiDraftResult> {
   const apiKey = getGeminiApiKey();
   if (!apiKey) {
@@ -125,17 +172,13 @@ export async function generateProductDraftWithGemini(input: ProductAiDraftInput)
   }
 
   const trimmedPrompt = input.prompt.trim().slice(0, 2000);
-  const imagePayload =
-    (input.imageDataUrl ? parseDataUrlImage(input.imageDataUrl) : null) ||
-    (input.existingImagePath
-      ? loadLocalUploadImage(input.existingImagePath, input.uploadsDir, input.legacyUploadsDir)
-      : null);
+  const imagePayloads = collectImagePayloads(input);
 
-  if (!trimmedPrompt && !imagePayload) {
+  if (!trimmedPrompt && imagePayloads.length === 0) {
     throw new ProductAiError(
       400,
       'INPUT_REQUIRED',
-      'Please enter a short product description/name or attach a product photo.'
+      'Please enter a short product description/name or attach at least one product photo.'
     );
   }
 
@@ -160,19 +203,24 @@ export async function generateProductDraftWithGemini(input: ProductAiDraftInput)
     { type: 'image'; mime_type: string; data: string } | { type: 'text'; text: string }
   > = [];
 
-  if (imagePayload) {
+  for (const img of imagePayloads) {
     contentBlocks.push({
       type: 'image',
-      mime_type: imagePayload.mimeType,
-      data: imagePayload.data,
+      mime_type: img.mimeType,
+      data: img.data,
     });
   }
+
+  const multiPhotoHint =
+    imagePayloads.length > 1
+      ? `Carefully analyze ALL ${imagePayloads.length} attached product photos together (angles, packaging, labels, tags, colors, accessories, and close-up details) to produce one accurate, unified product listing.`
+      : 'Infer the product details accurately from the attached photo.';
 
   contentBlocks.push({
     type: 'text',
     text: [
       `Generate complete e-commerce listing copy for this ${input.productType === 'affiliate' ? 'trusted partner' : 'direct-selling'} product on SHOPNEXA MERIDIAN STORE.`,
-      trimmedPrompt ? `Seller note:\n${trimmedPrompt}` : 'Infer the product details accurately from the attached photo.',
+      trimmedPrompt ? `Seller note:\n${trimmedPrompt}${imagePayloads.length > 1 ? `\n\n${multiPhotoHint}` : ''}` : multiPhotoHint,
       `Write all text fields naturally in ${langLabel}. Keep brand names and technical specs accurate.`,
       `Pick the single best matching category_id from this list:\n${categoriesList}`,
       'Return only truthful, realistic product copy without inventing fake warranties, fake certifications, or placeholder prices.',
@@ -299,6 +347,7 @@ export interface ProductAiChatInput {
   language: 'en' | 'bn' | 'ar' | 'es';
   categories: Array<{ id: number; name: string }>;
   imageDataUrl?: string;
+  imageDataUrls?: string[];
   existingImagePath?: string;
   uploadsDir: string;
   legacyUploadsDir: string;
@@ -321,14 +370,10 @@ export async function chatWithProductAiAssistant(input: ProductAiChatInput): Pro
   }
 
   const trimmedMsg = input.message.trim().slice(0, 2000);
-  const imagePayload =
-    (input.imageDataUrl ? parseDataUrlImage(input.imageDataUrl) : null) ||
-    (input.existingImagePath
-      ? loadLocalUploadImage(input.existingImagePath, input.uploadsDir, input.legacyUploadsDir)
-      : null);
+  const imagePayloads = collectImagePayloads(input);
 
-  if (!trimmedMsg && !imagePayload) {
-    throw new ProductAiError(400, 'INPUT_REQUIRED', 'Please write a message or attach a product photo.');
+  if (!trimmedMsg && imagePayloads.length === 0) {
+    throw new ProductAiError(400, 'INPUT_REQUIRED', 'Please write a message or attach at least one product photo.');
   }
 
   const ai = new GoogleGenAI({
@@ -372,13 +417,20 @@ export async function chatWithProductAiAssistant(input: ProductAiChatInput): Pro
     { type: 'image'; mime_type: string; data: string } | { type: 'text'; text: string }
   > = [];
 
-  if (imagePayload) {
+  for (const img of imagePayloads) {
     contentBlocks.push({
       type: 'image',
-      mime_type: imagePayload.mimeType,
-      data: imagePayload.data,
+      mime_type: img.mimeType,
+      data: img.data,
     });
   }
+
+  const photoContextText =
+    imagePayloads.length > 1
+      ? `The seller attached ${imagePayloads.length} product photos. Analyze ALL ${imagePayloads.length} photos together (different angles, labels, packaging, colors, variants, accessories, and close-up details) to create one unified, accurate product draft.`
+      : imagePayloads.length === 1
+      ? 'The seller attached a product photo. Analyze it, explain what you see, and prepare a complete product draft.'
+      : '';
 
   contentBlocks.push({
     type: 'text',
@@ -388,10 +440,13 @@ export async function chatWithProductAiAssistant(input: ProductAiChatInput): Pro
       `Available categories:\n${categoriesList}`,
       `Current product form values:\n${formSummary}`,
       recentHistory ? `Recent conversation:\n${recentHistory}` : '',
+      photoContextText,
       trimmedMsg
         ? `Seller's latest message:\n${trimmedMsg}`
+        : imagePayloads.length > 1
+        ? `Analyze all ${imagePayloads.length} attached photos, explain what you see across them, and prepare a complete product draft.`
         : 'The seller attached a product photo. Analyze it, explain what you see, and prepare a complete product draft.',
-      'Rules:\n- In "reply", give a friendly, practical response (answer questions, explain changes, suggest tips like better photos/pricing/keywords).\n- If the seller wants to create, fill, rewrite, or adjust any product form fields (or attached a photo for a product), set "has_draft_update" to true and include the complete updated draft fields in "draft" (keep fields the seller did not ask to change consistent with the current form, and use empty strings/arrays only if unknown).\n- If the seller is just asking a general question/chatting without requesting form changes, set "has_draft_update" to false and omit changes.\n- Never invent fake warranties, fake certifications, or fake prices.',
+      'Rules:\n- In "reply", give a friendly, practical response (answer questions, explain changes, suggest tips like better photos/pricing/keywords).\n- If the seller wants to create, fill, rewrite, or adjust any product form fields (or attached one or more product photos), set "has_draft_update" to true and include the complete updated draft fields in "draft" (keep fields the seller did not ask to change consistent with the current form, and use empty strings/arrays only if unknown).\n- If the seller is just asking a general question/chatting without requesting form changes, set "has_draft_update" to false and omit changes.\n- Never invent fake warranties, fake certifications, or fake prices.',
     ]
       .filter(Boolean)
       .join('\n\n'),
