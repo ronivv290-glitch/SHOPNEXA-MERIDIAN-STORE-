@@ -5719,7 +5719,7 @@ function streamCleanGithubDeployZip(res: express.Response, routeLabel: string, l
   archive.pipe(res);
 
   const rootDir = process.cwd();
-  for (const dirName of ['src', 'server', 'public']) {
+  for (const dirName of ['src', 'server', 'public', '.github']) {
     appendCleanDirectoryToZip(archive, path.join(rootDir, dirName), dirName, liteOnly);
   }
 
@@ -5810,18 +5810,42 @@ function streamAi10PhotosPatchZip(res: express.Response, routeLabel: string): vo
   archive.pipe(res);
 
   const rootDir = process.cwd();
-  const patchFiles = [
-    'server.ts',
-    'server/productAi.ts',
-    'src/components/AdminProductEditor.tsx',
-    '.github/workflows/auto-place-updates.yml',
+  const patchFiles: Array<{ src: string; name: string }> = [
+    { src: 'server.ts', name: 'server.ts' },
+    { src: 'server/productAi.ts', name: 'server/productAi.ts' },
+    { src: 'src/components/AdminProductEditor.tsx', name: 'src/components/AdminProductEditor.tsx' },
+    { src: '.github/workflows/auto-place-updates.yml', name: 'auto-place-updates.yml' },
+    { src: '.github/workflows/auto-place-updates.yml', name: '.github/workflows/auto-place-updates.yml' },
   ];
-  for (const relPath of patchFiles) {
-    const absFile = path.join(rootDir, relPath);
+  for (const item of patchFiles) {
+    const absFile = path.join(rootDir, item.src);
     if (fs.existsSync(absFile)) {
-      archive.file(absFile, { name: relPath });
+      archive.file(absFile, { name: item.name });
     }
   }
+
+  const readmeText = [
+    'SHOPNEXA - 10 Photos Gemini AI Update + Auto-Place Files',
+    '=======================================================',
+    '',
+    'This ZIP contains ALL files (including visible copies so phones do not hide .github):',
+    '1. server.ts                                -> repo root: server.ts',
+    '2. server/productAi.ts                      -> repo path: server/productAi.ts',
+    '3. src/components/AdminProductEditor.tsx    -> repo path: src/components/AdminProductEditor.tsx',
+    '4. auto-place-updates.yml (visible copy)    -> repo path: .github/workflows/auto-place-updates.yml',
+    '',
+    'Why you previously saw only 3 files:',
+    'Android/Windows/macOS hide folders starting with a dot (.github) by default.',
+    'Now auto-place-updates.yml is placed visibly right next to server.ts too.',
+    '',
+    'How to upload on GitHub:',
+    '- First time setup: Create/upload auto-place-updates.yml at:',
+    '  .github/workflows/auto-place-updates.yml',
+    '- Upload server.ts, server/productAi.ts, and src/components/AdminProductEditor.tsx',
+    '  to their folders (or let GitHub Actions auto-place them after the workflow is added).',
+    '',
+  ].join('\n');
+  archive.append(readmeText, { name: 'README-UPLOAD.txt' });
 
   void archive.finalize();
 }
