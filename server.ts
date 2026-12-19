@@ -5812,11 +5812,10 @@ function streamAi10PhotosPatchZip(res: express.Response, routeLabel: string): vo
 
   const rootDir = process.cwd();
   const patchFiles: Array<{ src: string; name: string }> = [
+    { src: 'vite.config.ts', name: 'vite.config.ts' },
     { src: 'server.ts', name: 'server.ts' },
-    { src: 'server/productAi.ts', name: 'server/productAi.ts' },
-    { src: 'src/components/AdminProductEditor.tsx', name: 'src/components/AdminProductEditor.tsx' },
-    { src: '.github/workflows/auto-place-updates.yml', name: 'auto-place-updates.yml' },
-    { src: '.github/workflows/auto-place-updates.yml', name: '.github/workflows/auto-place-updates.yml' },
+    { src: 'server/productAi.ts', name: 'productAi.ts' },
+    { src: 'src/components/AdminProductEditor.tsx', name: 'AdminProductEditor.tsx' },
   ];
   for (const item of patchFiles) {
     const absFile = path.join(rootDir, item.src);
@@ -5826,24 +5825,20 @@ function streamAi10PhotosPatchZip(res: express.Response, routeLabel: string): vo
   }
 
   const readmeText = [
-    'SHOPNEXA - 10 Photos Gemini AI Update + Auto-Place Files',
-    '=======================================================',
+    'SHOPNEXA - 10 Photos Gemini AI Update (EASY ROOT UPLOAD)',
+    '========================================================',
     '',
-    'This ZIP contains ALL files (including visible copies so phones do not hide .github):',
-    '1. server.ts                                -> repo root: server.ts',
-    '2. server/productAi.ts                      -> repo path: server/productAi.ts',
-    '3. src/components/AdminProductEditor.tsx    -> repo path: src/components/AdminProductEditor.tsx',
-    '4. auto-place-updates.yml (visible copy)    -> repo path: .github/workflows/auto-place-updates.yml',
+    'Simply upload ALL 4 files directly into your GitHub repository ROOT folder:',
+    '1. vite.config.ts',
+    '2. server.ts',
+    '3. productAi.ts',
+    '4. AdminProductEditor.tsx',
     '',
-    'Why you previously saw only 3 files:',
-    'Android/Windows/macOS hide folders starting with a dot (.github) by default.',
-    'Now auto-place-updates.yml is placed visibly right next to server.ts too.',
-    '',
-    'How to upload on GitHub:',
-    '- First time setup: Create/upload auto-place-updates.yml at:',
-    '  .github/workflows/auto-place-updates.yml',
-    '- Upload server.ts, server/productAi.ts, and src/components/AdminProductEditor.tsx',
-    '  to their folders (or let GitHub Actions auto-place them after the workflow is added).',
+    'No subfolders needed! During Render build (npm run build), vite.config.ts',
+    'automatically copies:',
+    '- AdminProductEditor.tsx -> src/components/AdminProductEditor.tsx',
+    '- productAi.ts           -> server/productAi.ts',
+    '(even if renamed by phone browser like AdminProductEditor (1).tsx).',
     '',
   ].join('\n');
   archive.append(readmeText, { name: 'README-UPLOAD.txt' });
@@ -5866,6 +5861,7 @@ app.get('/api/preview/export-10-photos-file', (req, res) => {
   }
   const target = String(req.query.file || '');
   const allowed: Record<string, string> = {
+    'vite.config.ts': 'vite.config.ts',
     'server.ts': 'server.ts',
     'productAi.ts': 'server/productAi.ts',
     'AdminProductEditor.tsx': 'src/components/AdminProductEditor.tsx',

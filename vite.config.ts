@@ -5,7 +5,49 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
+function syncRootDropInUpdates(): void {
+  try {
+    const rootDir = __dirname;
+    const rootEntries = fs.readdirSync(rootDir);
+    const rules: Array<{ pattern: RegExp; targetRel: string }> = [
+      { pattern: /^AdminProductEditor(?:\s*\((\d+)\))?\.tsx$/i, targetRel: 'src/components/AdminProductEditor.tsx' },
+      { pattern: /^productAi(?:\s*\((\d+)\))?\.ts$/i, targetRel: 'server/productAi.ts' },
+    ];
+
+    for (const rule of rules) {
+      const matches: Array<{ file: string; num: number; mtimeMs: number }> = [];
+      for (const name of rootEntries) {
+        const m = name.match(rule.pattern);
+        if (!m) continue;
+        const full = path.resolve(rootDir, name);
+        try {
+          const st = fs.statSync(full);
+          if (!st.isFile() || st.size <= 0) continue;
+          matches.push({ file: full, num: m[1] ? Number(m[1]) : 0, mtimeMs: st.mtimeMs });
+        } catch {
+          // ignore unreadable entry
+        }
+      }
+      if (matches.length === 0) continue;
+      // Prefer highest browser-duplicate number (e.g. "AdminProductEditor (1).tsx"), then newest mtime
+      matches.sort((a, b) => (b.num !== a.num ? b.num - a.num : b.mtimeMs - a.mtimeMs));
+      const chosen = matches[0];
+      const targetPath = path.resolve(rootDir, rule.targetRel);
+      const srcBuf = fs.readFileSync(chosen.file);
+      const sameContent = fs.existsSync(targetPath) && Buffer.compare(srcBuf, fs.readFileSync(targetPath)) === 0;
+      if (!sameContent) {
+        fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+        fs.writeFileSync(targetPath, srcBuf);
+        console.log(`[auto-place] Applied ${path.basename(chosen.file)} -> ${rule.targetRel}`);
+      }
+    }
+  } catch (err) {
+    console.warn('[auto-place] skipped:', err instanceof Error ? err.message : err);
+  }
+}
+
 export default defineConfig(() => {
+  syncRootDropInUpdates();
   return {
     plugins: [
       react(),

@@ -1,18 +1,14 @@
-SHOPNEXA - 10 Photos Gemini AI Update + Auto-Place Files
-=======================================================
+SHOPNEXA - 10 Photos Gemini AI Update (EASY ROOT UPLOAD)
+========================================================
 
-This ZIP contains ALL files (including visible copies so phones do not hide .github):
-1. server.ts                                -> repo root: server.ts
-2. server/productAi.ts                      -> repo path: server/productAi.ts
-3. src/components/AdminProductEditor.tsx    -> repo path: src/components/AdminProductEditor.tsx
-4. auto-place-updates.yml (visible copy)    -> repo path: .github/workflows/auto-place-updates.yml
+Simply upload ALL 4 files directly into your GitHub repository ROOT folder:
+1. vite.config.ts
+2. server.ts
+3. productAi.ts
+4. AdminProductEditor.tsx
 
-Why you previously saw only 3 files:
-Android/Windows/macOS hide folders starting with a dot (.github) by default.
-Now auto-place-updates.yml is placed visibly right next to server.ts too.
-
-How to upload on GitHub:
-- First time setup: Create/upload auto-place-updates.yml at:
-  .github/workflows/auto-place-updates.yml
-- Upload server.ts, server/productAi.ts, and src/components/AdminProductEditor.tsx
-  to their folders (or let GitHub Actions auto-place them after the workflow is added).
+No subfolders needed! During Render build (npm run build), vite.config.ts
+automatically copies:
+- AdminProductEditor.tsx -> src/components/AdminProductEditor.tsx
+- productAi.ts           -> server/productAi.ts
+(even if renamed by phone browser like AdminProductEditor (1).tsx).
