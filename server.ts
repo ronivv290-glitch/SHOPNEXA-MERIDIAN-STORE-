@@ -81,6 +81,7 @@ import type {
 } from './src/types.ts';
 import { registerProductManagerRoutes } from './server/productManagerRoutes.ts';
 import {
+  MAX_AI_PHOTOS,
   generateProductDraftWithGemini,
   chatWithProductAiAssistant,
   ProductAiError,
@@ -180,7 +181,7 @@ const PORT =
     : Number(process.env.PORT) || 3000;
 
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '20mb' }));
+app.use(express.json({ limit: '35mb' }));
 app.use(attachOptionalAuth);
 
 // Auto-schedule cloud database snapshot sync whenever any mutating /api request completes
@@ -869,6 +870,11 @@ app.post('/api/ai/generate-product-draft', async (req: AuthenticatedRequest, res
     const productType: 'own' | 'affiliate' = req.body?.product_type === 'affiliate' ? 'affiliate' : 'own';
     const language = parseRequestedTranslationLang(req.body?.language, 'bn');
     const imageDataUrl = typeof req.body?.imageDataUrl === 'string' ? req.body.imageDataUrl : undefined;
+    const imageDataUrls = Array.isArray(req.body?.imageDataUrls)
+      ? req.body.imageDataUrls
+          .filter((item: unknown): item is string => typeof item === 'string' && item.trim().length > 0)
+          .slice(0, MAX_AI_PHOTOS)
+      : undefined;
     const existingImagePath = typeof req.body?.existingImagePath === 'string' ? req.body.existingImagePath : undefined;
 
     const categories = db
@@ -881,6 +887,7 @@ app.post('/api/ai/generate-product-draft', async (req: AuthenticatedRequest, res
       language,
       categories,
       imageDataUrl,
+      imageDataUrls,
       existingImagePath,
       uploadsDir: UPLOADS_DIR,
       legacyUploadsDir: LEGACY_UPLOADS_DIR,
@@ -928,6 +935,11 @@ app.post('/api/ai/product-chat', async (req: AuthenticatedRequest, res) => {
     const productType: 'own' | 'affiliate' = req.body?.product_type === 'affiliate' ? 'affiliate' : 'own';
     const language = parseRequestedTranslationLang(req.body?.language, 'bn');
     const imageDataUrl = typeof req.body?.imageDataUrl === 'string' ? req.body.imageDataUrl : undefined;
+    const imageDataUrls = Array.isArray(req.body?.imageDataUrls)
+      ? req.body.imageDataUrls
+          .filter((item: unknown): item is string => typeof item === 'string' && item.trim().length > 0)
+          .slice(0, MAX_AI_PHOTOS)
+      : undefined;
     const existingImagePath = typeof req.body?.existingImagePath === 'string' ? req.body.existingImagePath : undefined;
 
     const categories = db
@@ -942,6 +954,7 @@ app.post('/api/ai/product-chat', async (req: AuthenticatedRequest, res) => {
       language,
       categories,
       imageDataUrl,
+      imageDataUrls,
       existingImagePath,
       uploadsDir: UPLOADS_DIR,
       legacyUploadsDir: LEGACY_UPLOADS_DIR,
@@ -5752,6 +5765,86 @@ app.get('/api/preview/export-2-updates-file', (req, res) => {
     'CheckoutView.tsx': 'src/components/CheckoutView.tsx',
     'HomeView.tsx': 'src/components/HomeView.tsx',
     'server.ts': 'server.ts',
+  };
+  const relPath = allowed[target];
+  if (!relPath) {
+    res.status(400).json({ error: 'Invalid file parameter' });
+    return;
+  }
+  const absFile = path.join(process.cwd(), relPath);
+  if (!fs.existsSync(absFile)) {
+    res.status(404).json({ error: 'File not found' });
+    return;
+  }
+  res.setHeader('Content-Type', 'application/octet-stream');
+  res.setHeader('Content-Disposition', `attachment; filename="${target}"`);
+  res.setHeader('Cache-Control', 'no-store');
+  res.sendFile(absFile);
+});
+
+function streamAi10PhotosPatchZip(res: express.Response, routeLabel: string): void {
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  const zipFilename = `shopnexa-10-photos-ai-update-${dateStamp}.zip`;
+
+  res.setHeader('Content-Type', 'application/zip');
+  res.setHeader('Content-Disposition', `attachment; filename="${zipFilename}"`);
+  res.setHeader('Cache-Control', 'no-store');
+
+  const archive = new ZipArchive({ zlib: { level: 6 } });
+
+  archive.on('error', (err: ArchiverError) => {
+    logServerError(routeLabel, err);
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Failed to build 10-photo AI update ZIP archive' });
+    } else {
+      res.end();
+    }
+  });
+
+  res.on('close', () => {
+    if (!res.writableFinished) {
+      archive.abort();
+    }
+  });
+
+  archive.pipe(res);
+
+  const rootDir = process.cwd();
+  const patchFiles = [
+    'server.ts',
+    'server/productAi.ts',
+    'src/components/AdminProductEditor.tsx',
+    '.github/workflows/auto-place-updates.yml',
+  ];
+  for (const relPath of patchFiles) {
+    const absFile = path.join(rootDir, relPath);
+    if (fs.existsSync(absFile)) {
+      archive.file(absFile, { name: relPath });
+    }
+  }
+
+  void archive.finalize();
+}
+
+app.get('/api/preview/export-10-photos-zip', (req, res) => {
+  if (!isAiStudioPreviewRequest(req)) {
+    res.status(404).json({ error: 'Not found' });
+    return;
+  }
+  streamAi10PhotosPatchZip(res, '/api/preview/export-10-photos-zip');
+});
+
+app.get('/api/preview/export-10-photos-file', (req, res) => {
+  if (!isAiStudioPreviewRequest(req)) {
+    res.status(404).json({ error: 'Not found' });
+    return;
+  }
+  const target = String(req.query.file || '');
+  const allowed: Record<string, string> = {
+    'server.ts': 'server.ts',
+    'productAi.ts': 'server/productAi.ts',
+    'AdminProductEditor.tsx': 'src/components/AdminProductEditor.tsx',
+    'auto-place-updates.yml': '.github/workflows/auto-place-updates.yml',
   };
   const relPath = allowed[target];
   if (!relPath) {
