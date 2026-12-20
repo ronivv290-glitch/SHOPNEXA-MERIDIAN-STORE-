@@ -80,6 +80,7 @@ import type {
   SupportedTranslationLang,
 } from './src/types.ts';
 import { registerProductManagerRoutes } from './server/productManagerRoutes.ts';
+import { registerAiEditorRoute } from './server/aiEditorRoute.ts';
 import {
   generateProductDraftWithGemini,
   chatWithProductAiAssistant,
@@ -5925,6 +5926,7 @@ app.delete('/api/admin/blocked-gmails/:id', requireAdmin, (req, res) => {
 });
 
 registerProductManagerRoutes(app, { invalidateStoreCache });
+registerAiEditorRoute(app, requireAdmin);
 
 app.get(['/health', '/api/health'], (_req, res) => {
   const cloud = getCloudStatus();

@@ -8,6 +8,7 @@ services:
     buildCommand: npm install && npm run build
     startCommand: npm run start
     healthCheckPath: /health
+    autoDeploy: true
     # disk:
     #   name: shopnexa-data
     #   mountPath: /var/data
@@ -15,6 +16,16 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: GITHUB_REPO
+        sync: false
+      - key: GITHUB_BRANCH
+        value: main
+      - key: RENDER_DEPLOY_HOOK_URL
+        sync: false
       # Add your free Neon (neon.tech) or Supabase (supabase.com) PostgreSQL URL in Render Environment Variables
       # so products, orders, settings & uploaded photos NEVER wipe on Render Free sleep or restarts:
       # - key: DATABASE_URL
