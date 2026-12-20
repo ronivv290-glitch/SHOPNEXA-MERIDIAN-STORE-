@@ -22,18 +22,20 @@ import { mountAiEditorRoute } from './server/aiEditorRoute';
 mountAiEditorRoute(app /*, { requireAdmin: আপনার_admin_middleware } */);
 ```
 
-## ৪) `AdminDashboard.tsx`-এর নিচে Gemini Editor বসান
-`AdminDashboard`-এর মূল JSX-এর **ঠিক নিচে** যোগ করুন:
+## ৪) `AdminDashboard.tsx`-এর **ভিতরে** Gemini AI ট্যাব হিসেবে বসান
+`AdminDashboard`-এর ট্যাব লিস্টে `'gemini'` (Google Gemini AI) ট্যাব যোগ করুন এবং ওই ট্যাবে ক্লিক করলেই চ্যাট ওপেন হবে:
 ```tsx
 import { AdminAiEditorPanel } from './AdminAiEditorPanel';
-// ...
-<AdminAiEditorPanel
-  storeSnapshot={{ settings, products, orders, paymentSettings }}
-  onApplyPatch={async (patch) => {
-    // এখানে settingsPatchJson / productPatchJson / entityPatchJson অনুযায়ী
-    // আপনার বিদ্যমান StoreContext বা API কল করে আপডেট সেভ করুন
-  }}
-/>
+// ট্যাবের ভেতর:
+{activeTab === 'gemini' && (
+  <AdminAiEditorPanel
+    storeSnapshot={{ settings, products, orders, paymentSettings }}
+    onApplyPatch={async (patch) => {
+      // এখানে settingsPatchJson / productPatchJson / entityPatchJson অনুযায়ী
+      // আপনার বিদ্যমান StoreContext বা API কল করে আপডেট সেভ করুন
+    }}
+  />
+)}
 ```
 
 ## ৫) Environment Variables (Render / `.env`)
