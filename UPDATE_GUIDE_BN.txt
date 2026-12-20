@@ -1,0 +1,18 @@
+SHOPNEXA নতুন আপডেট প্যাকেজ
+==============================
+
+এই ZIP ফাইলে যা আছে:
+1. render-ai-editor-route.js  - আপনার Render Node.js সার্ভারের POST /api/ai-editor রাউট
+2. store-settings-backup.json - আপনার বর্তমান স্টোর লোগো, রঙ, থিম ও সেটিংসের ব্যাকআপ
+3. UPDATE_GUIDE_BN.txt        - এই সংক্ষিপ্ত সেটআপ গাইড
+
+কীভাবে Render-এ চালু করবেন:
+1. Render-এ আগে থেকে থাকা GEMINI_API_KEY রেখে দিন (নতুন ডুপ্লিকেট যোগ করার দরকার নেই)।
+2. GitHub রেপোতে (ronivv290-glitch/SHOPNEXA-MERIDIAN-STORE-) render-ai-editor-route.js ফাইলটি যোগ করুন
+   এবং server.ts / server.js-এ registerAiEditorRoute(app) কল করুন।
+3. GitHub-এ push করে Render-এ Manual Deploy দিন।
+   সার্ভার URL: https://shopnexa-meridian-store.onrender.com
+4. অ্যাপের Admin Dashboard -> AI Store Editor-এ গিয়ে "Render AI" ট্যাবে ক্লিক করুন।
+
+নোট: কোনো API key ছাড়াই "Firebase" ট্যাব এখনই চালু আছে।
+পুরো Android অ্যাপের APK/AAB বা সোর্স কোড ডাউনলোড করতে AI Studio-র উপরের Settings/Export মেনু ব্যবহার করুন।
