@@ -34,6 +34,7 @@ import {
   CheckCircle2,
   Mail,
   Clock,
+  Wand2,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import type {
@@ -65,6 +66,7 @@ import {
 } from '../i18n.ts';
 import { AdminProductEditor } from './AdminProductEditor.tsx';
 import { AdminApprovalsTab, type PmConfig } from './AdminApprovalsTab.tsx';
+import { AdminAiEditorPanel } from './AdminAiEditorPanel.tsx';
 import type { ProductUploadSubmission } from './ProductUploadView.tsx';
 import { PWAInstallButton } from './PWAInstallButton.tsx';
 import { SmartImage } from './SmartImage.tsx';
@@ -75,6 +77,7 @@ import { getLocalizedProductContent } from '../utils/productText.ts';
 
 type AdminTab =
   | 'overview'
+  | 'ai-editor'
   | 'approvals'
   | 'products'
   | 'categories'
@@ -1734,6 +1737,7 @@ export function AdminDashboard() {
 
   const navItems: Array<{ id: AdminTab; label: string; icon: any; badge?: number }> = [
     { id: 'overview', label: tr(language, 'Overview', 'ওভারভিউ'), icon: LayoutDashboard },
+    { id: 'ai-editor', label: tr(language, 'Gemini AI & Deploy', 'Gemini AI ও ডিপ্লয়'), icon: Wand2 },
     {
       id: 'approvals',
       label: tr(language, 'Pending Approvals', 'অপেক্ষমাণ পণ্য'),
@@ -2031,6 +2035,14 @@ export function AdminDashboard() {
                 </div>
               </div>
             </div>
+          )}
+
+          {tab === 'ai-editor' && adminToken && (
+            <AdminAiEditorPanel
+              adminToken={adminToken}
+              language={language}
+              onRefreshStore={() => refreshStore(true)}
+            />
           )}
 
           {tab === 'approvals' && adminToken && (
