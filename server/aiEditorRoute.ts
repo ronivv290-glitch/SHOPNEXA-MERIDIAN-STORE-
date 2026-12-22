@@ -1,4 +1,4 @@
-import type { Express, Request, Response } from 'express';
+import type { Express, Request, Response, RequestHandler } from 'express';
 import { GoogleGenAI } from '@google/genai';
 import { requireAdmin } from './security.ts';
 
@@ -33,6 +33,6 @@ export function mountAiEditorRoute(app: Express) {
   });
 }
 
-export function registerAiEditorRoute(app: Express) {
+export function registerAiEditorRoute(app: Express, _requireAdminMiddleware?: RequestHandler) {
   return mountAiEditorRoute(app);
 }
