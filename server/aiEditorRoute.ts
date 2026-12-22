@@ -474,3 +474,5 @@ export function registerAiEditorRoute(app: Express, requireAdminMiddleware: Requ
       const headers = githubHeaders(true);
       if (!headers) {
         res.status(503).json({ error: 'GITHUB_TOKEN is missing in Render Environme
+});
+      }
