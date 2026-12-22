@@ -1,8 +1,6 @@
 import type { Express, Request, Response } from 'express';
 import { GoogleGenAI } from '@google/genai';
 import { requireAdmin } from './security.ts';
-import { db, DB_PATH, checkpointDatabase, syncDatabaseToCloudNow } from './db.ts';
-import fetch from 'node-fetch';
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 const ai = new GoogleGenAI(GEMINI_API_KEY);
@@ -16,7 +14,7 @@ export function mountAiEditorRoute(app: Express) {
         return;
       }
       const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
+        model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
         contents: [
           {
             role: 'user',
