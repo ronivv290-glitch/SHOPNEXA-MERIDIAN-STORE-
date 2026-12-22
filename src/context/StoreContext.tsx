@@ -383,7 +383,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const refreshStore = useCallback(async (bypassCache = false) => {
     const reqInit: RequestInit = bypassCache ? { cache: 'no-store' } : { cache: 'no-cache' };
-    // Non-blocking exchange rates fetch so slow FX upstream never stalls initial page render
     fetch('/api/exchange-rates', reqInit)
       .then((r) => (r.ok ? r.json() : null))
       .then((rateData) => {
@@ -960,12 +959,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           if (cancelled) break;
           const baseProd = productsRef.current.find((x) => x.id === pid) || currentProducts.find((x) => x.id === pid);
           if (!baseProd) continue;
-          const browserTr = await translateProductInBrowser(baseProd, language);
-          if (!cancelled && browserTr) {
-            mergeProductTranslations(language, { [pid]: browserTr });
-            if (adminToken) {
-              void saveClientTranslationToServer(pid, language, browserTr, adminToken);
+          try {
+            const browserTr = await translateProductInBrowser(baseProd, language);
+            if (browserTr && !cancelled) {
+              saveClientTranslationToServer(pid, language, browserTr, baseProd.updated_at || '');
+              mergeProductTranslations(language, { [pid]: browserTr });
             }
+          } catch {
+            // ignore
           }
         }
       }
@@ -974,9 +975,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [language, products, adminToken, mergeProductTranslations]);
+  }, [language, mergeProductTranslations]);
 
-  const contextValue = useMemo<StoreContextValue>(
+  const value = useMemo<StoreContextValue>(
     () => ({
       loading,
       settings,
@@ -1055,6 +1056,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       logoutCustomer,
       logoutAdmin,
       pendingAfterAuthRoute,
+      setPendingAfterAuthRoute,
       requireCustomerForPurchase,
       cart,
       cartOpen,
@@ -1067,6 +1069,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       notifications,
       refreshNotifications,
       lastCompletedOrder,
+      setLastCompletedOrder,
       hasPurchasedProduct,
       markBuyerVerified,
       canShowCustomerDownload,
@@ -1080,11 +1083,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     ]
   );
 
-  return <StoreContext.Provider value={contextValue}>{children}</StoreContext.Provider>;
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
 
 export function useStore() {
-  const ctx = useContext(StoreContext);
-  if (!ctx) throw new Error('useStore must be used inside StoreProvider');
-  return ctx;
+  const context = useContext(StoreContext);
+  if (!context) {
+    throw new Error('useStore must be used within a StoreProvider');
+  }
+  return context;
 }
