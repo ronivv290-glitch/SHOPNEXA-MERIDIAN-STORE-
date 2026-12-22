@@ -34,3 +34,7 @@ export function mountAiEditorRoute(app: Express) {
     }
   });
 }
+
+export function registerAiEditorRoute(app: Express) {
+  return mountAiEditorRoute(app);
+}
