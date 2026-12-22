@@ -3,7 +3,7 @@ import { GoogleGenAI } from '@google/genai';
 import { requireAdmin } from './security.ts';
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
-const ai = new GoogleGenAI(GEMINI_API_KEY);
+const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
 
 export function mountAiEditorRoute(app: Express) {
   app.post('/api/admin/ai-editor', requireAdmin, async (req: Request, res: Response) => {
@@ -20,7 +20,7 @@ export function mountAiEditorRoute(app: Express) {
             role: 'user',
             parts: [
               {
-                text: `You are an expert AI store builder for SHOPNEXA MERIDIAN STORE. Store Snapshot: ${JSON.stringify(storeSnapshot || {})} User Prompt: ${prompt}`
+                text: `You are an expert AI store builder and assistant for SHOPNEXA MERIDIAN STORE. Store Snapshot: ${JSON.stringify(storeSnapshot || {})} User Prompt: ${prompt}`
               }
             ]
           }
