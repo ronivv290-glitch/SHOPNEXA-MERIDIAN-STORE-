@@ -5,6 +5,26 @@ const SAFE_SEGMENT = /^[a-zA-Z0-9._-]+$/;
 const SAFE_BRANCH = /^[a-zA-Z0-9._/\-]+$/;
 const CODE_EXT = /\.(ts|tsx|js|jsx|json|css|html|yaml|yml|md)$/i;
 
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const ALLOWED_THINKING = new Set(['minimal', 'low', 'medium']);
+const TREE_CACHE_TTL_MS = 60_000;
+
+let cachedAi: GoogleGenAI | null = null;
+let cachedApiKey = '';
+const treeCache = new Map<string, { expiresAt: number; files: Array<{ path: string; size: number }> }>();
+
+function getFastModel(): string {
+  return process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
+}
+
+function getThinkingLevel(): 'minimal' | 'low' | 'medium' {
+  const raw = process.env.GEMINI_THINKING_LEVEL?.trim().toLowerCase() || '';
+  if (ALLOWED_THINKING.has(raw)) {
+    return raw as 'minimal' | 'low' | 'medium';
+  }
+  return 'minimal';
+}
+
 function parseGitHubRepo(raw: unknown): { owner: string; repo: string } | null {
   if (typeof raw !== 'string') return null;
   const trimmed = raw.trim().replace(/\/+$/, '').replace(/\.git$/, '');
@@ -29,10 +49,14 @@ function getGeminiClient(): GoogleGenAI {
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY is missing in Render Environment Variables.');
   }
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-  });
+  if (!cachedAi || cachedApiKey !== apiKey) {
+    cachedAi = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+    cachedApiKey = apiKey;
+  }
+  return cachedAi;
 }
 
 function githubHeaders(requireAuth: boolean): Record<string, string> | null {
@@ -49,12 +73,23 @@ function githubHeaders(requireAuth: boolean): Record<string, string> | null {
   return headers;
 }
 
+function clearTreeCache(owner: string, repo: string, branch: string): void {
+  treeCache.delete(`${owner}/${repo}@${branch}`);
+}
+
 async function fetchRepoTree(
   owner: string,
   repo: string,
   branch: string,
-  headers: Record<string, string>
+  headers: Record<string, string>,
+  forceRefresh = false
 ): Promise<Array<{ path: string; size: number }>> {
+  const cacheKey = `${owner}/${repo}@${branch}`;
+  const cached = treeCache.get(cacheKey);
+  if (!forceRefresh && cached && cached.expiresAt > Date.now()) {
+    return cached.files;
+  }
+
   const ghRes = await fetch(
     `https://api.github.com/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
     { headers }
@@ -66,10 +101,13 @@ async function fetchRepoTree(
   if (!ghRes.ok) {
     throw new Error(data.message || 'Failed to load repository files.');
   }
-  return (data.tree || [])
+  const files = (data.tree || [])
     .filter((item) => item.type === 'blob' && !item.path.includes('node_modules/') && !item.path.startsWith('.git/'))
     .slice(0, 300)
     .map((item) => ({ path: item.path, size: item.size || 0 }));
+
+  treeCache.set(cacheKey, { expiresAt: Date.now() + TREE_CACHE_TTL_MS, files });
+  return files;
 }
 
 async function fetchRepoFileText(
@@ -145,9 +183,10 @@ export function registerAiEditorRoute(app: Express, requireAdminMiddleware: Requ
 
       const ai = getGeminiClient();
       const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
+        model: getFastModel(),
         store: false,
         system_instruction: systemInstruction,
+        generation_config: { thinking_level: getThinkingLevel() },
         input: fullPrompt,
         response_format: {
           type: 'text',
@@ -178,7 +217,7 @@ export function registerAiEditorRoute(app: Express, requireAdminMiddleware: Requ
     }
   });
 
-  // Autonomous chat assistant: reads real repo files, diagnoses issue, answers in Bengali & prepares exact fixes.
+  // Autonomous chat assistant: fast file selection + gemini-3.5-flash-lite with minimal thinking.
   app.post('/api/admin/ai/chat', requireAdminMiddleware, async (req: Request, res: Response) => {
     try {
       const body = (req.body || {}) as {
@@ -211,10 +250,11 @@ export function registerAiEditorRoute(app: Express, requireAdminMiddleware: Requ
             .filter((f) => CODE_EXT.test(f.path) && f.size > 0 && f.size <= 110_000)
             .map((f) => f.path);
 
-          // Step 1: Ask Gemini to pick up to 4 relevant files to inspect for this message
+          // Step 1: Ultra-fast file selection using gemini-3.5-flash-lite (minimal thinking)
           const pickInteraction = await ai.interactions.create({
-            model: 'gemini-helium',
+            model: 'gemini-3.5-flash-lite',
             store: false,
+            generation_config: { thinking_level: 'minimal' },
             system_instruction:
               'Select up to 4 file paths from the repository list that are most relevant to diagnosing or fixing the user request. Prefer small focused files (e.g., render.yaml, package.json, Header.tsx, Footer.tsx, HomeView.tsx, server/aiEditorRoute.ts, src/lib/firebase.ts). Return valid JSON only with paths (string array, max 4).',
             input: `User request: ${message}\n\nAvailable files:\n${codeFiles.slice(0, 120).join('\n')}`,
@@ -262,8 +302,9 @@ export function registerAiEditorRoute(app: Express, requireAdminMiddleware: Requ
 
       // Step 2: Diagnose, respond in clear Bengali, and generate exact ready-to-push file edits
       const solveInteraction = await ai.interactions.create({
-        model: 'gemini-helium',
+        model: getFastModel(),
         store: false,
+        generation_config: { thinking_level: getThinkingLevel() },
         system_instruction:
           'You are a friendly, senior full-stack AI developer built into the admin dashboard of SHOPNEXA MERIDIAN STORE. Always reply in clear, natural Bengali (keeping code, paths, and commands in English). If the admin asks a question, answer it clearly with changes: []. If the admin reports a bug or asks to edit/add/fix something, inspect the provided real files and return exact, complete updated or new file contents inside changes (preserving all unrelated working code). Never hardcode secrets or API keys. Return valid JSON only with reply (helpful Bengali answer), commitMessage (short English commit message), and changes (array of { path, action: "update" | "create", reason, content }).',
         input:
@@ -397,8 +438,9 @@ export function registerAiEditorRoute(app: Express, requireAdminMiddleware: Requ
       }
       const ai = getGeminiClient();
       const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
+        model: getFastModel(),
         store: false,
+        generation_config: { thinking_level: getThinkingLevel() },
         system_instruction:
           'You are a careful senior full-stack code editor. Apply ONLY the requested edit while preserving existing code and functionality. Never hardcode API keys or secrets. Return valid JSON only with updatedContent (full updated file text) and summary (1 short sentence in Bengali).',
         input: `File: ${filePath}\nEdit request: ${instruction}\n\nCurrent content:\n${content}`,
@@ -431,222 +473,4 @@ export function registerAiEditorRoute(app: Express, requireAdminMiddleware: Requ
     try {
       const headers = githubHeaders(true);
       if (!headers) {
-        res.status(503).json({ error: 'GITHUB_TOKEN is missing in Render Environment Variables.' });
-        return;
-      }
-      const body = (req.body || {}) as {
-        repo?: unknown;
-        branch?: unknown;
-        message?: unknown;
-        autoDeploy?: unknown;
-        changes?: unknown;
-      };
-      const parsed = parseGitHubRepo(body.repo || process.env.GITHUB_REPO);
-      const branch =
-        typeof body.branch === 'string' && body.branch.trim()
-          ? body.branch.trim()
-          : (process.env.GITHUB_BRANCH || 'main').trim();
-      const message = typeof body.message === 'string' ? body.message.trim().slice(0, 200) : '';
-      if (!parsed || !SAFE_BRANCH.test(branch) || !message || !Array.isArray(body.changes) || body.changes.length === 0) {
-        res.status(400).json({ error: 'Invalid repo, branch, commit message, or changes.' });
-        return;
-      }
-      const changes: Array<{ path: string; content: string; action: 'update' | 'create' | 'delete' }> = [];
-      for (const item of body.changes.slice(0, 12) as Array<{ path?: unknown; content?: unknown; action?: unknown }>) {
-        if (!isSafeRepoPath(item.path)) {
-          res.status(400).json({ error: 'Invalid file path in changes.' });
-          return;
-        }
-        const action = item.action === 'delete' ? 'delete' : item.action === 'create' ? 'create' : 'update';
-        const content = typeof item.content === 'string' ? item.content : '';
-        changes.push({ path: item.path.trim(), content, action });
-      }
-
-      const base = `https://api.github.com/repos/${parsed.owner}/${parsed.repo}`;
-      const jsonHeaders = { ...headers, 'Content-Type': 'application/json' };
-      const refData = (await (await fetch(`${base}/git/ref/heads/${encodeURIComponent(branch)}`, { headers })).json()) as {
-        object?: { sha?: string };
-        message?: string;
-      };
-      if (!refData.object?.sha) {
-        res.status(400).json({ error: refData.message || 'Branch ref not found.' });
-        return;
-      }
-      const headCommitSha = refData.object.sha;
-      const commitInfo = (await (await fetch(`${base}/git/commits/${headCommitSha}`, { headers })).json()) as {
-        tree?: { sha?: string };
-        message?: string;
-      };
-      if (!commitInfo.tree?.sha) {
-        res.status(400).json({ error: commitInfo.message || 'Base tree not found.' });
-        return;
-      }
-      const treeEntries: Array<{ path: string; mode: '100644'; type: 'blob'; sha: string | null }> = [];
-      for (const ch of changes) {
-        if (ch.action === 'delete') {
-          treeEntries.push({ path: ch.path, mode: '100644', type: 'blob', sha: null });
-          continue;
-        }
-        const blobData = (await (
-          await fetch(`${base}/git/blobs`, {
-            method: 'POST',
-            headers: jsonHeaders,
-            body: JSON.stringify({ content: ch.content, encoding: 'utf-8' }),
-          })
-        ).json()) as { sha?: string; message?: string };
-        if (!blobData.sha) {
-          res.status(500).json({ error: blobData.message || `Failed uploading ${ch.path}` });
-          return;
-        }
-        treeEntries.push({ path: ch.path, mode: '100644', type: 'blob', sha: blobData.sha });
-      }
-      const treeData = (await (
-        await fetch(`${base}/git/trees`, {
-          method: 'POST',
-          headers: jsonHeaders,
-          body: JSON.stringify({ base_tree: commitInfo.tree.sha, tree: treeEntries }),
-        })
-      ).json()) as { sha?: string; message?: string };
-      if (!treeData.sha) {
-        res.status(500).json({ error: treeData.message || 'Failed creating tree.' });
-        return;
-      }
-      const newCommit = (await (
-        await fetch(`${base}/git/commits`, {
-          method: 'POST',
-          headers: jsonHeaders,
-          body: JSON.stringify({ message, tree: treeData.sha, parents: [headCommitSha] }),
-        })
-      ).json()) as { sha?: string; html_url?: string; message?: string };
-      if (!newCommit.sha) {
-        res.status(500).json({ error: newCommit.message || 'Failed creating commit.' });
-        return;
-      }
-      const patchRes = await fetch(`${base}/git/refs/heads/${encodeURIComponent(branch)}`, {
-        method: 'PATCH',
-        headers: jsonHeaders,
-        body: JSON.stringify({ sha: newCommit.sha, force: false }),
-      });
-      if (!patchRes.ok) {
-        res.status(patchRes.status).json({ error: 'Failed updating branch ref.' });
-        return;
-      }
-
-      let deployTriggered = false;
-      if (Boolean(body.autoDeploy)) {
-        const hookUrl = process.env.RENDER_DEPLOY_HOOK_URL?.trim();
-        if (hookUrl && hookUrl.startsWith('https://api.render.com/deploy/')) {
-          try {
-            const renderRes = await fetch(hookUrl, { method: 'POST' });
-            deployTriggered = renderRes.ok;
-          } catch {
-            deployTriggered = false;
-          }
-        }
-      }
-      res.json({
-        ok: true,
-        commitSha: newCommit.sha,
-        commitUrl: newCommit.html_url || `https://github.com/${parsed.owner}/${parsed.repo}/commit/${newCommit.sha}`,
-        pushedCount: changes.length,
-        deployTriggered,
-      });
-    } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'Batch push failed.' });
-    }
-  });
-
-  app.post('/api/admin/github/push', requireAdminMiddleware, async (req: Request, res: Response) => {
-    try {
-      const headers = githubHeaders(true);
-      if (!headers) {
-        res.status(503).json({ error: 'GITHUB_TOKEN is missing in Render Environment Variables.' });
-        return;
-      }
-      const body = (req.body || {}) as {
-        repo?: unknown;
-        branch?: unknown;
-        path?: unknown;
-        content?: unknown;
-        sha?: unknown;
-        message?: unknown;
-        autoDeploy?: unknown;
-      };
-      const parsed = parseGitHubRepo(body.repo || process.env.GITHUB_REPO);
-      const branch =
-        typeof body.branch === 'string' && body.branch.trim()
-          ? body.branch.trim()
-          : (process.env.GITHUB_BRANCH || 'main').trim();
-      const content = typeof body.content === 'string' ? body.content : null;
-      const sha = typeof body.sha === 'string' ? body.sha.trim() : '';
-      const message = typeof body.message === 'string' ? body.message.trim().slice(0, 200) : '';
-
-      if (!parsed || !SAFE_BRANCH.test(branch) || !isSafeRepoPath(body.path) || content === null || !message) {
-        res.status(400).json({ error: 'Invalid repo, branch, file path, content, or commit message.' });
-        return;
-      }
-      const encodedPath = body.path.split('/').map(encodeURIComponent).join('/');
-      const ghRes = await fetch(
-        `https://api.github.com/repos/${parsed.owner}/${parsed.repo}/contents/${encodedPath}`,
-        {
-          method: 'PUT',
-          headers: { ...headers, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            message,
-            content: Buffer.from(content, 'utf-8').toString('base64'),
-            branch,
-            ...(sha ? { sha } : {}),
-          }),
-        }
-      );
-      const data = (await ghRes.json()) as {
-        message?: string;
-        content?: { sha?: string };
-        commit?: { sha?: string; html_url?: string };
-      };
-      if (!ghRes.ok) {
-        res.status(ghRes.status).json({ error: data.message || 'GitHub push failed.' });
-        return;
-      }
-      let deployTriggered = false;
-      if (Boolean(body.autoDeploy)) {
-        const hookUrl = process.env.RENDER_DEPLOY_HOOK_URL?.trim();
-        if (hookUrl && hookUrl.startsWith('https://api.render.com/deploy/')) {
-          try {
-            const renderRes = await fetch(hookUrl, { method: 'POST' });
-            deployTriggered = renderRes.ok;
-          } catch {
-            deployTriggered = false;
-          }
-        }
-      }
-      res.json({
-        ok: true,
-        newSha: data.content?.sha || '',
-        commitSha: data.commit?.sha || '',
-        commitUrl: data.commit?.html_url || '',
-        deployTriggered,
-      });
-    } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'GitHub push failed.' });
-    }
-  });
-
-  app.post('/api/admin/render/deploy', requireAdminMiddleware, async (_req: Request, res: Response) => {
-    try {
-      const hookUrl = process.env.RENDER_DEPLOY_HOOK_URL?.trim();
-      if (!hookUrl || !hookUrl.startsWith('https://api.render.com/deploy/')) {
-        res.status(503).json({ error: 'RENDER_DEPLOY_HOOK_URL is missing or invalid in Render Environment Variables.' });
-        return;
-      }
-      const renderRes = await fetch(hookUrl, { method: 'POST' });
-      if (!renderRes.ok) {
-        res.status(renderRes.status).json({ error: 'Failed to trigger Render deploy hook.' });
-        return;
-      }
-      res.json({ ok: true, message: 'Render deploy triggered.' });
-    } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'Render deploy failed.' });
-    }
-  });
-}
+        res.status(503).json({ error: 'GITHUB_TOKEN is missing in Render Environme
