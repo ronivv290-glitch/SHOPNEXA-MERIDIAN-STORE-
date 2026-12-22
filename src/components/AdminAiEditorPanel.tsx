@@ -4,6 +4,7 @@ import {
   ExternalLink,
   FileCode2,
   FolderGit2,
+  Image as ImageIcon,
   MessageSquare,
   Rocket,
   Search,
@@ -11,6 +12,7 @@ import {
   Trash2,
   UploadCloud,
   Wand2,
+  X,
 } from 'lucide-react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { addDoc, collection, limit, onSnapshot, query, serverTimestamp, where } from 'firebase/firestore';
@@ -48,6 +50,7 @@ interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   text: string;
+  imageUrl?: string;
   inspectedFiles?: string[];
   commitMessage?: string;
   changes?: ProposedChange[];
@@ -89,15 +92,17 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
       {
         id: 'welcome',
         role: 'assistant',
-        text: 'আসসালামু আলাইকুম! আমি আপনার Gemini AI ডেভেলপার। আপনার ওয়েবসাইটের যেকোনো সমস্যা, ডিজাইন পরিবর্তন বা নতুন ফিচারের কথা এখানে মেসেজ করে বলুন—আমি নিজেই GitHub রিপোর ফাইল পড়ে সমাধান তৈরি করে দেব, তারপর এক ক্লিকেই পুশ ও Render ডিপ্লয় করতে পারবেন।',
+        text: 'আসসালামু আলাইকুম! আমি আপনার Gemini AI ডেভেলপার। আপনার ওয়েবসাইটের যেকোনো সমস্যা, ডিজাইন পরিবর্তন, স্ক্রিনশট বা নতুন ফিচারের ছবি এখানে পাঠাতে পারেন—আমি নিজেই GitHub রিপোর ফাইল পড়ে সমাধান তৈরি করে দেব।',
       },
     ];
   });
   const [chatInput, setChatInput] = useState('');
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [chatSending, setChatSending] = useState(false);
   const [pushingMsgId, setPushingMsgId] = useState('');
   const [deploying, setDeploying] = useState(false);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Manual file editor state
   const [files, setFiles] = useState<RepoFile[]>([]);
@@ -165,6 +170,23 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
     return unsub;
   }, [fbUser, fbSiteId]);
 
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setErrorMsg('ছবির সাইজ ৫ মেগাবাইটের কম হতে হবে।');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setSelectedImage(reader.result);
+        setErrorMsg('');
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const saveChatToFirebase = async (prompt: string, resultText: string) => {
     if (!fbUser || !fbSiteId) return;
     try {
@@ -222,18 +244,22 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
 
   const handleSendChat = async (presetText?: string) => {
     const text = (presetText ?? chatInput).trim();
-    if (!text || chatSending) return;
+    if ((!text && !selectedImage) || chatSending) return;
     setErrorMsg('');
     setFeedback('');
 
+    const currentImg = selectedImage;
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       role: 'user',
-      text,
+      text: text || '(ছবি পাঠানো হয়েছে)',
+      imageUrl: currentImg || undefined,
     };
     const nextHistory = [...messages, userMsg];
     setMessages(nextHistory);
     setChatInput('');
+    setSelectedImage(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
     setChatSending(true);
 
     try {
@@ -241,10 +267,11 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
         method: 'POST',
         headers: authHeaders,
         body: JSON.stringify({
-          message: text,
+          message: text || 'এই ছবিটি পর্যালোচনা করে প্রয়োজনীয় কোড পরিবর্তন বা ফিক্স তৈরি করে দিন।',
+          image: currentImg,
           repo: repo.trim(),
           branch: branch.trim() || 'main',
-          history: nextHistory.slice(-6).map((m) => ({ role: m.role, text: m.text })),
+          history: nextHistory.slice(-6).map((m) => ({ role: m.role, text: m.text, imageUrl: m.imageUrl })),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -446,7 +473,7 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
       <div className="bg-white border border-zinc-200 rounded-xl p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-zinc-900">Gemini AI চ্যাট, Firebase ও GitHub ডিপ্লয়</h2>
+            <h2 className="text-lg font-bold text-zinc-900">Gemini AI চ্যাট, ফটো ও GitHub ডিপ্লয়</h2>
             <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-zinc-600">
               <span className="inline-flex items-center gap-1">
                 <CheckCircle2 className={`w-3.5 h-3.5 ${status?.geminiConfigured ? 'text-emerald-600' : 'text-zinc-400'}`} />
@@ -529,7 +556,7 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
                   {
                     id: 'welcome-reset',
                     role: 'assistant',
-                    text: 'নতুন চ্যাট শুরু হয়েছে। আপনার ওয়েবসাইটের যেকোনো সমস্যা বা পরিবর্তনের কথা লিখুন।',
+                    text: 'নতুন চ্যাট শুরু হয়েছে। আপনার ওয়েবসাইটের যেকোনো সমস্যা বা পরিবর্তনের কথা লিখুন বা স্ক্রিনশট পাঠান।',
                   },
                 ]);
                 localStorage.removeItem(CHAT_STORAGE_KEY);
@@ -558,6 +585,13 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
                       : 'bg-white border border-zinc-200 text-zinc-800'
                   }`}
                 >
+                  {msg.imageUrl && (
+                    <img
+                      src={msg.imageUrl}
+                      alt="Uploaded attachment"
+                      className="max-h-56 rounded-lg object-contain border border-black/10 bg-black/5"
+                    />
+                  )}
                   <p className="whitespace-pre-wrap">{msg.text}</p>
 
                   {msg.inspectedFiles && msg.inspectedFiles.length > 0 && (
@@ -615,7 +649,7 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
             {chatSending && (
               <div className="flex justify-start">
                 <div className="bg-white border border-zinc-200 rounded-xl px-4 py-3 text-xs text-zinc-500">
-                  Gemini আপনার GitHub ফাইল দেখে সমাধান তৈরি করছে...
+                  Gemini আপনার ছবি ও GitHub ফাইল বিশ্লেষণ করে সমাধান তৈরি করছে...
                 </div>
               </div>
             )}
@@ -636,7 +670,41 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
                 </button>
               ))}
             </div>
+
+            {selectedImage && (
+              <div className="flex items-center gap-2 p-2 bg-zinc-50 border border-zinc-200 rounded-lg w-fit">
+                <img src={selectedImage} alt="Preview" className="w-12 h-12 object-cover rounded" />
+                <span className="text-xs text-zinc-700 font-medium">সংযুক্ত ছবি</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedImage(null);
+                    if (fileInputRef.current) fileInputRef.current.value = '';
+                  }}
+                  className="p-1 text-zinc-400 hover:text-red-700"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
             <div className="flex gap-2 items-end">
+              <input
+                type="file"
+                ref={fileInputRef}
+                accept="image/*"
+                onChange={handleImageSelect}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                title="ছবি বা স্ক্রিনশট পাঠান"
+                className="p-2.5 border border-zinc-300 hover:bg-zinc-50 text-zinc-700 rounded-lg inline-flex items-center justify-center shrink-0"
+              >
+                <ImageIcon className="w-5 h-5 text-blue-600" />
+              </button>
+
               <textarea
                 rows={2}
                 value={chatInput}
@@ -647,13 +715,13 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
                     void handleSendChat();
                   }
                 }}
-                placeholder="আপনার ওয়েবসাইটের যেকোনো সমস্যা বা পরিবর্তনের কথা লিখুন..."
+                placeholder="আপনার ওয়েবসাইটের সমস্যা, বা স্ক্রিনশট সম্পর্কে লিখুন..."
                 className="flex-1 px-3 py-2 text-sm border border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/25 focus:border-blue-600 resize-none"
               />
               <button
                 type="button"
                 onClick={() => void handleSendChat()}
-                disabled={chatSending || !chatInput.trim()}
+                disabled={chatSending || (!chatInput.trim() && !selectedImage)}
                 className="px-4 py-2.5 bg-blue-700 hover:bg-blue-800 disabled:opacity-50 text-white text-sm font-medium rounded-lg inline-flex items-center gap-1.5 shrink-0"
               >
                 <Send className="w-4 h-4" />
