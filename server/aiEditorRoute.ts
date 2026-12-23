@@ -1,31 +1,37 @@
-import { Router, Request, Response } from 'express';
-import { exec } from 'child_process';
-import { promisify } from 'util';
-import * as fs from 'fs';
-import * as path from 'path';
+import type { Express, Request, Response } from 'express';
+import { GoogleGenAI } from '@google/genai';
 
-const execAsync = promisify(exec);
-const router = Router();
+export function mountAiEditorRoute(app: Express) {
+  const apiKey = process.env.GEMINI_API_KEY || '';
+  const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
 
-router.post('/api/ai-editor/apply', async (req: Request, res: Response) => {
-  try {
-    const { filePath, content, commitMessage } = req.body;
-    if (!filePath || typeof filePath !== 'string') {
-      return res.status(400).json({ success: false, error: 'Invalid file path' });
-    }
-    const fullPath = path.resolve(process.cwd(), filePath);
-    if (!fullPath.startsWith(process.cwd())) {
-      return res.status(403).json({ success: false, error: 'Access denied' });
-    }
-    const dir = path.dirname(fullPath);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    fs.writeFileSync(fullPath, content || '', 'utf8');
-    res.json({ success: true, message: 'File updated successfully' });
-  } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message });
-  }
-});
+  app.post('/api/admin/ai-editor', async (req: Request, res: Response) => {
+    try {
+      if (!ai) {
+        return res.status(500).json({ ok: false, error: 'GEMINI_API_KEY is not configured on server' });
+      }
+      const { prompt, storeSnapshot } = req.body || {};
+      if (!prompt) {
+        return res.status(400).json({ ok: false, error: 'Prompt is required' });
+      }
 
-export default router;
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                text: `You are SHOPNEXA MERIDIAN STORE AI Assistant. Here is current store state: ${JSON.stringify(storeSnapshot || {})}. Request: ${prompt}`,
+              },
+            ],
+          },
+        ],
+      });
+
+      return res.json({ ok: true, text: response.text });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'AI request failed' });
+    }
+  });
+}
