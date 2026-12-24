@@ -211,7 +211,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }
       return [prod, ...prev];
     });
-  }, []);
+    showToast('Product updated successfully in store');
+  }, [showToast]);
 
   const mergeProductBnTranslations = useCallback((_translations: Record<string, any>) => {}, []);
   const mergeProductTranslations = useCallback((_lang: string, _translations: Record<string, any>) => {}, []);
@@ -238,32 +239,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       } catch {}
     }
   }, [refreshStore]);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      if (language !== 'bn') {
-        const currentProducts = productsRef.current;
-        const needsBrowserIds = currentProducts.map(p => p.id);
-        for (const pid of needsBrowserIds) {
-          if (cancelled) break;
-          const baseProd = productsRef.current.find((x) => x.id === pid) || currentProducts.find((x) => x.id === pid);
-          if (!baseProd) continue;
-          try {
-            const browserTr = await translateProductInBrowser(baseProd, language);
-            if (browserTr && browserTr.source_hash && browserTr.source_hash !== 'retry_pending') {
-              mergeProductTranslations(language, { [pid]: browserTr });
-            }
-          } catch {
-            // ignore single product browser translation failures
-          }
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [language, mergeProductTranslations]);
 
   return (
     <StoreContext.Provider

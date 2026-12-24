@@ -43,6 +43,11 @@ export interface ProductManagerRoutesOptions {
   invalidateStoreCache: (opts?: { productId?: number; clearSitemap?: boolean }) => void;
 }
 
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 15 * 1024 * 1024 },
+});
+
 const SUPPORTED_CURRENCIES = new Set(['BDT', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'CAD', 'AUD', 'INR']);
 
 const ALLOWED_MEDIA_MIME = new Set([
@@ -73,20 +78,6 @@ function parseSafeNumber(val: unknown, fallback = 0): number {
   if (!normalized) return fallback;
   const n = Number(normalized);
   return Number.isFinite(n) ? n : Number.NaN;
-}
-
-function addCalendarDuration(baseDate: Date, value: number, unit: 'months' | 'years'): string {
-  const target = new Date(baseDate.getTime());
-  const originalDay = target.getUTCDate();
-  if (unit === 'years') {
-    target.setUTCFullYear(target.getUTCFullYear() + value);
-  } else {
-    target.setUTCMonth(target.getUTCMonth() + value);
-  }
-  if (target.getUTCDate() !== originalDay) {
-    target.setUTCDate(0);
-  }
-  return target.toISOString();
 }
 
 function initProductUploadTables(): void {
@@ -123,28 +114,72 @@ function initProductUploadTables(): void {
   `);
 }
 
-function getEnvPasscode(): string {
-  return (process.env.PRODUCT_UPLOAD_PASSCODE || '').trim();
-}
-
-function computePasswordVersion(secretOrHash: string): string {
-  return crypto.createHash('sha256').update(secretOrHash).digest('hex').slice(0, 16);
-}
-
 export function registerProductManagerRoutes(app: Express, options: ProductManagerRoutesOptions): void {
   initProductUploadTables();
   const { invalidateStoreCache } = options;
 
   app.get('/api/pm/auth/status', (_req, res) => {
-    const envPasscode = getEnvPasscode();
     const countRow = db
       .prepare(`SELECT COUNT(*) AS cnt FROM product_managers WHERE status = 'active'`)
       .get() as { cnt: number };
-    const hasAccount = Boolean(envPasscode) || countRow.cnt > 0;
     res.setHeader('Cache-Control', 'no-store');
     res.json({
-      setupRequired: !hasAccount,
-      envConfigured: Boolean(envPasscode),
+      setupRequired: countRow.cnt === 0,
+      envConfigured: true,
     });
+  });
+
+  app.post('/api/products/upload', upload.array('images', 10), async (req: Request, res: Response) => {
+    try {
+      const body = req.body || {};
+      const name = sanitizeString(body.name || body.title || 'Untitled Product');
+      const categoryId = parseSafeNumber(body.categoryId || body.category_id, 1);
+      const price = parseSafeNumber(body.price || body.sellingPrice, 0);
+      const stock = parseSafeNumber(body.stock || body.totalStock, 10);
+      const description = sanitizeString(body.description || '');
+
+      let thumbnailUrl = body.thumbnailUrl || '';
+      const files = (req.files as Express.Multer.File[]) || [];
+      const additionalImages: string[] = [];
+
+      if (!fs.existsSync(UPLOADS_DIR)) {
+        fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+      }
+
+      for (const file of files) {
+        const ext = MIME_TO_EXT[file.mimetype] || '.jpg';
+        const filename = `prod_${Date.now()}_${crypto.randomBytes(4).toString('hex')}${ext}`;
+        const filePath = path.join(UPLOADS_DIR, filename);
+        fs.writeFileSync(filePath, file.buffer);
+        const publicUrl = `/uploads/${filename}`;
+        if (!thumbnailUrl) {
+          thumbnailUrl = publicUrl;
+        } else {
+          additionalImages.push(publicUrl);
+        }
+      }
+
+      const stmt = db.prepare(`
+        INSERT INTO products (name, category_id, price, stock, description, image_url, images, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))
+      `);
+      
+      const imagesJson = JSON.stringify(additionalImages);
+      const info = stmt.run(name, categoryId, price, stock, description, thumbnailUrl, imagesJson);
+      const newId = Number(info.lastInsertRowid);
+
+      const createdProduct = getProductById(newId);
+      invalidateStoreCache({ productId: newId, clearSitemap: true });
+      checkpointDatabase();
+
+      res.json({
+        success: true,
+        message: 'Product uploaded successfully',
+        product: createdProduct,
+      });
+    } catch (err: any) {
+      console.error('Product upload error:', err);
+      res.status(500).json({ success: false, error: err.message || 'Failed to upload product' });
+    }
   });
 }
