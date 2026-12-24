@@ -38,3 +38,35 @@ export async function optimizeImageFile(file: File, maxWidth = 1200, maxHeight =
     reader.onerror = (error) => reject(error);
   });
 }
+
+export async function optimizeProductImage(
+  file: File,
+  maxWidth = 1200,
+  maxHeight = 1200,
+  quality = 0.85
+): Promise<File> {
+  try {
+    if (!file.type.startsWith('image/') || file.type === 'image/gif' || file.type === 'image/svg+xml') {
+      return file;
+    }
+    const dataUrl = await optimizeImageFile(file, maxWidth, maxHeight, quality);
+    const res = await fetch(dataUrl);
+    const blob = await res.blob();
+    if (!blob || blob.size === 0 || blob.size >= file.size) {
+      return file;
+    }
+    const baseName = file.name.replace(/\.[^/.]+$/, '') || 'product-image';
+    return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' });
+  } catch {
+    return file;
+  }
+}
+
+export function formatBytes(bytes?: number | null): string {
+  const value = Number(bytes ?? 0);
+  if (!Number.isFinite(value) || value <= 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const idx = Math.min(units.length - 1, Math.floor(Math.log(value) / Math.log(1024)));
+  const scaled = value / Math.pow(1024, idx);
+  return `${scaled >= 100 || idx === 0 ? scaled.toFixed(0) : scaled.toFixed(1)} ${units[idx]}`;
+}

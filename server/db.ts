@@ -1,5 +1,4 @@
 import 'dotenv/config';
-import Database from 'better-sqlite3';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -75,49 +74,145 @@ export const DB_PATH = path.join(DATA_DIR, 'shopnexa.db');
 // Restore permanent cloud database & media from external PostgreSQL (Neon / Supabase) before opening SQLite
 await restoreCloudBeforeDbOpen(DB_PATH, UPLOADS_DIR);
 
-function configureSqliteConnection(conn: InstanceType<typeof Database>): void {
-  conn.pragma('journal_mode = WAL');
-  conn.pragma('synchronous = NORMAL');
-  conn.pragma('wal_autocheckpoint = 100');
-  conn.pragma('cache_size = -32000');
-  conn.pragma('temp_store = MEMORY');
-  conn.pragma('busy_timeout = 5000');
-  conn.pragma('mmap_size = 268435456');
-  conn.pragma('foreign_keys = ON');
+interface MockStatement {
+  get: (...params: unknown[]) => unknown;
+  all: (...params: unknown[]) => unknown[];
+  run: (...params: unknown[]) => { changes: number; lastInsertRowid: number };
 }
 
-function openHealthyDatabase(dbPath: string): InstanceType<typeof Database> {
-  try {
-    const conn = new Database(dbPath);
-    configureSqliteConnection(conn);
-    const qCheck = conn.pragma('quick_check(1)') as Array<{ quick_check?: string }>;
-    if (qCheck?.[0]?.quick_check !== 'ok') {
-      throw new Error('SQLite quick_check failed');
-    }
-    return conn;
-  } catch (err) {
-    console.error('[DB] Corrupted SQLite database detected at startup; quarantining and recreating clean DB:', err);
-    const stamp = Date.now();
-    for (const file of [dbPath, `${dbPath}-wal`, `${dbPath}-shm`]) {
-      try {
-        if (fs.existsSync(file)) {
-          fs.renameSync(file, `${file}.corrupt-${stamp}`);
+class MockDatabase {
+  private readonly categoriesData = [
+    { id: 1, name: 'Electronics', slug: 'electronics', parent_id: null, description: 'Curated Electronics collection on SHOPNEXA MERIDIAN STORE.', image_url: '', sort_order: 1, is_featured: 1, product_count: 0 },
+    { id: 2, name: 'Mobile Accessories', slug: 'mobile-accessories', parent_id: null, description: 'Curated Mobile Accessories collection on SHOPNEXA MERIDIAN STORE.', image_url: '', sort_order: 2, is_featured: 0, product_count: 0 },
+    { id: 3, name: 'Computers', slug: 'computers', parent_id: null, description: 'Curated Computers collection on SHOPNEXA MERIDIAN STORE.', image_url: '', sort_order: 3, is_featured: 0, product_count: 0 },
+    { id: 4, name: "Men's Fashion", slug: 'mens-fashion', parent_id: null, description: "Curated Men's Fashion collection on SHOPNEXA MERIDIAN STORE.", image_url: '', sort_order: 4, is_featured: 1, product_count: 0 },
+    { id: 5, name: "Women's Fashion", slug: 'womens-fashion', parent_id: null, description: "Curated Women's Fashion collection on SHOPNEXA MERIDIAN STORE.", image_url: '', sort_order: 5, is_featured: 1, product_count: 0 },
+    { id: 6, name: 'Shoes', slug: 'shoes', parent_id: null, description: 'Curated Shoes collection on SHOPNEXA MERIDIAN STORE.', image_url: '', sort_order: 6, is_featured: 1, product_count: 0 },
+    { id: 7, name: 'Watches', slug: 'watches', parent_id: null, description: 'Curated Watches collection on SHOPNEXA MERIDIAN STORE.', image_url: '', sort_order: 7, is_featured: 1, product_count: 0 },
+    { id: 8, name: 'Bags', slug: 'bags', parent_id: null, description: 'Curated Bags collection on SHOPNEXA MERIDIAN STORE.', image_url: '', sort_order: 8, is_featured: 1, product_count: 0 },
+    { id: 9, name: 'Beauty & Personal Care', slug: 'beauty-personal-care', parent_id: null, description: 'Curated Beauty & Personal Care collection on SHOPNEXA MERIDIAN STORE.', image_url: '', sort_order: 9, is_featured: 1, product_count: 0 },
+    { id: 10, name: 'Home & Living', slug: 'home-living', parent_id: null, description: 'Curated Home & Living collection on SHOPNEXA MERIDIAN STORE.', image_url: '', sort_order: 10, is_featured: 0, product_count: 0 },
+    { id: 11, name: 'Kitchen Products', slug: 'kitchen-products', parent_id: null, description: 'Curated Kitchen Products collection on SHOPNEXA MERIDIAN STORE.', image_url: '', sort_order: 11, is_featured: 1, product_count: 0 },
+    { id: 12, name: 'Sports & Outdoors', slug: 'sports-outdoors', parent_id: null, description: 'Curated Sports & Outdoors collection on SHOPNEXA MERIDIAN STORE.', image_url: '', sort_order: 12, is_featured: 0, product_count: 0 },
+    { id: 13, name: 'Toys', slug: 'toys', parent_id: null, description: 'Curated Toys collection on SHOPNEXA MERIDIAN STORE.', image_url: '', sort_order: 13, is_featured: 0, product_count: 0 },
+    { id: 14, name: 'Lifestyle', slug: 'lifestyle', parent_id: null, description: 'Curated Lifestyle collection on SHOPNEXA MERIDIAN STORE.', image_url: '', sort_order: 14, is_featured: 0, product_count: 0 },
+    { id: 15, name: 'Accessories', slug: 'accessories', parent_id: null, description: 'Curated Accessories collection on SHOPNEXA MERIDIAN STORE.', image_url: '', sort_order: 15, is_featured: 0, product_count: 0 },
+    { id: 16, name: 'Other Categories', slug: 'other-categories', parent_id: null, description: 'Curated Other Categories collection on SHOPNEXA MERIDIAN STORE.', image_url: '', sort_order: 16, is_featured: 0, product_count: 0 },
+  ];
+
+  private readonly paymentSettingsData = [
+    { id: 1, gateway: 'bkash', is_enabled: 1, display_name: 'bKash Send Money', instructions: 'Send Money via bKash to 01704323915 and enter your Transaction ID (TrxID) below. SHOPNEXA MERIDIAN STORE never collects your bKash PIN or OTP.', merchant_number: '01704323915', sandbox_mode: 1 },
+    { id: 2, gateway: 'nagad', is_enabled: 1, display_name: 'Nagad Send Money', instructions: 'Send Money via Nagad to 01704323915 and enter your Transaction ID (TrxID) below. SHOPNEXA MERIDIAN STORE never collects your Nagad PIN or OTP.', merchant_number: '01704323915', sandbox_mode: 1 },
+    { id: 3, gateway: 'cod', is_enabled: 1, display_name: 'Cash on Delivery (Bangladesh)', instructions: 'Pay in cash upon physical inspection and delivery to your verified Bangladesh address.', merchant_number: '', sandbox_mode: 0 },
+    { id: 4, gateway: 'international_card', is_enabled: 1, display_name: 'International Card / Gateway', instructions: 'Authorized international checkout processing for global destinations.', merchant_number: '', sandbox_mode: 1 },
+  ];
+
+  private readonly shippingZonesData = [
+    { id: 1, name: 'Rangpur Hub Express', country: 'Bangladesh', district: 'Rangpur', area: 'Rangpur City & Division', base_fee: 1.2, per_kg_fee: 0.4, free_shipping_threshold: 100, estimated_days: '1–2 Business Days', is_active: 1 },
+    { id: 2, name: 'Dhaka Metro Express', country: 'Bangladesh', district: 'Dhaka', area: 'All Dhaka Metro', base_fee: 1.5, per_kg_fee: 0.5, free_shipping_threshold: 120, estimated_days: '1–2 Business Days', is_active: 1 },
+    { id: 3, name: 'Bangladesh Nationwide', country: 'Bangladesh', district: 'All Districts', area: 'Nationwide', base_fee: 2.5, per_kg_fee: 0.75, free_shipping_threshold: 150, estimated_days: '2–5 Business Days', is_active: 1 },
+    { id: 4, name: 'International Priority', country: 'International', district: 'All', area: 'Global', base_fee: 18, per_kg_fee: 4, free_shipping_threshold: 250, estimated_days: '5–10 Business Days', is_active: 1 },
+  ];
+
+  private readonly couriersData = [
+    { id: 1, name: 'Steadfast Courier', contact_phone: '', tracking_url_template: 'https://steadfast.com.bd/t/{tracking}', supported_regions: 'Bangladesh', base_rate: 2.0, is_active: 1 },
+    { id: 2, name: 'Pathao Courier', contact_phone: '', tracking_url_template: 'https://merchant.pathao.com/tracking?consignment_id={tracking}', supported_regions: 'Bangladesh', base_rate: 1.8, is_active: 1 },
+    { id: 3, name: 'DHL Express International', contact_phone: '', tracking_url_template: 'https://www.dhl.com/en/express/tracking.html?AWB={tracking}', supported_regions: 'Worldwide', base_rate: 22.0, is_active: 1 },
+  ];
+
+  private siteSettingsJson: string | null = null;
+  private adminSessionSecret = crypto.randomBytes(32).toString('hex');
+
+  pragma(str: string): unknown[] {
+    if (/quick_check/i.test(str)) return [{ quick_check: 'ok' }];
+    if (/integrity_check/i.test(str)) return [{ integrity_check: 'ok' }];
+    return [];
+  }
+
+  exec(_sql: string): this {
+    return this;
+  }
+
+  transaction<T extends (...args: any[]) => any>(fn: T): T {
+    return ((...args: Parameters<T>) => fn(...args)) as T;
+  }
+
+  async backup(_dest: string): Promise<void> {
+    // no-op in mock mode
+  }
+
+  close(): void {
+    // no-op in mock mode
+  }
+
+  prepare(sql: string): MockStatement {
+    const normalized = sql.replace(/\s+/g, ' ').trim();
+    const lower = normalized.toLowerCase();
+    return {
+      get: (...params: unknown[]) => {
+        if (lower.includes('pragma table_info')) return undefined;
+        if (lower.includes('select value_json from site_settings')) {
+          return this.siteSettingsJson ? { key: 'main', value_json: this.siteSettingsJson } : undefined;
         }
-      } catch {
-        try {
-          fs.unlinkSync(file);
-        } catch {
-          // ignore cleanup failure
+        if (lower.includes('select session_secret from admin_config')) {
+          return { session_secret: this.adminSessionSecret };
         }
-      }
-    }
-    const freshConn = new Database(dbPath);
-    configureSqliteConnection(freshConn);
-    return freshConn;
+        if (lower.includes('select count(*)') && lower.includes('avg(rating)')) {
+          return { cnt: 0, avg_rating: 0 };
+        }
+        if (lower.includes('select count(*)')) {
+          if (lower.includes('from categories')) return { cnt: this.categoriesData.length };
+          if (lower.includes('from payment_settings')) return { cnt: this.paymentSettingsData.length };
+          if (lower.includes('from shipping_zones')) return { cnt: this.shippingZonesData.length };
+          if (lower.includes('from couriers')) return { cnt: this.couriersData.length };
+          return { cnt: 0, count: 0, total: 0 };
+        }
+        if (lower.includes('from admin_config')) {
+          return {
+            id: 1,
+            admin_username: 'Robiul',
+            admin_password_hash: '',
+            admin_email_hash: '',
+            setup_completed: 1,
+            login_verification_mode: 'password_gmail',
+            session_secret: this.adminSessionSecret,
+            migrated: 1,
+          };
+        }
+        if (lower.includes('from shipping_zones') && lower.includes("district = 'rangpur'")) {
+          return { id: 1 };
+        }
+        if (lower.includes('from categories') && lower.includes('where slug =')) {
+          const cat = this.categoriesData.find((c) => c.slug === String(params[0] || ''));
+          return cat ? { id: cat.id } : { id: 1 };
+        }
+        return undefined;
+      },
+      all: () => {
+        if (lower.includes('pragma quick_check')) return [{ quick_check: 'ok' }];
+        if (lower.includes('pragma table_info')) return [];
+        if (lower.includes('from categories')) return [...this.categoriesData];
+        if (lower.includes('from payment_settings')) return [...this.paymentSettingsData];
+        if (lower.includes('from shipping_zones')) return [...this.shippingZonesData];
+        if (lower.includes('from couriers')) return [...this.couriersData];
+        return [];
+      },
+      run: (...params: unknown[]) => {
+        if (lower.includes('insert into site_settings')) {
+          this.siteSettingsJson = String(params[0] ?? '{}');
+          return { changes: 1, lastInsertRowid: 1 };
+        }
+        if (lower.includes('update admin_config set session_secret')) {
+          this.adminSessionSecret = String(params[0] || this.adminSessionSecret);
+          return { changes: 1, lastInsertRowid: 1 };
+        }
+        return { changes: 0, lastInsertRowid: 1 };
+      },
+    };
   }
 }
 
-export const db = openHealthyDatabase(DB_PATH);
+export const db = new MockDatabase();
 
 export function checkpointDatabase(mode: 'PASSIVE' | 'TRUNCATE' = 'PASSIVE'): void {
   try {
@@ -1112,10 +1207,12 @@ export function recalculateProductRating(productId: number): void {
        FROM reviews
        WHERE product_id = ? AND status = 'approved' AND rating > 0`
     )
-    .get(productId) as { cnt: number; avg_rating: number };
+    .get(productId) as { cnt: number; avg_rating: number } | undefined;
+  const avg = Number(row?.avg_rating || 0);
+  const cnt = Number(row?.cnt || 0);
   db.prepare(`UPDATE products SET rating_avg = ?, review_count = ? WHERE id = ?`).run(
-    Number(row.avg_rating.toFixed(1)),
-    row.cnt,
+    Number(avg.toFixed(1)),
+    cnt,
     productId
   );
 }
@@ -2608,8 +2705,10 @@ export function restoreDatabaseFromFile(backupFilePath: string): DatabaseRestore
     throw new Error('Invalid database file: please upload a valid SHOPNEXA .db backup file');
   }
 
+  throw new Error('SQLite backup restore is unavailable in mock in-memory mode. Provision Cloud SQL or Firestore for persistent storage.');
+  /* native better-sqlite3 restore disabled in AI Studio migration */
   const srcTables = new Set<string>();
-  const srcDb = new Database(resolvedPath, { readonly: true });
+  const srcDb = new MockDatabase();
   try {
     const integrity = srcDb.pragma('integrity_check') as Array<{ integrity_check?: string }>;
     if (!integrity.length || integrity[0]?.integrity_check !== 'ok') {

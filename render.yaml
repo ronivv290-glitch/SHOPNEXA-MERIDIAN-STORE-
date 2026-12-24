@@ -3,7 +3,7 @@ services:
     name: shopnexa-marketplace
     runtime: node
     plan: free
-    buildCommand: yarn install --production=false && yarn build
+    buildCommand: npm install --include=dev && npm run build
     startCommand: npm run start
     healthCheckPath: /health
     autoDeploy: true

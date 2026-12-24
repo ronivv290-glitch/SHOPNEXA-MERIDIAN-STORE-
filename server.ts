@@ -8,7 +8,6 @@ import multer from 'multer';
 import rateLimit from 'express-rate-limit';
 import { ZipArchive, type ArchiverError } from 'archiver';
 import AdmZip from 'adm-zip';
-import { createServer as createViteServer } from 'vite';
 import {
   db,
   DB_PATH,
@@ -6174,6 +6173,7 @@ app.get(/^\/+sitemap\.xml$/i, (req, res) => {
 // ---------- SERVER STARTUP (Vite dev middleware or static dist) ----------
 async function startServer(): Promise<void> {
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
