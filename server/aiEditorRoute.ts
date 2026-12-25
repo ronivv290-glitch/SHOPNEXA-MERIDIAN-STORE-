@@ -4,9 +4,10 @@ import { GoogleGenAI, Type } from '@google/genai';
 type Middleware = (req: Request, res: Response, next: NextFunction) => void;
 
 const AI_EDITOR_MODELS = ['gemini-3.5-flash-lite', 'gemini-helium'] as const;
-const MAX_VISION_IMAGES_PER_REQUEST = 10;
-const MAX_INSPECTED_FILES = 6;
-const MAX_FILE_CHARS_FOR_PROMPT = 32_000;
+const MAX_VISION_IMAGES_PER_REQUEST = 16;
+const MAX_INSPECTED_FILES = 8;
+const MAX_FILE_CHARS_FOR_PROMPT = 180_000;
+const MAX_DIFF_PREVIEW_LINES = 140;
 
 const BLOCKED_PATH_PATTERNS = [
   /^\.env/i,
@@ -26,10 +27,42 @@ const PLACEHOLDER_PATTERNS = [
   /<!--\s*\.\.\.\s*(existing|rest of|remaining|unchanged)/i,
 ];
 
-const CODE_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.css', '.json', '.html', '.yaml', '.yml', '.md']);
+const CODE_EXTENSIONS = new Set([
+  '.ts',
+  '.tsx',
+  '.js',
+  '.jsx',
+  '.mjs',
+  '.cjs',
+  '.css',
+  '.json',
+  '.html',
+  '.yaml',
+  '.yml',
+  '.md',
+  '.svg',
+]);
+
+const TS_CHECK_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']);
+
+let cachedTsModule: typeof import('typescript') | null | undefined;
+async function getTypeScriptModule(): Promise<typeof import('typescript') | null> {
+  if (cachedTsModule !== undefined) return cachedTsModule;
+  try {
+    const mod = await import('typescript');
+    cachedTsModule = (mod as any).default || mod;
+  } catch {
+    cachedTsModule = null;
+  }
+  return cachedTsModule;
+}
 
 function normalizeRepo(raw: unknown): string {
-  const value = String(raw || process.env.GITHUB_REPO || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
+  const value = String(raw || process.env.GITHUB_REPO || '')
+    .trim()
+    .replace(/^https?:\/\/github\.com\//i, '')
+    .replace(/\.git$/i, '')
+    .replace(/^\/+|\/+$/g, '');
   return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(value) ? value : '';
 }
 
@@ -50,6 +83,10 @@ function normalizeSafeFilePath(raw: unknown): string | null {
 function getFileExt(filePath: string): string {
   const idx = filePath.lastIndexOf('.');
   return idx >= 0 ? filePath.slice(idx).toLowerCase() : '';
+}
+
+function normalizeLineEndings(text: string): string {
+  return text.replace(/\r\n/g, '\n');
 }
 
 function checkBalancedDelimiters(code: string): { ok: boolean; error?: string } {
@@ -141,9 +178,57 @@ function checkBalancedDelimiters(code: string): { ok: boolean; error?: string } 
   return { ok: true };
 }
 
+async function checkTypeScriptSyntax(
+  filePath: string,
+  code: string
+): Promise<{ ok: boolean; error?: string; checkedWithAst: boolean }> {
+  const ext = getFileExt(filePath);
+  if (!TS_CHECK_EXTENSIONS.has(ext)) return { ok: true, checkedWithAst: false };
+
+  const ts = await getTypeScriptModule();
+  if (!ts) {
+    const bal = checkBalancedDelimiters(code);
+    return { ...bal, checkedWithAst: false };
+  }
+
+  const isJsx = ext === '.tsx' || ext === '.jsx';
+  const result = ts.transpileModule(code, {
+    fileName: filePath,
+    reportDiagnostics: true,
+    compilerOptions: {
+      jsx: isJsx ? ts.JsxEmit.Preserve : ts.JsxEmit.None,
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.ESNext,
+      allowJs: true,
+    },
+  });
+
+  const syntaxErrors = (result.diagnostics || []).filter(
+    (d) => d.category === ts.DiagnosticCategory.Error
+  );
+
+  if (syntaxErrors.length > 0) {
+    const first = syntaxErrors[0];
+    const msg = ts.flattenDiagnosticMessageText(first.messageText, ' ');
+    let lineInfo = '';
+    if (first.file && typeof first.start === 'number') {
+      const { line } = first.file.getLineAndCharacterOfPosition(first.start);
+      lineInfo = ` (line ${line + 1})`;
+    }
+    return {
+      ok: false,
+      checkedWithAst: true,
+      error: `${msg}${lineInfo}`,
+    };
+  }
+
+  return { ok: true, checkedWithAst: true };
+}
+
 function extractNamedExports(code: string): string[] {
   const names = new Set<string>();
-  const rx = /\bexport\s+(?:default\s+)?(?:async\s+)?(?:function|const|let|class|interface|type|enum)\s+([A-Za-z_$][A-Za-z0-9_$]*)/g;
+  const rx =
+    /\bexport\s+(?:default\s+)?(?:async\s+)?(?:function|const|let|class|interface|type|enum)\s+([A-Za-z_$][A-Za-z0-9_$]*)/g;
   let m: RegExpExecArray | null;
   while ((m = rx.exec(code)) !== null) {
     names.add(m[1]);
@@ -155,16 +240,18 @@ export interface CodeValidationResult {
   safe: boolean;
   warnings: string[];
   errors: string[];
+  astChecked?: boolean;
 }
 
-function validateProposedFileChange(
+async function validateProposedFileChange(
   rawPath: string,
   newContent: string,
   originalContent?: string,
   action: 'update' | 'create' = 'update'
-): CodeValidationResult {
+): Promise<CodeValidationResult> {
   const errors: string[] = [];
   const warnings: string[] = [];
+  let astChecked = false;
 
   const safePath = normalizeSafeFilePath(rawPath);
   if (!safePath) {
@@ -177,7 +264,7 @@ function validateProposedFileChange(
 
   for (const rx of PLACEHOLDER_PATTERNS) {
     if (rx.test(newContent)) {
-      errors.push(`Placeholder comment detected in ${safePath} (full file required so no code is lost).`);
+      errors.push(`Placeholder comment detected in ${safePath} (full valid code required so nothing is lost).`);
       break;
     }
   }
@@ -192,10 +279,16 @@ function validateProposedFileChange(
     }
   }
 
-  if (['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.css'].includes(ext)) {
+  if (TS_CHECK_EXTENSIONS.has(ext)) {
+    const syntax = await checkTypeScriptSyntax(safePath, newContent);
+    astChecked = syntax.checkedWithAst;
+    if (!syntax.ok) {
+      errors.push(`Syntax safety check failed in ${safePath}: ${syntax.error}`);
+    }
+  } else if (ext === '.css') {
     const balance = checkBalancedDelimiters(newContent);
     if (!balance.ok) {
-      errors.push(`Syntax safety check failed in ${safePath}: ${balance.error}`);
+      errors.push(`CSS syntax check failed in ${safePath}: ${balance.error}`);
     }
   }
 
@@ -206,21 +299,181 @@ function validateProposedFileChange(
       );
     } else if (originalContent.length >= 600 && newContent.length < originalContent.length * 0.72) {
       warnings.push(
-        `File size dropped noticeably in ${safePath} (${originalContent.length} → ${newContent.length} chars). Please review carefully.`
+        `File size dropped noticeably (${originalContent.length} → ${newContent.length} chars). Please review diff.`
       );
     }
 
-    if (['.ts', '.tsx', '.js', '.jsx'].includes(ext)) {
+    if (TS_CHECK_EXTENSIONS.has(ext)) {
       const oldExports = extractNamedExports(originalContent);
       const newExports = new Set(extractNamedExports(newContent));
       const dropped = oldExports.filter((name) => !newExports.has(name));
       if (dropped.length > 0) {
-        warnings.push(`Removed export(s) in ${safePath}: ${dropped.join(', ')}`);
+        warnings.push(`Removed export(s): ${dropped.join(', ')}`);
       }
     }
   }
 
-  return { safe: errors.length === 0, warnings, errors };
+  return { safe: errors.length === 0, warnings, errors, astChecked };
+}
+
+interface SearchReplaceEdit {
+  find: string;
+  replace: string;
+}
+
+function applySearchReplaceEdits(
+  originalRaw: string,
+  edits: SearchReplaceEdit[]
+): { ok: boolean; content?: string; error?: string } {
+  if (!Array.isArray(edits) || edits.length === 0) {
+    return { ok: false, error: 'No search/replace edits provided.' };
+  }
+
+  let current = normalizeLineEndings(originalRaw);
+
+  for (let i = 0; i < edits.length; i++) {
+    const find = normalizeLineEndings(String(edits[i]?.find ?? ''));
+    const replace = normalizeLineEndings(String(edits[i]?.replace ?? ''));
+
+    if (!find.trim()) {
+      return { ok: false, error: `Edit #${i + 1} has an empty 'find' block.` };
+    }
+
+    const firstIdx = current.indexOf(find);
+    if (firstIdx !== -1) {
+      const secondIdx = current.indexOf(find, firstIdx + 1);
+      if (secondIdx !== -1) {
+        return {
+          ok: false,
+          error: `Edit #${i + 1} 'find' snippet matched multiple places in the file. Include 2-4 more surrounding lines so it is unique.`,
+        };
+      }
+      current = current.slice(0, firstIdx) + replace + current.slice(firstIdx + find.length);
+      continue;
+    }
+
+    // Gentle fallback: ignore trailing spaces on each line
+    const findLines = find.split('\n').map((l) => l.trimEnd());
+    const curLines = current.split('\n');
+    const curTrimmed = curLines.map((l) => l.trimEnd());
+    const matches: number[] = [];
+
+    for (let start = 0; start <= curTrimmed.length - findLines.length; start++) {
+      let ok = true;
+      for (let k = 0; k < findLines.length; k++) {
+        if (curTrimmed[start + k] !== findLines[k]) {
+          ok = false;
+          break;
+        }
+      }
+      if (ok) matches.push(start);
+    }
+
+    if (matches.length === 1) {
+      const start = matches[0];
+      const replacementLines = replace.split('\n');
+      curLines.splice(start, findLines.length, ...replacementLines);
+      current = curLines.join('\n');
+      continue;
+    }
+
+    if (matches.length > 1) {
+      return {
+        ok: false,
+        error: `Edit #${i + 1} matched ${matches.length} locations (after trimming trailing spaces). Include more context lines.`,
+      };
+    }
+
+    const snippet = find.trim().slice(0, 80).replace(/\n/g, ' ');
+    return {
+      ok: false,
+      error: `Edit #${i + 1} could not find exact text starting with: "${snippet}"`,
+    };
+  }
+
+  return { ok: true, content: current };
+}
+
+function buildCompactDiff(
+  originalRaw: string,
+  updatedRaw: string,
+  isCreate: boolean
+): { added: number; removed: number; diffPreview: string } {
+  const newLines = normalizeLineEndings(updatedRaw).split('\n');
+  if (isCreate) {
+    const preview = newLines
+      .slice(0, MAX_DIFF_PREVIEW_LINES)
+      .map((l) => `+ ${l}`);
+    if (newLines.length > MAX_DIFF_PREVIEW_LINES) {
+      preview.push(`... (+${newLines.length - MAX_DIFF_PREVIEW_LINES} more lines)`);
+    }
+    return { added: newLines.length, removed: 0, diffPreview: preview.join('\n') };
+  }
+
+  const oldLines = normalizeLineEndings(originalRaw).split('\n');
+  // Find common prefix and suffix for clean, fast diff summary
+  let prefix = 0;
+  while (
+    prefix < oldLines.length &&
+    prefix < newLines.length &&
+    oldLines[prefix] === newLines[prefix]
+  ) {
+    prefix++;
+  }
+
+  let oldSuffix = oldLines.length - 1;
+  let newSuffix = newLines.length - 1;
+  while (
+    oldSuffix >= prefix &&
+    newSuffix >= prefix &&
+    oldLines[oldSuffix] === newLines[newSuffix]
+  ) {
+    oldSuffix--;
+    newSuffix--;
+  }
+
+  const oldMid = oldLines.slice(prefix, oldSuffix + 1);
+  const newMid = newLines.slice(prefix, newSuffix + 1);
+
+  if (oldMid.length === 0 && newMid.length === 0) {
+    return { added: 0, removed: 0, diffPreview: '(No line changes)' };
+  }
+
+  // Approximate line added/removed counts accurately using multiset matching inside changed window
+  const out: string[] = [];
+  const ctxBeforeStart = Math.max(0, prefix - 2);
+  if (prefix > ctxBeforeStart) {
+    out.push(`@@ line ${prefix + 1} @@`);
+    for (let i = ctxBeforeStart; i < prefix; i++) {
+      out.push(`  ${oldLines[i]}`);
+    }
+  } else {
+    out.push(`@@ line ${prefix + 1} @@`);
+  }
+
+  let added = 0;
+  let removed = 0;
+  const maxShow = MAX_DIFF_PREVIEW_LINES;
+
+  for (const line of oldMid) {
+    removed++;
+    if (out.length < maxShow) out.push(`- ${line}`);
+  }
+  for (const line of newMid) {
+    added++;
+    if (out.length < maxShow) out.push(`+ ${line}`);
+  }
+
+  const ctxAfterEnd = Math.min(newLines.length, newSuffix + 3);
+  for (let i = newSuffix + 1; i < ctxAfterEnd && out.length < maxShow; i++) {
+    out.push(`  ${newLines[i]}`);
+  }
+
+  if (oldMid.length + newMid.length > maxShow) {
+    out.push(`... (diff truncated in preview; total -${removed} / +${added} lines)`);
+  }
+
+  return { added, removed, diffPreview: out.join('\n') };
 }
 
 function getGithubHeaders(token: string): Record<string, string> {
@@ -229,7 +482,7 @@ function getGithubHeaders(token: string): Record<string, string> {
     Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28',
     'Content-Type': 'application/json',
-    'User-Agent': 'SHOPNEXA-AI-Editor/1.0',
+    'User-Agent': 'SHOPNEXA-AI-Editor/2.0',
   };
 }
 
@@ -252,7 +505,11 @@ async function fetchGithubJson<T = any>(url: string, token: string, init?: Reque
   return json as T;
 }
 
-async function fetchRepoTree(repo: string, branch: string, token: string): Promise<Array<{ path: string; size: number }>> {
+async function fetchRepoTree(
+  repo: string,
+  branch: string,
+  token: string
+): Promise<Array<{ path: string; size: number }>> {
   const data = await fetchGithubJson<{ tree?: Array<{ path: string; type: string; size?: number }> }>(
     `https://api.github.com/repos/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
     token
@@ -284,29 +541,36 @@ async function fetchRepoFile(
   return { path: data.path || safePath, sha: data.sha || '', content: decoded };
 }
 
-function selectRelevantFiles(
+function selectRelevantFilesHeuristic(
   message: string,
   tree: Array<{ path: string; size: number }>
 ): string[] {
   const q = message.toLowerCase();
-  const candidates = tree.filter((f) => CODE_EXTENSIONS.has(getFileExt(f.path)) && f.size > 0 && f.size < 160_000);
+  const candidates = tree.filter(
+    (f) => CODE_EXTENSIONS.has(getFileExt(f.path)) && f.size > 0 && f.size < 350_000
+  );
   const scored: Array<{ path: string; score: number }> = [];
 
   for (const f of candidates) {
     const p = f.path.toLowerCase();
+    const base = p.split('/').pop() || '';
+    const baseNoExt = base.replace(/\.[^.]+$/, '');
     let score = 0;
 
-    if (q.includes(p) || q.includes(p.split('/').pop() || '')) score += 100;
-    if (/header|nav|menu|logo|search/.test(q) && /header|bottomnav|logo|wordmark/.test(p)) score += 30;
-    if (/footer|নিচে|লগইন|login|copyright/.test(q) && /footer/.test(p)) score += 30;
-    if (/home|banner|hero|হোম|ব্যানার|ডিজাইন/.test(q) && /homeview|herostory|welcomepromo|index\.css/.test(p)) score += 28;
-    if (/product|upload|পণ্য|আপলোড|দাম|price/.test(q) && /productupload|productai|productdetail|productcard|productmanager/.test(p)) score += 28;
-    if (/checkout|order|payment|বিকাশ|নগদ|অর্ডার|পেমেন্ট/.test(q) && /checkout|ordertracking|payments/.test(p)) score += 28;
-    if (/admin|dashboard|setting|অ্যাডমিন|সেটিং|ai|gemini/.test(q) && /adminai|admindashboard|aieditorroute/.test(p)) score += 28;
-    if (/render|build|deploy|package|yarn|npm|typescript|error|এরর|সমস্যা/.test(q) && /^(package\.json|render\.yaml|vite\.config\.ts|tsconfig\.json|server\.ts)$/.test(p)) score += 32;
-    if (/style|color|font|css|mobile|মোবাইল|রং/.test(q) && /index\.css|app\.tsx/.test(p)) score += 24;
-    if (/translate|bangla|language|অনুবাদ|বাংলা/.test(q) && /i18n|translate/.test(p)) score += 26;
-    if (/app\.tsx|route/.test(q) && /app\.tsx|storecontext/.test(p)) score += 26;
+    if (q.includes(p) || (base.length > 4 && q.includes(base))) score += 120;
+    else if (baseNoExt.length > 6 && q.includes(baseNoExt)) score += 60;
+
+    if (/header|nav|menu|logo|search|উপরে|মেনু|লোগো/.test(q) && /header|bottomnav|logo|wordmark/.test(p)) score += 32;
+    if (/footer|নিচে|লগইন|login|copyright|ফুটার/.test(q) && /footer|adminauth/.test(p)) score += 34;
+    if (/home|banner|hero|হোম|ব্যানার|ডিজাইন|প্রোমো|promo/.test(q) && /homeview|herostory|welcomepromo|index\.css/.test(p)) score += 30;
+    if (/product|upload|পণ্য|আপলোড|দাম|price|প্রোডাক্ট/.test(q) && /productupload|productai|productdetail|productcard|productmanager|adminproducteditor/.test(p)) score += 30;
+    if (/cart|checkout|order|payment|বিকাশ|নগদ|অর্ডার|পেমেন্ট|কার্ট/.test(q) && /cart|checkout|ordertracking|payments|courier/.test(p)) score += 30;
+    if (/admin|dashboard|setting|অ্যাডমিন|সেটিং|ai|gemini|support|সাপোর্ট/.test(q) && /adminai|admindashboard|aieditorroute/.test(p)) score += 30;
+    if (/render|build|deploy|package|yarn|npm|typescript|error|এরর|সমস্যা|ডিপ্লয়/.test(q) && /^(package\.json|render\.yaml|vite\.config\.ts|tsconfig\.json|server\.ts)$/.test(p)) score += 34;
+    if (/style|color|font|css|mobile|মোবাইল|রং|সাইজ/.test(q) && /index\.css|app\.tsx/.test(p)) score += 26;
+    if (/translate|bangla|language|অনুবাদ|বাংলা/.test(q) && /i18n|translate/.test(p)) score += 28;
+    if (/app\.tsx|route|পেজ|পৃষ্ঠা/.test(q) && /app\.tsx|storecontext/.test(p)) score += 26;
+    if (/install|pwa|apk|অ্যাপ/.test(q) && /pwa|appdownload|homescreeninstall|vite\.config/.test(p)) score += 26;
 
     if (score > 0) scored.push({ path: f.path, score });
   }
@@ -314,7 +578,15 @@ function selectRelevantFiles(
   scored.sort((a, b) => b.score - a.score);
   const picked = scored.slice(0, MAX_INSPECTED_FILES).map((s) => s.path);
   if (picked.length === 0) {
-    const defaults = ['src/App.tsx', 'src/components/HomeView.tsx', 'package.json', 'render.yaml'];
+    const defaults = [
+      'src/App.tsx',
+      'src/components/HomeView.tsx',
+      'src/components/Header.tsx',
+      'src/components/Footer.tsx',
+      'src/index.css',
+      'package.json',
+      'render.yaml',
+    ];
     for (const d of defaults) {
       if (candidates.some((c) => c.path === d)) picked.push(d);
     }
@@ -323,7 +595,9 @@ function selectRelevantFiles(
 }
 
 function parseDataUrl(raw: string): { mimeType: string; data: string } | null {
-  const m = String(raw || '').trim().match(/^data:(image\/(?:jpeg|jpg|png|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/i);
+  const m = String(raw || '')
+    .trim()
+    .match(/^data:(image\/(?:jpeg|jpg|png|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/i);
   if (!m) return null;
   const mimeType = m[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : m[1].toLowerCase();
   const data = m[2].replace(/\s+/g, '');
@@ -347,6 +621,77 @@ async function generateWithFallback(
   }
   if (lastErr) throw lastErr;
   throw new Error('Gemini returned an empty response.');
+}
+
+async function smartPickFilesWithAi(
+  ai: GoogleGenAI,
+  message: string,
+  visionParts: Array<Record<string, any>>,
+  tree: Array<{ path: string; size: number }>
+): Promise<string[]> {
+  const heuristic = selectRelevantFilesHeuristic(message, tree);
+  const candidates = tree
+    .filter((f) => CODE_EXTENSIONS.has(getFileExt(f.path)) && f.size > 0 && f.size < 350_000)
+    .map((f) => f.path);
+
+  if (candidates.length === 0) return heuristic;
+
+  // Use AI file picker whenever screenshots are attached OR prompt is broad/ambiguous
+  const shouldAskAiPicker =
+    visionParts.length > 0 ||
+    message.length < 40 ||
+    !/\.[a-z]{2,4}\b/i.test(message);
+
+  if (!shouldAskAiPicker) return heuristic;
+
+  try {
+    const pickerParts: Array<Record<string, any>> = [
+      ...visionParts.slice(0, 4),
+      {
+        text:
+          `You are locating the exact source files to inspect for SHOPNEXA MERIDIAN STORE.\n` +
+          `ADMIN MESSAGE: ${message || '(see attached screenshots)'}\n\n` +
+          `AVAILABLE REPO FILES:\n${candidates.slice(0, 220).join('\n')}\n\n` +
+          `Pick up to ${MAX_INSPECTED_FILES} most relevant file paths (exact strings from the list) that are needed to diagnose the screenshot/message and apply a clean fix. Prefer source components, routes, CSS, or config files.`,
+      },
+    ];
+
+    const res = await generateWithFallback(ai, (model) => ({
+      model,
+      contents: [{ role: 'user', parts: pickerParts }],
+      config: {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            files: {
+              type: Type.ARRAY,
+              items: { type: Type.STRING },
+            },
+          },
+          required: ['files'],
+        },
+        maxOutputTokens: 1024,
+      },
+    }));
+
+    const parsed = JSON.parse((res.text || '{}').trim()) as { files?: string[] };
+    const allowed = new Set(candidates);
+    const merged: string[] = [];
+    for (const f of Array.isArray(parsed.files) ? parsed.files : []) {
+      const clean = normalizeSafeFilePath(f);
+      if (clean && allowed.has(clean) && !merged.includes(clean)) {
+        merged.push(clean);
+      }
+    }
+    for (const h of heuristic) {
+      if (merged.length >= MAX_INSPECTED_FILES) break;
+      if (!merged.includes(h)) merged.push(h);
+    }
+    return merged.slice(0, MAX_INSPECTED_FILES);
+  } catch {
+    return heuristic;
+  }
 }
 
 async function commitBatchToGithub(
@@ -472,6 +817,7 @@ export function registerAiEditorRoute(
       defaultRepo: normalizeRepo(process.env.GITHUB_REPO || ''),
       defaultBranch: normalizeBranch(process.env.GITHUB_BRANCH || 'main'),
       activeModels: AI_EDITOR_MODELS,
+      maxVisionImages: MAX_VISION_IMAGES_PER_REQUEST,
     });
   });
 
@@ -508,7 +854,7 @@ export function registerAiEditorRoute(
     }
   });
 
-  // Safe single-file AI edit with delimiter, placeholder, truncation & export validation
+  // Surgical single-file AI edit (supports screenshots + exact patch + full TS/JSX syntax validation + auto-retry)
   app.post('/api/admin/ai/edit-file', requireAdminMiddleware, async (req: Request, res: Response) => {
     try {
       const apiKey = (process.env.GEMINI_API_KEY || '').trim();
@@ -517,19 +863,40 @@ export function registerAiEditorRoute(
       const filePath = normalizeSafeFilePath(req.body?.filePath);
       const originalContent = String(req.body?.content ?? '');
       const instruction = String(req.body?.instruction ?? '').trim();
+      const isNewFile = originalContent.trim().length === 0;
+
+      const rawImages: string[] = [];
+      if (Array.isArray(req.body?.images)) {
+        for (const img of req.body.images) {
+          if (typeof img === 'string' && img.trim()) rawImages.push(img.trim());
+        }
+      } else if (typeof req.body?.image === 'string' && req.body.image.trim()) {
+        rawImages.push(req.body.image.trim());
+      }
 
       if (!filePath) return res.status(400).json({ error: 'Unsafe or missing filePath.' });
-      if (!instruction) return res.status(400).json({ error: 'Instruction is required.' });
+      if (!instruction && rawImages.length === 0) {
+        return res.status(400).json({ error: 'Instruction or screenshot is required.' });
+      }
+
+      const visionParts: Array<Record<string, any>> = [];
+      for (const rawImg of rawImages.slice(0, MAX_VISION_IMAGES_PER_REQUEST)) {
+        const parsedImg = parseDataUrl(rawImg);
+        if (parsedImg) {
+          visionParts.push({ inlineData: { mimeType: parsedImg.mimeType, data: parsedImg.data } });
+        }
+      }
 
       const systemPrompt = [
         'You are a senior, ultra-careful full-stack TypeScript/React engineer editing SHOPNEXA MERIDIAN STORE.',
         'STRICT NON-DESTRUCTIVE RULES:',
         '1. Make ONLY the minimal surgical changes requested by the admin.',
-        '2. ALWAYS return the COMPLETE updated file content from line 1 to the final line.',
-        '3. NEVER use placeholder comments like "// ... existing code" or "/* rest unchanged */".',
+        '2. For existing files, prefer returning exact surgical `edits` (each `{ find, replace }` where `find` is copied verbatim from CURRENT FILE CONTENT with enough surrounding lines to be unique).',
+        '3. Only use `fullContent` if creating a brand-new file or if the whole file must be rewritten; NEVER use placeholder comments like "// ... existing code".',
         '4. NEVER remove existing imports, exports, props, routes, types, error handlers, or unrelated features.',
-        '5. Verify all braces {}, parentheses (), brackets [], JSX tags, and JSON syntax are strictly balanced and valid.',
+        '5. Verify all braces {}, parentheses (), brackets [], JSX tags, and JSON syntax are strictly valid.',
         '6. Preserve Tailwind CSS v4 classes and TypeScript compatibility.',
+        '7. Write `summary` clearly in Bengali (Bangla) unless the instruction is strictly in English.',
       ].join('\n');
 
       const ai = new GoogleGenAI({ apiKey });
@@ -539,15 +906,19 @@ export function registerAiEditorRoute(
       let finalValidation: CodeValidationResult = { safe: false, warnings: [], errors: [] };
 
       for (let attempt = 0; attempt < 2; attempt++) {
-        const prompt =
-          `FILE PATH: ${filePath}\n\n` +
-          `ADMIN INSTRUCTION:\n${instruction}\n\n` +
+        const textPrompt =
+          `FILE PATH: ${filePath} (${isNewFile ? 'NEW FILE' : 'EXISTING FILE'})\n\n` +
+          `ADMIN INSTRUCTION:\n${instruction || 'Analyze the attached screenshot(s) and fix or update this file safely.'}\n\n` +
           (retryNote ? `PREVIOUS ATTEMPT FAILED SAFETY CHECK — FIX THIS:\n${retryNote}\n\n` : '') +
-          `CURRENT COMPLETE FILE CONTENT:\n\`\`\`\n${originalContent}\n\`\`\``;
+          (isNewFile
+            ? 'This is a new file. Return complete valid code in `fullContent`.'
+            : `CURRENT COMPLETE FILE CONTENT:\n\`\`\`\n${originalContent}\n\`\`\``);
+
+        const parts: Array<Record<string, any>> = [...visionParts, { text: textPrompt }];
 
         const response = await generateWithFallback(ai, (model) => ({
           model,
-          contents: prompt,
+          contents: [{ role: 'user', parts }],
           config: {
             systemInstruction: systemPrompt,
             responseMimeType: 'application/json',
@@ -555,19 +926,56 @@ export function registerAiEditorRoute(
               type: Type.OBJECT,
               properties: {
                 summary: { type: Type.STRING },
-                updatedContent: { type: Type.STRING },
+                edits: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      find: { type: Type.STRING },
+                      replace: { type: Type.STRING },
+                    },
+                    required: ['find', 'replace'],
+                  },
+                },
+                fullContent: { type: Type.STRING },
               },
-              required: ['summary', 'updatedContent'],
+              required: ['summary'],
             },
             maxOutputTokens: 16384,
           },
         }));
 
-        const parsed = JSON.parse((response.text || '{}').trim()) as { summary?: string; updatedContent?: string };
-        const candidate = String(parsed.updatedContent ?? '');
-        const check = validateProposedFileChange(filePath, candidate, originalContent, 'update');
+        const parsed = JSON.parse((response.text || '{}').trim()) as {
+          summary?: string;
+          edits?: SearchReplaceEdit[];
+          fullContent?: string;
+        };
+
+        let candidate = '';
+        if (!isNewFile && Array.isArray(parsed.edits) && parsed.edits.length > 0) {
+          const applied = applySearchReplaceEdits(originalContent, parsed.edits);
+          if (!applied.ok || !applied.content) {
+            retryNote = applied.error || 'Could not apply search/replace edits cleanly.';
+            finalValidation = { safe: false, warnings: [], errors: [retryNote] };
+            continue;
+          }
+          candidate = applied.content;
+        } else if (typeof parsed.fullContent === 'string' && parsed.fullContent.trim()) {
+          candidate = parsed.fullContent;
+        } else {
+          retryNote = 'Return either exact `edits` array or complete `fullContent`.';
+          finalValidation = { safe: false, warnings: [], errors: [retryNote] };
+          continue;
+        }
+
+        const check = await validateProposedFileChange(
+          filePath,
+          candidate,
+          isNewFile ? undefined : originalContent,
+          isNewFile ? 'create' : 'update'
+        );
         finalContent = candidate;
-        finalSummary = String(parsed.summary || 'File updated safely.');
+        finalSummary = String(parsed.summary || 'ফাইল নিরাপদে আপডেট হয়েছে।');
         finalValidation = check;
         if (check.safe) break;
         retryNote = check.errors.join('\n');
@@ -580,17 +988,21 @@ export function registerAiEditorRoute(
         });
       }
 
+      const diff = buildCompactDiff(originalContent, finalContent, isNewFile);
+
       return res.json({
         summary: finalSummary,
         updatedContent: finalContent,
         validation: finalValidation,
+        stats: { added: diff.added, removed: diff.removed },
+        diffPreview: diff.diffPreview,
       });
     } catch (err) {
       return res.status(500).json({ error: err instanceof Error ? err.message : 'AI edit failed.' });
     }
   });
 
-  // Strong multi-photo Gemini AI Support Chat with live GitHub file inspection + strict safety validation
+  // Strong multi-photo Gemini AI Support Chat with screenshot-aware file picking, surgical patching, TS syntax validation & auto-retry
   app.post('/api/admin/ai/chat', requireAdminMiddleware, async (req: Request, res: Response) => {
     try {
       const apiKey = (process.env.GEMINI_API_KEY || '').trim();
@@ -606,10 +1018,22 @@ export function registerAiEditorRoute(
         rawImages.push(req.body.image.trim());
       }
 
-      const history = Array.isArray(req.body?.history) ? req.body.history.slice(-6) : [];
+      const history = Array.isArray(req.body?.history) ? req.body.history.slice(-8) : [];
       const token = (process.env.GITHUB_TOKEN || '').trim();
       const repo = normalizeRepo(req.body?.repo);
       const branch = normalizeBranch(req.body?.branch);
+
+      const ai = new GoogleGenAI({ apiKey });
+
+      const visionParts: Array<Record<string, any>> = [];
+      let attachedVisionCount = 0;
+      for (const rawImg of rawImages.slice(0, MAX_VISION_IMAGES_PER_REQUEST)) {
+        const parsedImg = parseDataUrl(rawImg);
+        if (parsedImg) {
+          visionParts.push({ inlineData: { mimeType: parsedImg.mimeType, data: parsedImg.data } });
+          attachedVisionCount += 1;
+        }
+      }
 
       let inspectedFiles: string[] = [];
       const originalsMap = new Map<string, string>();
@@ -619,8 +1043,8 @@ export function registerAiEditorRoute(
       if (token && repo) {
         try {
           const tree = await fetchRepoTree(repo, branch, token);
-          treeSummary = tree.slice(0, 120).map((f) => f.path).join('\n');
-          inspectedFiles = selectRelevantFiles(message, tree);
+          treeSummary = tree.slice(0, 180).map((f) => f.path).join('\n');
+          inspectedFiles = await smartPickFilesWithAi(ai, message, visionParts, tree);
           const loadedChunks: string[] = [];
           for (const p of inspectedFiles) {
             try {
@@ -629,7 +1053,9 @@ export function registerAiEditorRoute(
                 originalsMap.set(file.path, file.content);
                 loadedChunks.push(`=== FILE: ${file.path} ===\n${file.content}\n=== END FILE ===`);
               } else {
-                loadedChunks.push(`=== FILE: ${file.path} (skipped: too large ${file.content.length} chars) ===`);
+                loadedChunks.push(
+                  `=== FILE: ${file.path} (skipped: ${file.content.length} chars exceeds limit ${MAX_FILE_CHARS_FOR_PROMPT}) ===`
+                );
               }
             } catch {
               // skip unreadable file
@@ -641,122 +1067,204 @@ export function registerAiEditorRoute(
         }
       }
 
-      const parts: Array<Record<string, any>> = [];
-      let attachedVisionCount = 0;
-      for (const rawImg of rawImages.slice(0, MAX_VISION_IMAGES_PER_REQUEST)) {
-        const parsedImg = parseDataUrl(rawImg);
-        if (parsedImg) {
-          parts.push({ inlineData: { mimeType: parsedImg.mimeType, data: parsedImg.data } });
-          attachedVisionCount += 1;
-        }
-      }
-
       const historyText = history
-        .map((m: any) => `${m?.role === 'user' ? 'ADMIN' : 'ASSISTANT'}: ${String(m?.text || '').slice(0, 600)}`)
+        .map((m: any) => `${m?.role === 'user' ? 'ADMIN' : 'ASSISTANT'}: ${String(m?.text || '').slice(0, 800)}`)
         .join('\n');
-
-      const promptText = [
-        historyText ? `RECENT CHAT:\n${historyText}` : '',
-        rawImages.length > attachedVisionCount
-          ? `Note: Admin attached ${rawImages.length} total photos; first ${attachedVisionCount} are included visually.`
-          : '',
-        treeSummary ? `REPO FILES (${repo}@${branch}):\n${treeSummary}` : '',
-        fileContextBlock ? `INSPECTED FILE CONTENTS:\n${fileContextBlock}` : '',
-        `ADMIN MESSAGE:\n${message || 'Review the attached screenshot(s) and suggest safe exact fixes.'}`,
-      ]
-        .filter(Boolean)
-        .join('\n\n');
-
-      parts.push({ text: promptText });
 
       const systemInstruction = [
         'You are the senior built-in Gemini AI Developer for SHOPNEXA MERIDIAN STORE.',
-        'Reply clearly in Bengali (Bangla) unless the admin writes only in English.',
-        'STRICT SAFETY RULES WHEN PROPOSING FILE CHANGES:',
-        '1. ONLY propose changes to files you actually saw in INSPECTED FILE CONTENTS (or clearly new files if requested).',
-        '2. ALWAYS output the COMPLETE file content from line 1 to the end. NEVER use placeholder comments like "// ... existing code".',
-        '3. NEVER break imports, exports, TypeScript types, routes, or remove unrelated existing code.',
-        '4. Double-check balanced {}, (), [], JSX tags, and valid JSON syntax before outputting.',
-        '5. If no file edit is needed (just answering a question), return an empty changes array.',
+        'Always respond clearly in Bengali (Bangla) unless the admin writes purely in English.',
+        'You can inspect screenshots/photos, diagnose bugs, design improvements, add new features/files, and patch existing code with zero damage.',
+        'STRICT SURGICAL & NON-DESTRUCTIVE RULES:',
+        '1. For EXISTING files (listed in INSPECTED FILE CONTENTS), use `action: "patch"` and provide exact `edits: [{ find, replace }]` copied verbatim from the file. Include 2-5 unique surrounding lines in `find` so it matches only once.',
+        '2. NEVER omit or shorten existing code using comments like "// ... existing code".',
+        '3. For NEW files that do not exist yet, use `action: "create"` and provide the complete valid file in `content`.',
+        '4. Only use `action: "update"` with full `content` if replacing a very small config/file entirely.',
+        '5. NEVER delete unrelated features, imports, exports, routes, props, or types.',
+        '6. Double-check valid TypeScript/TSX/JSX tags, braces, commas, and JSON syntax.',
+        '7. If the admin is only asking a question and no code edit is needed, return `changes: []`.',
+        '8. If a needed file was NOT in INSPECTED FILE CONTENTS, mention its exact filename in your Bangla reply and ask the admin to name it or open it in File Editor.',
       ].join('\n');
 
-      const ai = new GoogleGenAI({ apiKey });
-      const response = await generateWithFallback(ai, (model) => ({
-        model,
-        contents: [{ role: 'user', parts }],
-        config: {
-          systemInstruction,
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              reply: { type: Type.STRING },
-              commitMessage: { type: Type.STRING },
-              changes: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    path: { type: Type.STRING },
-                    action: { type: Type.STRING, enum: ['update', 'create'] },
-                    reason: { type: Type.STRING },
-                    content: { type: Type.STRING },
-                  },
-                  required: ['path', 'action', 'reason', 'content'],
-                },
-              },
-            },
-            required: ['reply', 'commitMessage', 'changes'],
-          },
-          maxOutputTokens: 16384,
-        },
-      }));
+      interface RawAiChange {
+        path: string;
+        action: 'patch' | 'update' | 'create';
+        reason: string;
+        edits?: SearchReplaceEdit[];
+        content?: string;
+      }
 
-      const parsed = JSON.parse((response.text || '{}').trim()) as {
-        reply?: string;
-        commitMessage?: string;
-        changes?: Array<{ path: string; action: 'update' | 'create'; reason: string; content: string }>;
-      };
-
-      const rawChanges = Array.isArray(parsed.changes) ? parsed.changes : [];
-      const safeChanges: Array<{
+      let retryNote = '';
+      let finalReply = 'সম্পন্ন হয়েছে।';
+      let finalCommitMessage = 'Apply safe Gemini AI update';
+      let safeChanges: Array<{
         path: string;
         action: 'update' | 'create';
         reason: string;
         content: string;
         warnings: string[];
+        added: number;
+        removed: number;
+        diffPreview: string;
+        astChecked: boolean;
       }> = [];
-      const blockedNotes: string[] = [];
+      let blockedNotes: string[] = [];
 
-      for (const ch of rawChanges) {
-        const cleanPath = normalizeSafeFilePath(ch.path);
-        const action: 'update' | 'create' = ch.action === 'create' ? 'create' : 'update';
-        if (!cleanPath) {
-          blockedNotes.push(`Unsafe path skipped: ${ch.path}`);
-          continue;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const promptText = [
+          historyText ? `RECENT CHAT:\n${historyText}` : '',
+          rawImages.length > attachedVisionCount
+            ? `Note: Admin sent ${rawImages.length} total photos; first ${attachedVisionCount} are attached visually in this message.`
+            : '',
+          treeSummary ? `REPO FILES (${repo}@${branch}):\n${treeSummary}` : '',
+          fileContextBlock ? `INSPECTED FILE CONTENTS:\n${fileContextBlock}` : '',
+          retryNote ? `PREVIOUS ATTEMPT FAILED SAFETY CHECK — FIX THESE ISSUES AND RETURN CLEAN SURGICAL EDITS:\n${retryNote}` : '',
+          `ADMIN MESSAGE:\n${message || 'Review the attached screenshot(s) carefully and create safe exact fixes.'}`,
+        ]
+          .filter(Boolean)
+          .join('\n\n');
+
+        const parts: Array<Record<string, any>> = [...visionParts, { text: promptText }];
+
+        const response = await generateWithFallback(ai, (model) => ({
+          model,
+          contents: [{ role: 'user', parts }],
+          config: {
+            systemInstruction,
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                reply: { type: Type.STRING },
+                commitMessage: { type: Type.STRING },
+                changes: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      path: { type: Type.STRING },
+                      action: { type: Type.STRING, enum: ['patch', 'update', 'create'] },
+                      reason: { type: Type.STRING },
+                      edits: {
+                        type: Type.ARRAY,
+                        items: {
+                          type: Type.OBJECT,
+                          properties: {
+                            find: { type: Type.STRING },
+                            replace: { type: Type.STRING },
+                          },
+                          required: ['find', 'replace'],
+                        },
+                      },
+                      content: { type: Type.STRING },
+                    },
+                    required: ['path', 'action', 'reason'],
+                  },
+                },
+              },
+              required: ['reply', 'commitMessage', 'changes'],
+            },
+            maxOutputTokens: 16384,
+          },
+        }));
+
+        const parsed = JSON.parse((response.text || '{}').trim()) as {
+          reply?: string;
+          commitMessage?: string;
+          changes?: RawAiChange[];
+        };
+
+        finalReply = String(parsed.reply || 'সম্পন্ন হয়েছে।');
+        finalCommitMessage = String(parsed.commitMessage || 'Apply safe Gemini AI update').slice(0, 140);
+
+        const rawChanges = Array.isArray(parsed.changes) ? parsed.changes : [];
+        const attemptSafe: typeof safeChanges = [];
+        const attemptBlocked: string[] = [];
+
+        for (const ch of rawChanges) {
+          const cleanPath = normalizeSafeFilePath(ch.path);
+          if (!cleanPath) {
+            attemptBlocked.push(`Unsafe path skipped: ${ch.path}`);
+            continue;
+          }
+
+          const orig = originalsMap.get(cleanPath);
+          const requestedAction = ch.action === 'create' ? 'create' : ch.action === 'patch' ? 'patch' : 'update';
+
+          let finalFileAction: 'update' | 'create' = requestedAction === 'create' ? 'create' : 'update';
+          let candidateContent = '';
+
+          if (requestedAction === 'patch') {
+            if (!orig) {
+              attemptBlocked.push(
+                `Skipped ${cleanPath} (original file was not inspected, preventing unsafe overwrite).`
+              );
+              continue;
+            }
+            const applied = applySearchReplaceEdits(orig, Array.isArray(ch.edits) ? ch.edits : []);
+            if (!applied.ok || !applied.content) {
+              attemptBlocked.push(`Patch failed for ${cleanPath}: ${applied.error}`);
+              continue;
+            }
+            candidateContent = applied.content;
+            finalFileAction = 'update';
+          } else if (requestedAction === 'update') {
+            if (!orig) {
+              attemptBlocked.push(
+                `Skipped ${cleanPath} (original file was not inspected, preventing accidental overwrite).`
+              );
+              continue;
+            }
+            candidateContent = String(ch.content || '');
+            finalFileAction = 'update';
+          } else {
+            // create
+            if (orig) {
+              finalFileAction = 'update';
+            }
+            candidateContent = String(ch.content || '');
+          }
+
+          const check = await validateProposedFileChange(cleanPath, candidateContent, orig, finalFileAction);
+          if (!check.safe) {
+            attemptBlocked.push(`Safety check blocked ${cleanPath}: ${check.errors.join(' ')}`);
+            continue;
+          }
+
+          const diff = buildCompactDiff(orig || '', candidateContent, finalFileAction === 'create');
+          attemptSafe.push({
+            path: cleanPath,
+            action: finalFileAction,
+            reason: String(ch.reason || '').slice(0, 320),
+            content: candidateContent,
+            warnings: check.warnings,
+            added: diff.added,
+            removed: diff.removed,
+            diffPreview: diff.diffPreview,
+            astChecked: Boolean(check.astChecked),
+          });
         }
-        const orig = originalsMap.get(cleanPath);
-        if (action === 'update' && !orig) {
-          blockedNotes.push(`Skipped ${cleanPath} (full original file was not inspected, preventing accidental overwrite).`);
-          continue;
+
+        safeChanges = attemptSafe;
+        blockedNotes = attemptBlocked;
+
+        // If every change passed OR there were no changes at all, we're done!
+        if (attemptBlocked.length === 0 || rawChanges.length === 0) {
+          break;
         }
-        const check = validateProposedFileChange(cleanPath, String(ch.content || ''), orig, action);
-        if (!check.safe) {
-          blockedNotes.push(`Blocked unsafe edit for ${cleanPath}: ${check.errors.join(' ')}`);
-          continue;
-        }
-        safeChanges.push({
-          path: cleanPath,
-          action,
-          reason: String(ch.reason || '').slice(0, 300),
-          content: String(ch.content || ''),
-          warnings: check.warnings,
-        });
+
+        // Otherwise retry once so Gemini can self-correct the failed patch/syntax error
+        retryNote = attemptBlocked.join('\n');
       }
 
       const replyText = [
-        String(parsed.reply || 'সম্পন্ন হয়েছে।'),
-        blockedNotes.length > 0 ? `\n\n⚠️ কোড সুরক্ষার জন্য বাদ দেওয়া হয়েছে:\n- ${blockedNotes.join('\n- ')}` : '',
+        finalReply,
+        rawImages.length > attachedVisionCount
+          ? `\n\nℹ️ আপনি ${rawImages.length}টি ছবি পাঠিয়েছেন; এর মধ্যে প্রথম ${attachedVisionCount}টি ছবি সরাসরি বিশ্লেষণ করা হয়েছে। বাকিগুলো পরের মেসেজে পাঠাতে পারেন।`
+          : '',
+        blockedNotes.length > 0
+          ? `\n\n⚠️ কোড সুরক্ষার জন্য বাদ দেওয়া হয়েছে:\n- ${blockedNotes.join('\n- ')}`
+          : '',
       ]
         .filter(Boolean)
         .join('');
@@ -764,9 +1272,11 @@ export function registerAiEditorRoute(
       return res.json({
         reply: replyText,
         inspectedFiles: Array.from(originalsMap.keys()),
-        commitMessage: String(parsed.commitMessage || 'Apply safe Gemini AI update').slice(0, 140),
+        commitMessage: finalCommitMessage,
         changes: safeChanges,
         blockedChanges: blockedNotes,
+        attachedVisionCount,
+        totalImagesSent: rawImages.length,
       });
     } catch (err) {
       return res.status(500).json({ error: err instanceof Error ? err.message : 'AI chat failed.' });
@@ -797,7 +1307,7 @@ export function registerAiEditorRoute(
         // file may be new
       }
 
-      const check = validateProposedFileChange(
+      const check = await validateProposedFileChange(
         filePath,
         newContent,
         originalContent,
@@ -869,7 +1379,7 @@ export function registerAiEditorRoute(
             // allow if file is actually new
           }
         }
-        const check = validateProposedFileChange(cleanPath, content, originalContent, action);
+        const check = await validateProposedFileChange(cleanPath, content, originalContent, action);
         if (!check.safe) {
           validationErrors.push(...check.errors);
           continue;

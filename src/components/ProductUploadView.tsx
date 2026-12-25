@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
+  Clock,
   Image as ImageIcon,
   Send,
   Sparkles,
@@ -11,6 +12,7 @@ import {
 import { useStore } from '../context/StoreContext.tsx';
 import { tr } from '../i18n.ts';
 import { optimizeProductImage } from '../utils/imageOptimizer.ts';
+import { formatElapsedSec, useElapsedTimer } from '../hooks/useElapsedTimer.ts';
 
 export interface ProductUploadSubmission {
   id: number;
@@ -64,6 +66,7 @@ export function ProductUploadView() {
   const [reviewDraft, setReviewDraft] = useState<AutoUploadedDraft | null>(null);
   const [reviewSaving, setReviewSaving] = useState(false);
   const [reviewConfirmed, setReviewConfirmed] = useState(false);
+  const [aiDoneDuration, setAiDoneDuration] = useState<number | null>(null);
   const aiFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Manual Upload state
@@ -76,6 +79,11 @@ export function ProductUploadView() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+
+  // Live elapsed timers
+  const aiUploadTimer = useElapsedTimer(aiBusy);
+  const reviewSaveTimer = useElapsedTimer(reviewSaving);
+  const manualSubmitTimer = useElapsedTimer(submitting);
 
   const handleSelectAiFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(e.target.files || []);
@@ -121,7 +129,9 @@ export function ProductUploadView() {
     }
 
     setAiBusy(true);
+    setAiDoneDuration(null);
     setReviewConfirmed(false);
+    const startedAt = Date.now();
     try {
       const formData = new FormData();
       formData.append('message', aiMessage.trim());
@@ -140,6 +150,7 @@ export function ProductUploadView() {
         throw new Error(data?.error || 'AI auto upload failed');
       }
 
+      setAiDoneDuration((Date.now() - startedAt) / 1000);
       setReviewDraft(data.draft as AutoUploadedDraft);
       setAiMessage('');
       aiFiles.forEach((f) => URL.revokeObjectURL(f.preview));
@@ -415,23 +426,46 @@ export function ProductUploadView() {
                   className="px-5 py-2.5 bg-[#11245C] hover:bg-[#0B1A44] disabled:bg-zinc-300 text-white rounded-lg text-xs font-semibold inline-flex items-center gap-2 transition-colors"
                 >
                   <Send className="w-4 h-4" />
-                  {aiBusy
-                    ? tr(language, 'AI Filling & Uploading...', 'AI পূরণ ও আপলোড করছে...')
-                    : tr(language, 'Auto Fill & Upload with AI', 'AI দিয়ে অটো পূরণ ও আপলোড করুন')}
+                  {aiBusy ? (
+                    <span className="font-mono inline-flex items-center gap-1.5">
+                      {tr(language, 'AI Uploading...', 'AI আপলোড হচ্ছে...')} {aiUploadTimer.label}
+                    </span>
+                  ) : (
+                    tr(language, 'Auto Fill & Upload with AI', 'AI দিয়ে অটো পূরণ ও আপলোড করুন')
+                  )}
                 </button>
               </div>
+              {aiBusy && (
+                <div className="flex items-center gap-2 text-xs text-[#11245C] bg-[#EEF2FF] border border-[#C7D2FE] rounded-lg px-3 py-2">
+                  <Clock className="w-4 h-4 shrink-0" />
+                  <span>
+                    {tr(
+                      language,
+                      'AI is reading your photos & details and uploading...',
+                      'AI আপনার ছবি ও বিবরণ পড়ে সব ঘর পূরণ করছে...'
+                    )}
+                  </span>
+                  <span className="ml-auto font-mono font-bold">{aiUploadTimer.label}</span>
+                </div>
+              )}
             </div>
 
             {reviewDraft && (
               <div className="border-2 border-emerald-300 bg-emerald-50/40 rounded-xl p-4 sm:p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-emerald-800 font-bold text-sm">
+                  <div className="flex flex-wrap items-center gap-2 text-emerald-800 font-bold text-sm">
                     <CheckCircle2 className="w-5 h-5" />
                     <span>
                       {reviewConfirmed
                         ? tr(language, 'Checked & Saved Live!', 'চেক করে সফলভাবে সেভ করা হয়েছে!')
                         : tr(language, 'AI Auto-Filled & Uploaded — Check Details Below', 'AI সব ঘর পূরণ করে আপলোড করেছে — এখন চেক করুন')}
                     </span>
+                    {aiDoneDuration !== null && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-emerald-700 bg-white border border-emerald-200 px-2 py-0.5 rounded-full">
+                        <Clock className="w-3 h-3" />
+                        {formatElapsedSec(aiDoneDuration)}
+                      </span>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -584,9 +618,13 @@ export function ProductUploadView() {
                     className="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-600 disabled:opacity-60 text-white rounded-lg text-xs font-semibold inline-flex items-center gap-1.5"
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    {reviewSaving
-                      ? tr(language, 'Saving...', 'সংরক্ষণ হচ্ছে...')
-                      : tr(language, 'Confirm & Save Changes', 'চেক শেষ, সেভ করুন')}
+                    {reviewSaving ? (
+                      <span className="font-mono">
+                        {tr(language, 'Saving...', 'সংরক্ষণ হচ্ছে...')} {reviewSaveTimer.label}
+                      </span>
+                    ) : (
+                      tr(language, 'Confirm & Save Changes', 'চেক শেষ, সেভ করুন')
+                    )}
                   </button>
                 </div>
               </div>
@@ -702,9 +740,13 @@ export function ProductUploadView() {
                 disabled={submitting}
                 className="w-full sm:w-auto px-6 py-2.5 bg-[#11245C] hover:bg-[#0B1A44] disabled:bg-zinc-300 text-white text-xs font-semibold tracking-wide transition-colors"
               >
-                {submitting
-                  ? tr(language, 'Submitting...', 'জমা হচ্ছে...')
-                  : tr(language, 'Submit Product', 'পণ্য জমা দিন')}
+                {submitting ? (
+                  <span className="font-mono">
+                    {tr(language, 'Submitting...', 'জমা হচ্ছে...')} {manualSubmitTimer.label}
+                  </span>
+                ) : (
+                  tr(language, 'Submit Product', 'পণ্য জমা দিন')
+                )}
               </button>
             </div>
           </form>

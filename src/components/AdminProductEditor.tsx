@@ -47,6 +47,7 @@ import { optimizeProductImage } from '../utils/imageOptimizer.ts';
 import { copyTextToClipboard, getProductDirectUrl } from '../utils/productUrl.ts';
 import { calculateExactDiscount, formatDiscountPercent } from '../utils/pricing.ts';
 import { BrandWordmark } from './BrandWordmark.tsx';
+import { formatElapsedSec, useElapsedTimer } from '../hooks/useElapsedTimer.ts';
 
 interface AdminProductEditorProps {
   initialProduct?: Product | null;
@@ -361,6 +362,7 @@ export function AdminProductEditor({
     imagePreviews?: string[];
     draft?: AiDraftFields | null;
     applied?: boolean;
+    durationSec?: number;
   };
 
   const [aiChatOpen, setAiChatOpen] = useState(true);
@@ -373,6 +375,11 @@ export function AdminProductEditor({
   const [aiError, setAiError] = useState('');
   const aiPhotoInputRef = useRef<HTMLInputElement | null>(null);
   const aiScrollRef = useRef<HTMLDivElement | null>(null);
+
+  // Live elapsed timers for AI chat, media upload, and product save
+  const aiChatTimer = useElapsedTimer(aiGenerating);
+  const saveTimer = useElapsedTimer(saving);
+  const mediaUploadTimer = useElapsedTimer(mediaUploading);
 
   useEffect(() => {
     if (aiScrollRef.current) {
@@ -560,6 +567,7 @@ export function AdminProductEditor({
     setAiGenerating(true);
     setAiError('');
 
+    const startedAt = Date.now();
     try {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (activeAuthToken) headers.Authorization = `Bearer ${activeAuthToken}`;
@@ -595,6 +603,7 @@ export function AdminProductEditor({
         has_draft_update?: boolean;
         draft?: AiDraftFields | null;
       };
+      const elapsedSec = (Date.now() - startedAt) / 1000;
       if (!res.ok || !data.ok) {
         const msg =
           data.code === 'GEMINI_NOT_CONFIGURED'
@@ -621,6 +630,7 @@ export function AdminProductEditor({
           text: data.reply || tr(language, 'Updated!', 'আপডেট করা হয়েছে!'),
           draft: data.has_draft_update && data.draft ? data.draft : null,
           applied: shouldAutoApply,
+          durationSec: elapsedSec,
         },
       ]);
     } catch {
@@ -2435,6 +2445,14 @@ export function AdminProductEditor({
                               </div>
                             )}
                             <div>{msg.text}</div>
+                            {msg.role === 'assistant' && typeof msg.durationSec === 'number' && (
+                              <div className="inline-flex items-center gap-1 text-[10px] font-mono text-zinc-500">
+                                <Clock className="w-3 h-3" />
+                                <span>
+                                  {tr(language, 'Time:', 'সময় লেগেছে:')} {formatElapsedSec(msg.durationSec)}
+                                </span>
+                              </div>
+                            )}
                             {msg.role === 'assistant' && msg.draft && (
                               <div className="pt-1 border-t border-zinc-100 flex items-center gap-2">
                                 <button
@@ -2464,9 +2482,13 @@ export function AdminProductEditor({
                     )}
                     {aiGenerating && (
                       <div className="flex justify-start">
-                        <div className="bg-white border border-zinc-200 rounded-2xl rounded-bl-sm px-3 py-2 text-[11px] text-zinc-500 inline-flex items-center gap-2">
+                        <div className="bg-white border border-zinc-200 rounded-2xl rounded-bl-sm px-3 py-2 text-[11px] text-zinc-600 inline-flex items-center gap-2">
                           <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#11245C]" />
                           <span>{tr(language, 'Thinking...', 'উত্তর লিখছে...')}</span>
+                          <span className="inline-flex items-center gap-1 font-mono font-semibold text-[#11245C] bg-[#EEF2FF] px-1.5 py-0.5 rounded-full">
+                            <Clock className="w-3 h-3" />
+                            {aiChatTimer.label}
+                          </span>
                         </div>
                       </div>
                     )}
@@ -4318,7 +4340,7 @@ export function AdminProductEditor({
                     className="px-4 sm:px-5 py-2.5 border border-[#11245C] text-[#11245C] hover:bg-[#11245C]/10 disabled:opacity-60 font-semibold transition-colors"
                   >
                     {saving
-                      ? retryStatusText || tr(language, 'Saving...', 'সেভ হচ্ছে...')
+                      ? `${retryStatusText || tr(language, 'Saving...', 'সেভ হচ্ছে...')} (${saveTimer.label})`
                       : isSubmissionMode
                       ? tr(language, 'Submit & Upload Next', 'জমা দিয়ে আরেকটি দিন')
                       : tr(language, 'Save & Upload Next', 'সেভ করে আরেকটি দিন')}
@@ -4330,9 +4352,9 @@ export function AdminProductEditor({
                   className="px-5 sm:px-6 py-2.5 bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-60 text-white font-semibold transition-colors"
                 >
                   {saving
-                    ? retryStatusText || tr(language, 'Saving & Verifying...', 'সংরক্ষণ ও যাচাই হচ্ছে...')
+                    ? `${retryStatusText || tr(language, 'Saving & Verifying...', 'সংরক্ষণ ও যাচাই হচ্ছে...')} (${saveTimer.label})`
                     : mediaUploading
-                    ? tr(language, 'Waiting for media upload...', 'ছবি আপলোড শেষ হওয়া পর্যন্ত অপেক্ষা করুন...')
+                    ? `${tr(language, 'Waiting for media upload...', 'ছবি আপলোড হচ্ছে...')} (${mediaUploadTimer.label})`
                     : isSubmissionMode
                     ? submissionId
                       ? tr(language, 'Update Pending Product', 'পেন্ডিং পণ্য আপডেট করুন')
