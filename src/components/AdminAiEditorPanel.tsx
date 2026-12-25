@@ -18,7 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { addDoc, collection, limit, onSnapshot, query, serverTimestamp, where } from 'firebase/firestore';
+import { addDoc, collection, doc, limit, onSnapshot, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
 import { auth, db, googleProvider } from '../lib/firebase.ts';
 import { optimizeImageFile } from '../utils/imageOptimizer.ts';
 import { formatElapsedSec, useElapsedTimer } from '../hooks/useElapsedTimer.ts';
@@ -204,14 +204,36 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
       setFbSavedCount(0);
       return;
     }
+    let createdOnce = false;
     const q = query(collection(db, 'sites'), where('ownerId', '==', fbUser.uid), limit(1));
-    const unsub = onSnapshot(q, (snap) => {
-      if (!snap.empty) {
-        setFbSiteId(snap.docs[0].id);
-      } else {
-        setFbSiteId('');
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        if (!snap.empty) {
+          setFbSiteId(snap.docs[0].id);
+        } else if (!createdOnce) {
+          createdOnce = true;
+          const siteRef = doc(db, 'sites', fbUser.uid);
+          setDoc(
+            siteRef,
+            {
+              ownerId: fbUser.uid,
+              name: 'SHOPNEXA MERIDIAN STORE',
+              repo: repo || 'ronivv290-glitch/SHOPNEXA-MERIDIAN-STORE-',
+              updatedAt: serverTimestamp(),
+            },
+            { merge: true }
+          )
+            .then(() => setFbSiteId(fbUser.uid))
+            .catch(() => {
+              setErrorMsg('Firestore Rules অনুমতি দিচ্ছে না। Firebase Console > Firestore Database > Rules-এ রুলস পাবলিশ করুন।');
+            });
+        }
+      },
+      () => {
+        setErrorMsg('Firestore সংযোগে অনুমতি পাওয়া যায়নি। Rules চেক করুন।');
       }
-    });
+    );
     return unsub;
   }, [fbUser]);
 
@@ -221,7 +243,13 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
       return;
     }
     const q = query(collection(db, 'sites', fbSiteId, 'aiLogs'), where('ownerId', '==', fbUser.uid), limit(25));
-    const unsub = onSnapshot(q, (snap) => setFbSavedCount(snap.size));
+    const unsub = onSnapshot(
+      q,
+      (snap) => setFbSavedCount(snap.size),
+      () => {
+        setFbSavedCount(0);
+      }
+    );
     return unsub;
   }, [fbUser, fbSiteId]);
 

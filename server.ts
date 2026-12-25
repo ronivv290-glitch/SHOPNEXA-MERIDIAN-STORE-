@@ -1485,11 +1485,12 @@ app.post('/api/admin/auth/step2-password', authLimiter, (req, res) => {
     return;
   }
 
+  const envPass = process.env.ADMIN_PASSCODE?.trim();
   const row = db
     .prepare(`SELECT admin_username, admin_password_hash, setup_completed FROM admin_config WHERE id = 1`)
     .get() as { admin_username: string; admin_password_hash: string; setup_completed: number } | undefined;
 
-  if (!password || !row || !verifyAdminPasswordValue(password, row.admin_password_hash)) {
+  if (!password || (!envPass && !row) || !verifyAdminPasswordValue(password, row?.admin_password_hash || '')) {
     const locked = recordStepFailureAndCheckBurn(payload.jti, stepToken, payload.exp);
     res.status(401).json({
       restart: locked,
@@ -1511,7 +1512,7 @@ app.post('/api/admin/auth/step2-password', authLimiter, (req, res) => {
       completed: true,
       token,
       role: 'admin',
-      username: row.admin_username || 'Robiul',
+      username: row?.admin_username || 'Robiul',
       expiresInSeconds: ADMIN_SESSION_TTL_SECONDS,
     });
     return;
