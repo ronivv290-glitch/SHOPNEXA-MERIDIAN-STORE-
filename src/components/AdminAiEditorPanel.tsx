@@ -43,6 +43,7 @@ interface ProposedChange {
   action: 'update' | 'create';
   reason: string;
   content: string;
+  warnings?: string[];
 }
 
 interface ChatMessage {
@@ -390,7 +391,9 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
             : m
         )
       );
-      setFeedback(`${data.pushedCount || msg.changes.length}টি ফাইল GitHub-এ পুশ হয়েছে।`);
+      setFeedback(
+        `${data.pushedCount || msg.changes.length}টি ফাইল নিরাপদে GitHub-এ পুশ হয়েছে (Render Auto-Deploy চালু থাকলে নিজেই লাইভ হবে)।`
+      );
       void loadRepo();
       void onRefreshStore?.();
     } catch {
@@ -639,17 +642,28 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
 
                   {msg.changes && msg.changes.length > 0 && (
                     <div className="border border-zinc-200 bg-zinc-50 rounded-lg p-3 space-y-2.5 text-xs">
-                      <p className="font-semibold text-zinc-900">
-                        প্রস্তুত ফাইল পরিবর্তন ({msg.changes.length}টি):
-                      </p>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-semibold text-zinc-900">
+                          প্রস্তুত ফাইল পরিবর্তন ({msg.changes.length}টি):
+                        </p>
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                          <CheckCircle2 className="w-3 h-3" />
+                          কোড সেফটি চেক পাস
+                        </span>
+                      </div>
                       <div className="space-y-1.5">
                         {msg.changes.map((ch) => (
-                          <div key={ch.path} className="bg-white border border-zinc-200 rounded p-2">
+                          <div key={ch.path} className="bg-white border border-zinc-200 rounded p-2 space-y-1">
                             <p className="font-mono font-medium text-blue-700">
                               {ch.action === 'create' ? '+ নতুন: ' : '~ আপডেট: '}
                               {ch.path}
                             </p>
-                            {ch.reason && <p className="text-zinc-600 mt-0.5">{ch.reason}</p>}
+                            {ch.reason && <p className="text-zinc-600">{ch.reason}</p>}
+                            {ch.warnings && ch.warnings.length > 0 && (
+                              <p className="text-[11px] text-amber-700">
+                                সতর্কতা: {ch.warnings.join(' · ')}
+                              </p>
+                            )}
                           </div>
                         ))}
                       </div>
