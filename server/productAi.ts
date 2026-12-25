@@ -24,6 +24,12 @@ export interface ProductAiDraftResult {
   subcategory: string;
   country_of_origin: string;
   collection_tag: string;
+  original_price?: number;
+  selling_price?: number;
+  currency?: string;
+  total_stock?: number;
+  package_weight?: string;
+  estimated_delivery?: string;
   short_description: string;
   full_description: string;
   highlights: string[];
@@ -223,7 +229,7 @@ export async function generateProductDraftWithGemini(input: ProductAiDraftInput)
       trimmedPrompt ? `Seller note:\n${trimmedPrompt}${imagePayloads.length > 1 ? `\n\n${multiPhotoHint}` : ''}` : multiPhotoHint,
       `Write all text fields naturally in ${langLabel}. Keep brand names and technical specs accurate.`,
       `Pick the single best matching category_id from this list:\n${categoriesList}`,
-      'Return only truthful, realistic product copy without inventing fake warranties, fake certifications, or placeholder prices.',
+      'Automatically fill EVERY field including pricing: if the seller mentions prices use them verbatim; if not, realistically estimate market compare/original_price (আনুমানিক/বাজার মূল্য) and competitive selling_price (মূল বিক্রয় মূল্য) in BDT (or the requested currency). Ensure original_price >= selling_price > 0. Infer total_stock (default 20 if unspecified), package_weight, and estimated_delivery (e.g. "2-4 business days").',
     ].join('\n\n'),
   });
 
@@ -234,7 +240,7 @@ export async function generateProductDraftWithGemini(input: ProductAiDraftInput)
       const interaction = await ai.interactions.create({
         model,
         system_instruction:
-          'You are an expert e-commerce catalog editor for SHOPNEXA MERIDIAN STORE. Output clean, conversion-ready product copy matching the exact JSON schema.',
+          'You are an expert e-commerce catalog editor for SHOPNEXA MERIDIAN STORE. Output clean, conversion-ready product copy with accurate or realistically estimated pricing matching the exact JSON schema.',
         input: contentBlocks,
         store: false,
         response_format: {
@@ -247,8 +253,14 @@ export async function generateProductDraftWithGemini(input: ProductAiDraftInput)
               brand: { type: 'string', description: 'Brand name if visible/known, otherwise empty string.' },
               category_id: { type: 'integer', description: 'Matching numeric ID from the provided category list.' },
               subcategory: { type: 'string', description: 'Specific subcategory label.' },
-              country_of_origin: { type: 'string', description: 'Country if stated, otherwise empty string.' },
+              country_of_origin: { type: 'string', description: 'Country if stated or typical origin.' },
               collection_tag: { type: 'string', description: 'Short 1-3 word merchandising tag.' },
+              original_price: { type: 'number', description: 'Estimated regular/market compare-at price (always >= selling_price).' },
+              selling_price: { type: 'number', description: 'Main/selling price extracted from prompt or realistically estimated.' },
+              currency: { type: 'string', description: '3-letter currency code, default BDT.' },
+              total_stock: { type: 'integer', description: 'Stock count from prompt, or default 20.' },
+              package_weight: { type: 'string', description: 'Estimated package weight like "0.5 kg".' },
+              estimated_delivery: { type: 'string', description: 'Estimated delivery window like "2-4 days".' },
               short_description: { type: 'string', description: '1-2 sentence summary for product cards.' },
               full_description: { type: 'string', description: 'Structured, clear product description.' },
               highlights: {
@@ -276,6 +288,10 @@ export async function generateProductDraftWithGemini(input: ProductAiDraftInput)
               'subcategory',
               'country_of_origin',
               'collection_tag',
+              'original_price',
+              'selling_price',
+              'currency',
+              'total_stock',
               'short_description',
               'full_description',
               'highlights',
@@ -327,6 +343,19 @@ export async function generateProductDraftWithGemini(input: ProductAiDraftInput)
         .slice(0, 8)
     : [];
 
+  const rawSelling = Number(parsed.selling_price);
+  const rawOriginal = Number(parsed.original_price);
+  const sellingPrice = Number.isFinite(rawSelling) && rawSelling > 0 ? Math.round(rawSelling) : 0;
+  const originalPrice =
+    Number.isFinite(rawOriginal) && rawOriginal > 0
+      ? Math.max(Math.round(rawOriginal), sellingPrice)
+      : sellingPrice > 0
+      ? Math.round(sellingPrice * 1.15)
+      : 0;
+  const rawStock = Number(parsed.total_stock);
+  const totalStock = Number.isFinite(rawStock) && rawStock >= 0 ? Math.round(rawStock) : 20;
+  const currency = String(parsed.currency ?? 'BDT').trim().toUpperCase().slice(0, 6) || 'BDT';
+
   return {
     name: String(parsed.name ?? '').trim().slice(0, 180),
     brand: String(parsed.brand ?? '').trim().slice(0, 80),
@@ -334,6 +363,12 @@ export async function generateProductDraftWithGemini(input: ProductAiDraftInput)
     subcategory: String(parsed.subcategory ?? '').trim().slice(0, 80),
     country_of_origin: String(parsed.country_of_origin ?? '').trim().slice(0, 80),
     collection_tag: String(parsed.collection_tag ?? '').trim().slice(0, 60),
+    original_price: originalPrice,
+    selling_price: sellingPrice,
+    currency,
+    total_stock: totalStock,
+    package_weight: String(parsed.package_weight ?? '').trim().slice(0, 60),
+    estimated_delivery: String(parsed.estimated_delivery ?? '2-4 days').trim().slice(0, 80),
     short_description: String(parsed.short_description ?? '').trim().slice(0, 500),
     full_description: String(parsed.full_description ?? '').trim().slice(0, 5000),
     highlights,
