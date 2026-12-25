@@ -6,7 +6,6 @@ import {
   FolderGit2,
   Image as ImageIcon,
   MessageSquare,
-  Rocket,
   Search,
   Send,
   Trash2,
@@ -17,6 +16,7 @@ import {
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { addDoc, collection, limit, onSnapshot, query, serverTimestamp, where } from 'firebase/firestore';
 import { auth, db, googleProvider } from '../lib/firebase.ts';
+import { optimizeImageFile } from '../utils/imageOptimizer.ts';
 
 interface AdminAiEditorPanelProps {
   adminToken: string;
@@ -27,7 +27,6 @@ interface AdminAiEditorPanelProps {
 interface StatusInfo {
   geminiConfigured: boolean;
   githubConfigured: boolean;
-  renderHookConfigured: boolean;
   databaseConfigured: boolean;
   firebaseConfigured?: boolean;
   defaultRepo: string;
@@ -51,18 +50,18 @@ interface ChatMessage {
   role: 'user' | 'assistant';
   text: string;
   imageUrl?: string;
+  imageUrls?: string[];
   inspectedFiles?: string[];
   commitMessage?: string;
   changes?: ProposedChange[];
   pushedUrl?: string;
-  deployTriggered?: boolean;
 }
 
 const CHAT_STORAGE_KEY = 'shopnexa_admin_ai_chat_v1';
 const QUICK_PROMPTS = [
   'আমার ওয়েবসাইটে কোনো সমস্যা বা এরর আছে কিনা চেক করো',
   'হোমপেজের ডিজাইন আরও সুন্দর ও মোবাইল-ফ্রেন্ডলি করো',
-  'Render ডিপ্লয়মেন্ট ও build সেটিং চেক করো',
+  'GitHub রিপো ও build সেটিং চেক করো',
   'নতুন একটি পরিচিতি সেকশন বা ব্যানার যোগ করার কোড দাও',
 ];
 
@@ -97,10 +96,11 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
     ];
   });
   const [chatInput, setChatInput] = useState('');
-  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [selectedImages, setSelectedImages] = useState<string[]>([]);
+  const [preparingImages, setPreparingImages] = useState(false);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [chatSending, setChatSending] = useState(false);
   const [pushingMsgId, setPushingMsgId] = useState('');
-  const [deploying, setDeploying] = useState(false);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -128,10 +128,17 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
   };
 
   useEffect(() => {
+    const recent = messages.slice(-20);
     try {
-      localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(messages.slice(-20)));
+      localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(recent));
     } catch {
-      // ignore storage errors
+      try {
+        // Fallback when many base64 photos exceed browser localStorage quota
+        const compact = recent.map(({ imageUrl: _img, imageUrls: _imgs, ...rest }) => rest);
+        localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(compact));
+      } catch {
+        // ignore storage errors
+      }
     }
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
@@ -170,21 +177,48 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
     return unsub;
   }, [fbUser, fbSiteId]);
 
-  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      setErrorMsg('ছবির সাইজ ৫ মেগাবাইটের কম হতে হবে।');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setSelectedImage(reader.result);
-        setErrorMsg('');
+  const readRawDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') resolve(reader.result);
+        else reject(new Error('Could not read file'));
+      };
+      reader.onerror = () => reject(new Error('Could not read file'));
+      reader.readAsDataURL(file);
+    });
+
+  const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const filesList = Array.from(e.target.files || []);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    if (filesList.length === 0) return;
+
+    setPreparingImages(true);
+    setErrorMsg('');
+    try {
+      const nextUrls: string[] = [];
+      for (const file of filesList) {
+        if (!file.type.startsWith('image/')) continue;
+        try {
+          if (file.type === 'image/gif' || file.type === 'image/svg+xml' || file.size <= 350 * 1024) {
+            nextUrls.push(await readRawDataUrl(file));
+          } else {
+            nextUrls.push(await optimizeImageFile(file, 1400, 1400, 0.82));
+          }
+        } catch {
+          nextUrls.push(await readRawDataUrl(file));
+        }
       }
-    };
-    reader.readAsDataURL(file);
+      if (nextUrls.length > 0) {
+        setSelectedImages((prev) => [...prev, ...nextUrls]);
+      } else {
+        setErrorMsg('অনুগ্রহ করে শুধু ছবির ফাইল (JPG, PNG, WEBP, GIF) নির্বাচন করুন।');
+      }
+    } catch {
+      setErrorMsg('ছবি লোড করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+    } finally {
+      setPreparingImages(false);
+    }
   };
 
   const saveChatToFirebase = async (prompt: string, resultText: string) => {
@@ -244,21 +278,22 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
 
   const handleSendChat = async (presetText?: string) => {
     const text = (presetText ?? chatInput).trim();
-    if ((!text && !selectedImage) || chatSending) return;
+    if ((!text && selectedImages.length === 0) || chatSending || preparingImages) return;
     setErrorMsg('');
     setFeedback('');
 
-    const currentImg = selectedImage;
+    const currentImages = [...selectedImages];
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       role: 'user',
-      text: text || '(ছবি পাঠানো হয়েছে)',
-      imageUrl: currentImg || undefined,
+      text: text || `(${currentImages.length}টি ছবি পাঠানো হয়েছে)`,
+      imageUrl: currentImages[0] || undefined,
+      imageUrls: currentImages.length > 0 ? currentImages : undefined,
     };
     const nextHistory = [...messages, userMsg];
     setMessages(nextHistory);
     setChatInput('');
-    setSelectedImage(null);
+    setSelectedImages([]);
     if (fileInputRef.current) fileInputRef.current.value = '';
     setChatSending(true);
 
@@ -267,11 +302,19 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
         method: 'POST',
         headers: authHeaders,
         body: JSON.stringify({
-          message: text || 'এই ছবিটি পর্যালোচনা করে প্রয়োজনীয় কোড পরিবর্তন বা ফিক্স তৈরি করে দিন।',
-          image: currentImg,
+          message:
+            text ||
+            `এই ${currentImages.length}টি ছবি পর্যালোচনা করে প্রয়োজনীয় কোড পরিবর্তন বা ফিক্স তৈরি করে দিন।`,
+          image: currentImages[0] || null,
+          images: currentImages,
           repo: repo.trim(),
           branch: branch.trim() || 'main',
-          history: nextHistory.slice(-6).map((m) => ({ role: m.role, text: m.text, imageUrl: m.imageUrl })),
+          history: nextHistory.slice(-6).map((m) => ({
+            role: m.role,
+            text: m.text,
+            imageUrl: m.imageUrl,
+            imageUrls: m.imageUrls,
+          })),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -314,7 +357,7 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
     }
   };
 
-  const handleApplyAndDeployFromChat = async (msg: ChatMessage) => {
+  const handleApplyAndPushFromChat = async (msg: ChatMessage) => {
     if (!msg.changes || msg.changes.length === 0) return;
     setErrorMsg('');
     setFeedback('');
@@ -327,7 +370,7 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
           repo: repo.trim(),
           branch: branch.trim() || 'main',
           message: msg.commitMessage || 'Apply Gemini AI fix',
-          autoDeploy: true,
+          autoDeploy: false,
           changes: msg.changes.map((c) => ({
             path: c.path,
             action: c.action,
@@ -343,15 +386,11 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
       setMessages((prev) =>
         prev.map((m) =>
           m.id === msg.id
-            ? { ...m, pushedUrl: data.commitUrl || '', deployTriggered: Boolean(data.deployTriggered) }
+            ? { ...m, pushedUrl: data.commitUrl || '' }
             : m
         )
       );
-      setFeedback(
-        data.deployTriggered
-          ? `${data.pushedCount || msg.changes.length}টি ফাইল GitHub-এ পুশ হয়েছে এবং Render লাইভ ডিপ্লয় শুরু হয়েছে!`
-          : `${data.pushedCount || msg.changes.length}টি ফাইল GitHub-এ পুশ হয়েছে।`
-      );
+      setFeedback(`${data.pushedCount || msg.changes.length}টি ফাইল GitHub-এ পুশ হয়েছে।`);
       void loadRepo();
       void onRefreshStore?.();
     } catch {
@@ -423,7 +462,7 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
           content,
           sha: fileSha,
           message: commitMessage.trim() || `Update ${selectedPath}`,
-          autoDeploy: true,
+          autoDeploy: false,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -433,26 +472,9 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
       }
       if (data.newSha) setFileSha(data.newSha);
       setCommitUrl(data.commitUrl || '');
-      setFeedback(data.deployTriggered ? 'পুশ হয়েছে এবং Render ডিপ্লয় চালু হয়েছে!' : 'পুশ সম্পন্ন।');
+      setFeedback('GitHub-এ পুশ সম্পন্ন হয়েছে।');
     } finally {
       setPushing(false);
-    }
-  };
-
-  const handleDeploy = async () => {
-    setErrorMsg('');
-    setFeedback('');
-    setDeploying(true);
-    try {
-      const res = await fetch('/api/admin/render/deploy', { method: 'POST', headers: authHeaders });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setErrorMsg(data.error || 'Render ডিপ্লয় শুরু হয়নি।');
-        return;
-      }
-      setFeedback('Render ডিপ্লয় শুরু হয়েছে (২–৩ মিনিটে লাইভ হবে)।');
-    } finally {
-      setDeploying(false);
     }
   };
 
@@ -473,7 +495,7 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
       <div className="bg-white border border-zinc-200 rounded-xl p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-zinc-900">Gemini AI চ্যাট, ফটো ও GitHub ডিপ্লয়</h2>
+            <h2 className="text-lg font-bold text-zinc-900">Gemini AI চ্যাট, ফটো ও GitHub পুশ</h2>
             <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-zinc-600">
               <span className="inline-flex items-center gap-1">
                 <CheckCircle2 className={`w-3.5 h-3.5 ${status?.geminiConfigured ? 'text-emerald-600' : 'text-zinc-400'}`} />
@@ -482,10 +504,6 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
               <span className="inline-flex items-center gap-1">
                 <CheckCircle2 className={`w-3.5 h-3.5 ${status?.githubConfigured ? 'text-emerald-600' : 'text-zinc-400'}`} />
                 GitHub Push
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <CheckCircle2 className={`w-3.5 h-3.5 ${status?.renderHookConfigured ? 'text-emerald-600' : 'text-zinc-400'}`} />
-                Render Deploy
               </span>
               <span className="inline-flex items-center gap-1">
                 <CheckCircle2 className={`w-3.5 h-3.5 ${fbUser ? 'text-emerald-600' : 'text-amber-500'}`} />
@@ -512,15 +530,6 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
                 Firebase সিঙ্ক করুন
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => void handleDeploy()}
-              disabled={deploying}
-              className="px-3.5 py-1.5 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-60 text-white text-xs font-medium rounded-lg inline-flex items-center gap-1.5"
-            >
-              <Rocket className="w-3.5 h-3.5" />
-              {deploying ? 'ডিপ্লয় চলছে...' : 'Render ডিপ্লয়'}
-            </button>
           </div>
         </div>
 
@@ -585,13 +594,41 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
                       : 'bg-white border border-zinc-200 text-zinc-800'
                   }`}
                 >
-                  {msg.imageUrl && (
-                    <img
-                      src={msg.imageUrl}
-                      alt="Uploaded attachment"
-                      className="max-h-56 rounded-lg object-contain border border-black/10 bg-black/5"
-                    />
-                  )}
+                  {(() => {
+                    const imgs =
+                      msg.imageUrls && msg.imageUrls.length > 0
+                        ? msg.imageUrls
+                        : msg.imageUrl
+                        ? [msg.imageUrl]
+                        : [];
+                    if (imgs.length === 0) return null;
+                    return (
+                      <div
+                        className={`grid gap-2 ${
+                          imgs.length === 1 ? 'grid-cols-1' : imgs.length === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'
+                        }`}
+                      >
+                        {imgs.map((url, idx) => (
+                          <button
+                            key={`${msg.id}-img-${idx}`}
+                            type="button"
+                            onClick={() => setPreviewImage(url)}
+                            className="block overflow-hidden rounded-lg border border-black/10 bg-black/5 hover:opacity-90 transition-opacity"
+                          >
+                            <img
+                              src={url}
+                              alt={`Uploaded attachment ${idx + 1}`}
+                              className={
+                                imgs.length === 1
+                                  ? 'max-h-56 w-auto object-contain'
+                                  : 'h-24 w-full object-cover'
+                              }
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })()}
                   <p className="whitespace-pre-wrap">{msg.text}</p>
 
                   {msg.inspectedFiles && msg.inspectedFiles.length > 0 && (
@@ -619,11 +656,7 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
 
                       {msg.pushedUrl ? (
                         <div className="flex flex-wrap items-center gap-3 text-emerald-700 font-medium pt-1">
-                          <span>
-                            {msg.deployTriggered
-                              ? 'GitHub-এ পুশ হয়েছে ও Render ডিপ্লয় চালু হয়েছে!'
-                              : 'GitHub-এ পুশ সম্পন্ন হয়েছে!'}
-                          </span>
+                          <span>GitHub-এ পুশ সম্পন্ন হয়েছে!</span>
                           <a href={msg.pushedUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">
                             কমিট দেখুন <ExternalLink className="w-3 h-3" />
                           </a>
@@ -631,14 +664,14 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
                       ) : (
                         <button
                           type="button"
-                          onClick={() => void handleApplyAndDeployFromChat(msg)}
+                          onClick={() => void handleApplyAndPushFromChat(msg)}
                           disabled={pushingMsgId === msg.id}
                           className="w-full sm:w-auto px-4 py-2 bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white font-medium rounded-lg inline-flex items-center justify-center gap-1.5"
                         >
                           <UploadCloud className="w-4 h-4" />
                           {pushingMsgId === msg.id
-                            ? 'পুশ ও ডিপ্লয় হচ্ছে...'
-                            : 'হ্যাঁ, GitHub-এ পুশ ও Render ডিপ্লয় করুন'}
+                            ? 'পুশ হচ্ছে...'
+                            : 'হ্যাঁ, GitHub-এ পুশ করুন'}
                         </button>
                       )}
                     </div>
@@ -671,21 +704,50 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
               ))}
             </div>
 
-            {selectedImage && (
-              <div className="flex items-center gap-2 p-2 bg-zinc-50 border border-zinc-200 rounded-lg w-fit">
-                <img src={selectedImage} alt="Preview" className="w-12 h-12 object-cover rounded" />
-                <span className="text-xs text-zinc-700 font-medium">সংযুক্ত ছবি</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedImage(null);
-                    if (fileInputRef.current) fileInputRef.current.value = '';
-                  }}
-                  className="p-1 text-zinc-400 hover:text-red-700"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+            {selectedImages.length > 0 && (
+              <div className="p-2.5 bg-zinc-50 border border-zinc-200 rounded-lg space-y-2">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="text-zinc-700 font-medium">
+                    সংযুক্ত ছবি ({selectedImages.length}টি)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedImages([]);
+                      if (fileInputRef.current) fileInputRef.current.value = '';
+                    }}
+                    className="text-red-600 hover:text-red-700 font-medium"
+                  >
+                    সব মুছুন
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto">
+                  {selectedImages.map((imgUrl, idx) => (
+                    <div key={`sel-${idx}`} className="relative w-14 h-14 shrink-0">
+                      <img
+                        src={imgUrl}
+                        alt={`Preview ${idx + 1}`}
+                        onClick={() => setPreviewImage(imgUrl)}
+                        className="w-14 h-14 object-cover rounded border border-zinc-200 cursor-pointer"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedImages((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        aria-label={`Remove image ${idx + 1}`}
+                        className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-zinc-900/85 hover:bg-red-600 text-white flex items-center justify-center"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
+            )}
+
+            {preparingImages && (
+              <p className="text-[11px] text-blue-700">ছবিগুলো প্রস্তুত করা হচ্ছে...</p>
             )}
 
             <div className="flex gap-2 items-end">
@@ -693,16 +755,23 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
                 type="file"
                 ref={fileInputRef}
                 accept="image/*"
-                onChange={handleImageSelect}
+                multiple
+                onChange={(e) => void handleImageSelect(e)}
                 className="hidden"
               />
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                title="ছবি বা স্ক্রিনশট পাঠান"
-                className="p-2.5 border border-zinc-300 hover:bg-zinc-50 text-zinc-700 rounded-lg inline-flex items-center justify-center shrink-0"
+                disabled={preparingImages}
+                title="যত খুশি ছবি বা স্ক্রিনশট যোগ করুন"
+                className="relative p-2.5 border border-zinc-300 hover:bg-zinc-50 disabled:opacity-50 text-zinc-700 rounded-lg inline-flex items-center justify-center shrink-0"
               >
                 <ImageIcon className="w-5 h-5 text-blue-600" />
+                {selectedImages.length > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-blue-700 text-white text-[10px] font-bold flex items-center justify-center">
+                    {selectedImages.length}
+                  </span>
+                )}
               </button>
 
               <textarea
@@ -715,13 +784,13 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
                     void handleSendChat();
                   }
                 }}
-                placeholder="আপনার ওয়েবসাইটের সমস্যা, বা স্ক্রিনশট সম্পর্কে লিখুন..."
+                placeholder="আপনার ওয়েবসাইটের সমস্যা, বা যত খুশি ছবি/স্ক্রিনশট পাঠান..."
                 className="flex-1 px-3 py-2 text-sm border border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/25 focus:border-blue-600 resize-none"
               />
               <button
                 type="button"
                 onClick={() => void handleSendChat()}
-                disabled={chatSending || (!chatInput.trim() && !selectedImage)}
+                disabled={chatSending || preparingImages || (!chatInput.trim() && selectedImages.length === 0)}
                 className="px-4 py-2.5 bg-blue-700 hover:bg-blue-800 disabled:opacity-50 text-white text-sm font-medium rounded-lg inline-flex items-center gap-1.5 shrink-0"
               >
                 <Send className="w-4 h-4" />
@@ -855,7 +924,7 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
                 className="px-4 py-2 bg-blue-700 text-white text-xs font-medium rounded-lg inline-flex items-center gap-1.5"
               >
                 <UploadCloud className="w-3.5 h-3.5" />
-                {pushing ? 'পুশ...' : 'পুশ ও ডিপ্লয়'}
+                {pushing ? 'পুশ...' : 'GitHub-এ পুশ'}
               </button>
             </div>
             {commitUrl && (
@@ -864,6 +933,28 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
               </a>
             )}
           </div>
+        </div>
+      )}
+
+      {previewImage && (
+        <div
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setPreviewImage(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setPreviewImage(null)}
+            aria-label="Close image preview"
+            className="absolute top-4 right-4 p-2 rounded-full bg-white/15 hover:bg-white/25 text-white"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <img
+            src={previewImage}
+            alt="Full preview"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] max-w-[92vw] rounded-lg object-contain shadow-2xl"
+          />
         </div>
       )}
     </div>

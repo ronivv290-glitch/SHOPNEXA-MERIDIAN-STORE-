@@ -1609,13 +1609,13 @@ export function AdminDashboard() {
         if (ticket) {
           triggerNativeUrlDownload(
             `/api/admin/export-github-zip?ticket=${encodeURIComponent(ticket)}`,
-            `shopnexa-github-deploy-ready-${new Date().toISOString().slice(0, 10)}.zip`
+            `shopnexa-github-ready-${new Date().toISOString().slice(0, 10)}.zip`
           );
           showToast(
             tr(
               language,
-              'Clean GitHub & Render Deploy ZIP download started',
-              'গিটহাব ও রেন্ডার ডিপ্লয়ের জন্য পরিষ্কার জিপ ডাউনলোড শুরু হয়েছে'
+              'Clean GitHub ZIP download started',
+              'গিটহাবে পুশের জন্য পরিষ্কার জিপ ডাউনলোড শুরু হয়েছে'
             ),
             'success'
           );
@@ -1737,7 +1737,7 @@ export function AdminDashboard() {
 
   const navItems: Array<{ id: AdminTab; label: string; icon: any; badge?: number }> = [
     { id: 'overview', label: tr(language, 'Overview', 'ওভারভিউ'), icon: LayoutDashboard },
-    { id: 'ai-editor', label: tr(language, 'Gemini AI & Deploy', 'Gemini AI ও ডিপ্লয়'), icon: Wand2 },
+    { id: 'ai-editor', label: tr(language, 'Gemini AI & Push', 'Gemini AI ও পুশ'), icon: Wand2 },
     {
       id: 'approvals',
       label: tr(language, 'Pending Approvals', 'অপেক্ষমাণ পণ্য'),
@@ -4927,13 +4927,13 @@ export function AdminDashboard() {
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <h3 className="text-sm font-semibold text-[#11245C]">
-                      {tr(language, 'GitHub & Render One-Step Deploy Hub', 'গিটহাব ও রেন্ডার সহজ ডিপ্লয় অপশন')}
+                      {tr(language, 'GitHub Push Hub', 'গিটহাব পুশ অপশন')}
                     </h3>
                     <p className="text-zinc-600 mt-1 leading-relaxed">
                       {tr(
                         language,
-                        'Download a clean source-only ZIP (without .db, uploads, or node_modules), sign in/sign up on GitHub to upload to ronivv290-glitch/Shopnexa, then click Deploy latest commit on Render.',
-                        'কোনো অপ্রয়োজনীয় ডাটাবেজ বা ক্যাশ ফাইল ছাড়াই পরিষ্কার কোড জিপ ডাউনলোড করুন, নিচের বাটন থেকে গিটহাবে সাইন ইন বা সাইন আপ করে আপনার রিপোজিটরিতে আপলোড দিন এবং রেন্ডারে সর্বশেষ সংস্করণ ডিপ্লয় চাপুন।'
+                        'Download a clean source-only ZIP (without .db, uploads, or node_modules), then sign in/sign up on GitHub to upload to ronivv290-glitch/Shopnexa.',
+                        'কোনো অপ্রয়োজনীয় ডাটাবেজ বা ক্যাশ ফাইল ছাড়াই পরিষ্কার কোড জিপ ডাউনলোড করুন এবং নিচের বাটন থেকে গিটহাবে সাইন ইন বা সাইন আপ করে আপনার রিপোজিটরিতে পুশ/আপলোড করুন।'
                       )}
                     </p>
                   </div>
@@ -4949,7 +4949,7 @@ export function AdminDashboard() {
                     <span>
                       {githubZipBusy
                         ? tr(language, 'Preparing Clean ZIP...', 'পরিষ্কার জিপ প্রস্তুত হচ্ছে...')
-                        : tr(language, 'Download Clean GitHub ZIP (Deploy-Ready)', 'গিটহাব পরিষ্কার জিপ ডাউনলোড')}
+                        : tr(language, 'Download Clean GitHub ZIP', 'গিটহাব পরিষ্কার জিপ ডাউনলোড')}
                     </span>
                   </button>
                   <a
@@ -4978,15 +4978,6 @@ export function AdminDashboard() {
                   >
                     <ExternalLink className="w-4 h-4" />
                     <span>{tr(language, 'Sign Up GitHub', 'গিটহাব সাইন আপ')}</span>
-                  </a>
-                  <a
-                    href="https://dashboard.render.com/web/srv-dc14ff0u01pc738o791g"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-4 py-2 border border-emerald-600 text-emerald-700 hover:bg-emerald-600 hover:text-white font-semibold flex items-center gap-2 transition-colors"
-                  >
-                    <ExternalLink className="w-4 h-4" />
-                    <span>{tr(language, 'Open Render Deploy (srv-dc14ff0u01pc738o791g)', 'রেন্ডার ডিপ্লয় খুলুন')}</span>
                   </a>
                 </div>
               </div>
@@ -5171,7 +5162,7 @@ export function AdminDashboard() {
             <div className="flex items-start justify-between gap-4 border-b border-zinc-200 pb-3">
               <div>
                 <p className="text-[11px] font-semibold tracking-[0.2em] text-[#11245C]">
-                  {tr(language, 'GITHUB & RENDER PUSH HUB', 'গিটহাব সাইন ইন ও পুশ')}
+                  {tr(language, 'GITHUB PUSH HUB', 'গিটহাব সাইন ইন ও পুশ')}
                 </p>
                   <p className="text-zinc-600 mt-0.5">
                     {tr(language, 'Sign In to GitHub & Push Clean Code', 'গিটহাবে সাইন ইন করে কোড পুশ করুন')}
@@ -5188,7 +5179,7 @@ export function AdminDashboard() {
 
               <div className="space-y-2 text-zinc-600 leading-relaxed bg-white border border-zinc-200 p-4">
                 <p className="font-semibold text-zinc-900">
-                  {tr(language, '3 Easy Steps to Push New Clean Website:', 'নতুন পরিষ্কার ওয়েবসাইট গিটহাব ও রেন্ডারে পুশ করার ৩টি সহজ ধাপ:')}
+                  {tr(language, '2 Easy Steps to Push New Clean Website:', 'নতুন পরিষ্কার ওয়েবসাইট গিটহাবে পুশ করার ২টি সহজ ধাপ:')}
                 </p>
                 <ol className="list-decimal list-inside space-y-1.5">
                   <li>
@@ -5203,13 +5194,6 @@ export function AdminDashboard() {
                       language,
                       'Click "Sign In GitHub" below to sign into ronivv290-glitch/Shopnexa and upload/commit the unzipped files to main branch.',
                       '"গিটহাবে সাইন ইন ও পুশ" বোতামে চাপ দিয়ে আপনার অ্যাকাউন্টে লগইন করে মূল ব্রাঞ্চে ফাইলগুলো আপলোড করুন।'
-                    )}
-                  </li>
-                  <li>
-                    {tr(
-                      language,
-                      'Open Render (srv-dc14ff0u01pc738o791g) and click "Deploy latest commit".',
-                      'তারপর রেন্ডারে গিয়ে সর্বশেষ সংস্করণ ডিপ্লয় চাপুন।'
                     )}
                   </li>
                 </ol>
@@ -5258,16 +5242,6 @@ export function AdminDashboard() {
                 >
                   <ExternalLink className="w-4 h-4" />
                   <span>{tr(language, 'Sign Up GitHub', 'নতুন গিটহাব সাইন আপ')}</span>
-                </a>
-
-                <a
-                  href="https://dashboard.render.com/web/srv-dc14ff0u01pc738o791g"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-4 py-2.5 border border-[#11245C]/40 hover:bg-[#11245C] text-[#11245C] hover:text-white font-semibold flex items-center justify-center gap-2 transition-colors"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                  <span>{tr(language, '3. Open Render Deploy', '৩. রেন্ডার ডিপ্লয় খুলুন')}</span>
                 </a>
               </div>
           </div>

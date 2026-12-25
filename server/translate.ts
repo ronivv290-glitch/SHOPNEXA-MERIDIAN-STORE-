@@ -500,9 +500,13 @@ async function translateProductViaGemini(
     };
 
     const targetLabel = LANG_LABEL_MAP[targetLang];
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents: `Translate the following e-commerce product details accurately and naturally into ${targetLabel}.
+    let text = '';
+    let lastTranslateErr: unknown = null;
+    for (const model of ['gemini-3.5-flash-lite', 'gemini-helium'] as const) {
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents: `Translate the following e-commerce product details accurately and naturally into ${targetLabel}.
 Rules:
 1. Keep brand names (like SHOPNEXA MERIDIAN STORE, Intel, Windows, Apple, Samsung, LNGXO), model codes, and technical measurements (like 32GB RAM, 2TB SSD, UPF50+, 14.1-inch) clear and recognizable in ${targetLabel}.
 2. Preserve line breaks and bullet structure in full_description and highlights.
@@ -511,50 +515,55 @@ Rules:
 
 Product JSON:
 ${JSON.stringify(sourceData)}`,
-      config: {
-        systemInstruction: `You are a professional e-commerce localization translator for SHOPNEXA MERIDIAN STORE. Translate accurately into ${targetLabel} and output valid JSON matching the exact schema.`,
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            name: { type: Type.STRING },
-            subcategory: { type: Type.STRING },
-            collection_tag: { type: Type.STRING },
-            short_description: { type: Type.STRING },
-            full_description: { type: Type.STRING },
-            highlights: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING },
-            },
-            tax_info: { type: Type.STRING },
-            package_contents: { type: Type.STRING },
-            included_accessories: { type: Type.STRING },
-            shipping_info: { type: Type.STRING },
-            return_policy: { type: Type.STRING },
-            color_names: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING },
-            },
-            variation_names: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING },
-            },
-            specs: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  key: { type: Type.STRING },
-                  value: { type: Type.STRING },
+          config: {
+            systemInstruction: `You are a professional e-commerce localization translator for SHOPNEXA MERIDIAN STORE. Translate accurately into ${targetLabel} and output valid JSON matching the exact schema.`,
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                name: { type: Type.STRING },
+                subcategory: { type: Type.STRING },
+                collection_tag: { type: Type.STRING },
+                short_description: { type: Type.STRING },
+                full_description: { type: Type.STRING },
+                highlights: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                },
+                tax_info: { type: Type.STRING },
+                package_contents: { type: Type.STRING },
+                included_accessories: { type: Type.STRING },
+                shipping_info: { type: Type.STRING },
+                return_policy: { type: Type.STRING },
+                color_names: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                },
+                variation_names: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                },
+                specs: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      key: { type: Type.STRING },
+                      value: { type: Type.STRING },
+                    },
+                  },
                 },
               },
             },
           },
-        },
-      },
-    });
-
-    const text = (response.text || '').trim();
+        });
+        text = (response.text || '').trim();
+        if (text) break;
+      } catch (err) {
+        lastTranslateErr = err;
+      }
+    }
+    if (!text && lastTranslateErr) throw lastTranslateErr;
     if (!text) return null;
     const parsed = JSON.parse(text) as any;
     const specsObj: Record<string, string> = {};

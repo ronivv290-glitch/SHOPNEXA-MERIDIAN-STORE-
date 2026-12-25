@@ -228,63 +228,70 @@ export async function generateProductDraftWithGemini(input: ProductAiDraftInput)
   });
 
   let rawJsonText = '';
-  try {
-    const interaction = await ai.interactions.create({
-      model: 'gemini-helium',
-      system_instruction:
-        'You are an expert e-commerce catalog editor for SHOPNEXA MERIDIAN STORE. Output clean, conversion-ready product copy matching the exact JSON schema.',
-      input: contentBlocks,
-      store: false,
-      response_format: {
-        type: 'text',
-        mime_type: 'application/json',
-        schema: {
-          type: 'object',
-          properties: {
-            name: { type: 'string', description: 'Concise, searchable product title.' },
-            brand: { type: 'string', description: 'Brand name if visible/known, otherwise empty string.' },
-            category_id: { type: 'integer', description: 'Matching numeric ID from the provided category list.' },
-            subcategory: { type: 'string', description: 'Specific subcategory label.' },
-            country_of_origin: { type: 'string', description: 'Country if stated, otherwise empty string.' },
-            collection_tag: { type: 'string', description: 'Short 1-3 word merchandising tag.' },
-            short_description: { type: 'string', description: '1-2 sentence summary for product cards.' },
-            full_description: { type: 'string', description: 'Structured, clear product description.' },
-            highlights: {
-              type: 'array',
-              items: { type: 'string' },
-              description: '4 to 6 concise key bullet points.',
-            },
-            specs: {
-              type: 'array',
-              items: {
-                type: 'object',
-                properties: {
-                  key: { type: 'string' },
-                  value: { type: 'string' },
-                },
-                required: ['key', 'value'],
+  let lastErr: unknown = null;
+  for (const model of ['gemini-helium', 'gemini-3.5-flash-lite'] as const) {
+    try {
+      const interaction = await ai.interactions.create({
+        model,
+        system_instruction:
+          'You are an expert e-commerce catalog editor for SHOPNEXA MERIDIAN STORE. Output clean, conversion-ready product copy matching the exact JSON schema.',
+        input: contentBlocks,
+        store: false,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
+            properties: {
+              name: { type: 'string', description: 'Concise, searchable product title.' },
+              brand: { type: 'string', description: 'Brand name if visible/known, otherwise empty string.' },
+              category_id: { type: 'integer', description: 'Matching numeric ID from the provided category list.' },
+              subcategory: { type: 'string', description: 'Specific subcategory label.' },
+              country_of_origin: { type: 'string', description: 'Country if stated, otherwise empty string.' },
+              collection_tag: { type: 'string', description: 'Short 1-3 word merchandising tag.' },
+              short_description: { type: 'string', description: '1-2 sentence summary for product cards.' },
+              full_description: { type: 'string', description: 'Structured, clear product description.' },
+              highlights: {
+                type: 'array',
+                items: { type: 'string' },
+                description: '4 to 6 concise key bullet points.',
               },
-              description: 'Up to 6 factual specification key/value pairs.',
+              specs: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    key: { type: 'string' },
+                    value: { type: 'string' },
+                  },
+                  required: ['key', 'value'],
+                },
+                description: 'Up to 6 factual specification key/value pairs.',
+              },
             },
+            required: [
+              'name',
+              'brand',
+              'category_id',
+              'subcategory',
+              'country_of_origin',
+              'collection_tag',
+              'short_description',
+              'full_description',
+              'highlights',
+              'specs',
+            ],
           },
-          required: [
-            'name',
-            'brand',
-            'category_id',
-            'subcategory',
-            'country_of_origin',
-            'collection_tag',
-            'short_description',
-            'full_description',
-            'highlights',
-            'specs',
-          ],
         },
-      },
-    });
-    rawJsonText = interaction.output_text?.trim() || '';
-  } catch (err) {
-    throw extractGeminiError(err);
+      });
+      rawJsonText = interaction.output_text?.trim() || '';
+      if (rawJsonText) break;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  if (!rawJsonText && lastErr) {
+    throw extractGeminiError(lastErr);
   }
 
   if (!rawJsonText) {
@@ -453,60 +460,67 @@ export async function chatWithProductAiAssistant(input: ProductAiChatInput): Pro
   });
 
   let rawJsonText = '';
-  try {
-    const interaction = await ai.interactions.create({
-      model: 'gemini-helium',
-      system_instruction:
-        'You are a friendly, expert private e-commerce product assistant for SHOPNEXA MERIDIAN STORE. You chat directly with the store owner to prepare, refine, and optimize product listings. Always respond with valid JSON matching the schema.',
-      input: contentBlocks,
-      store: false,
-      response_format: {
-        type: 'text',
-        mime_type: 'application/json',
-        schema: {
-          type: 'object',
-          properties: {
-            reply: {
-              type: 'string',
-              description: 'Conversational reply to the seller in their language.',
-            },
-            has_draft_update: {
-              type: 'boolean',
-              description: 'True when draft fields should be applied to the product form.',
-            },
-            draft: {
-              type: 'object',
-              properties: {
-                name: { type: 'string' },
-                brand: { type: 'string' },
-                category_id: { type: 'integer' },
-                subcategory: { type: 'string' },
-                country_of_origin: { type: 'string' },
-                collection_tag: { type: 'string' },
-                short_description: { type: 'string' },
-                full_description: { type: 'string' },
-                highlights: { type: 'array', items: { type: 'string' } },
-                specs: {
-                  type: 'array',
-                  items: {
-                    type: 'object',
-                    properties: {
-                      key: { type: 'string' },
-                      value: { type: 'string' },
+  let lastErr: unknown = null;
+  for (const model of ['gemini-helium', 'gemini-3.5-flash-lite'] as const) {
+    try {
+      const interaction = await ai.interactions.create({
+        model,
+        system_instruction:
+          'You are a friendly, expert private e-commerce product assistant for SHOPNEXA MERIDIAN STORE. You chat directly with the store owner to prepare, refine, and optimize product listings. Always respond with valid JSON matching the schema.',
+        input: contentBlocks,
+        store: false,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
+            properties: {
+              reply: {
+                type: 'string',
+                description: 'Conversational reply to the seller in their language.',
+              },
+              has_draft_update: {
+                type: 'boolean',
+                description: 'True when draft fields should be applied to the product form.',
+              },
+              draft: {
+                type: 'object',
+                properties: {
+                  name: { type: 'string' },
+                  brand: { type: 'string' },
+                  category_id: { type: 'integer' },
+                  subcategory: { type: 'string' },
+                  country_of_origin: { type: 'string' },
+                  collection_tag: { type: 'string' },
+                  short_description: { type: 'string' },
+                  full_description: { type: 'string' },
+                  highlights: { type: 'array', items: { type: 'string' } },
+                  specs: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      properties: {
+                        key: { type: 'string' },
+                        value: { type: 'string' },
+                      },
+                      required: ['key', 'value'],
                     },
-                    required: ['key', 'value'],
                   },
                 },
               },
             },
+            required: ['reply', 'has_draft_update'],
           },
-          required: ['reply', 'has_draft_update'],
         },
-      },
-    });
-    rawJsonText = interaction.output_text?.trim() || '';
-  } catch (err) {
-    throw extractGeminiError(err);
+      });
+      rawJsonText = interaction.output_text?.trim() || '';
+      if (rawJsonText) break;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  if (!rawJsonText && lastErr) {
+    throw extractGeminiError(lastErr);
   }
 
   if (!rawJsonText) {
