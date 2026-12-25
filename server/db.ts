@@ -122,6 +122,19 @@ class MockDatabase {
 
   private siteSettingsJson: string | null = null;
   private adminSessionSecret = crypto.randomBytes(32).toString('hex');
+  private adminConfig = {
+    id: 1,
+    admin_username: 'Robiul',
+    admin_password_hash: '',
+    admin_email_hash: '',
+    setup_completed: 0,
+    login_verification_mode: 'password_gmail',
+    admin_secret_number_hash: '',
+    brevo_api_key_enc: '',
+    smtp_pass_enc: '',
+    gmail_v2_migrated: 1,
+    migrated: 1,
+  };
 
   pragma(str: string): unknown[] {
     if (/quick_check/i.test(str)) return [{ quick_check: 'ok' }];
@@ -169,14 +182,8 @@ class MockDatabase {
         }
         if (lower.includes('from admin_config')) {
           return {
-            id: 1,
-            admin_username: 'Robiul',
-            admin_password_hash: '',
-            admin_email_hash: '',
-            setup_completed: 1,
-            login_verification_mode: 'password_gmail',
+            ...this.adminConfig,
             session_secret: this.adminSessionSecret,
-            migrated: 1,
           };
         }
         if (lower.includes('from shipping_zones') && lower.includes("district = 'rangpur'")) {
@@ -204,6 +211,33 @@ class MockDatabase {
         }
         if (lower.includes('update admin_config set session_secret')) {
           this.adminSessionSecret = String(params[0] || this.adminSessionSecret);
+          return { changes: 1, lastInsertRowid: 1 };
+        }
+        if (lower.includes('update admin_config set login_verification_mode')) {
+          this.adminConfig.login_verification_mode = String(params[0] || 'password_gmail');
+          if (params.length > 1 && typeof params[1] === 'string') {
+            this.adminConfig.admin_secret_number_hash = params[1];
+          }
+          return { changes: 1, lastInsertRowid: 1 };
+        }
+        if (
+          lower.includes('update admin_config set admin_username = ?') &&
+          lower.includes('admin_password_hash = ?') &&
+          lower.includes('admin_email_hash = ?') &&
+          !lower.includes('setup_completed = 0')
+        ) {
+          this.adminConfig.admin_username = String(params[0] || 'Robiul');
+          this.adminConfig.admin_password_hash = String(params[1] || '');
+          this.adminConfig.admin_email_hash = String(params[2] || '');
+          if (lower.includes('setup_completed = 1')) {
+            this.adminConfig.setup_completed = 1;
+          }
+          if (lower.includes('brevo_api_key_enc = ?')) {
+            this.adminConfig.brevo_api_key_enc = String(params[3] || '');
+          }
+          if (lower.includes('smtp_pass_enc = ?')) {
+            this.adminConfig.smtp_pass_enc = String(params[4] || '');
+          }
           return { changes: 1, lastInsertRowid: 1 };
         }
         return { changes: 0, lastInsertRowid: 1 };

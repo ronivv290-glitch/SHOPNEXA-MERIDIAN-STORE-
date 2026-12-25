@@ -64,4 +64,4 @@ Disallow: /api/upload
 Disallow: /admin
 Disallow: /upload
 
-Sitemap: https://shopnexa-robi-hub-product.onrender.com/sitemap.xml
+Sitemap: https://shopnexa-meridian-store-ryad.onrender.com/sitemap.xml

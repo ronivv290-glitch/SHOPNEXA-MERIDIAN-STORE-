@@ -211,6 +211,7 @@ export function AdminDashboard() {
     initialPendingFlow?.expiresAt ? Math.max(0, Math.floor((initialPendingFlow.expiresAt - Date.now()) / 1000)) : 0
   );
   const [loginStep, setLoginStep] = useState<1 | 2 | 3 | 4>(() => initialPendingFlow?.loginStep || 1);
+  const [setupStep, setSetupStep] = useState<1 | 2 | 3>(1);
   const [stepError, setStepError] = useState('');
   const [step4Info, setStep4Info] = useState<{
     verificationType?: 'gmail_otp' | 'secret_code';
@@ -582,11 +583,52 @@ export function AdminDashboard() {
     setStepError('');
     try {
       if (authStatus?.needsInitialSetup) {
+        if (setupStep === 1) {
+          if (adminUsername.trim().length < 2) {
+            setStepError(
+              tr(
+                language,
+                'Please enter an administrator username (at least 2 characters).',
+                'কমপক্ষে ২ অক্ষরের একটি অ্যাডমিন ইউজারনেম লিখুন।'
+              )
+            );
+            return;
+          }
+          setStepError('');
+          setSetupStep(2);
+          return;
+        }
+        if (setupStep === 2) {
+          if (passcode.length < 6) {
+            setStepError(
+              tr(
+                language,
+                'Please create a password with at least 6 characters.',
+                'কমপক্ষে ৬ অক্ষরের একটি পাসওয়ার্ড লিখুন।'
+              )
+            );
+            return;
+          }
+          setStepError('');
+          setSetupStep(3);
+          return;
+        }
+        const cleanedGmail = gmailInput.trim();
+        if (!cleanedGmail.includes('@') || !cleanedGmail.includes('.')) {
+          setStepError(
+            tr(
+              language,
+              'Please enter a valid Gmail address.',
+              'একটি সঠিক জিমেইল ঠিকানা লিখুন।'
+            )
+          );
+          return;
+        }
         const res = await fetch('/api/admin/auth/setup', {
           method: 'POST',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: adminUsername.trim(), passcode, gmail: gmailInput.trim() }),
+          body: JSON.stringify({ username: adminUsername.trim(), passcode, gmail: cleanedGmail }),
         });
         const data = await res.json();
         if (!res.ok) {
@@ -597,6 +639,7 @@ export function AdminDashboard() {
           showToast(msg, 'error');
           return;
         }
+        setSetupStep(1);
         completeAdminLogin(data);
         return;
       }
@@ -1005,11 +1048,11 @@ export function AdminDashboard() {
         <div className="w-full max-w-md border border-[#11245C]/25 bg-white text-zinc-800 p-5 sm:p-8 space-y-5 shadow-2xl">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 text-[#11245C]">
-              {loginStep === 4 ? (
+              {(authStatus?.needsInitialSetup ? setupStep : loginStep) === 4 ? (
                 <ShieldCheck className="w-7 h-7 shrink-0" />
-              ) : loginStep === 3 ? (
+              ) : (authStatus?.needsInitialSetup ? setupStep : loginStep) === 3 ? (
                 <Mail className="w-6 h-6 shrink-0" />
-              ) : loginStep === 2 ? (
+              ) : (authStatus?.needsInitialSetup ? setupStep : loginStep) === 2 ? (
                 <KeyRound className="w-6 h-6 shrink-0" />
               ) : (
                 <Shield className="w-6 h-6 shrink-0" />
@@ -1020,7 +1063,11 @@ export function AdminDashboard() {
                 </p>
                 <h1 className="font-display text-2xl sm:text-3xl font-semibold text-zinc-900">
                   {authStatus?.needsInitialSetup
-                    ? tr(language, 'Admin Security Setup', 'অ্যাডমিন নিরাপত্তা সেটআপ')
+                    ? setupStep === 1
+                      ? tr(language, 'Admin Setup', 'অ্যাডমিন সেটআপ')
+                      : setupStep === 2
+                      ? tr(language, 'Set Admin Password', 'পাসওয়ার্ড সেট করুন')
+                      : tr(language, 'Register Gmail', 'জিমেইল যুক্ত করুন')
                     : loginStep === 1
                     ? tr(language, 'Admin Sign In', 'অ্যাডমিন সাইন ইন')
                     : loginStep === 2
@@ -1043,11 +1090,23 @@ export function AdminDashboard() {
 
           <p className="text-xs text-zinc-500 leading-relaxed">
             {authStatus?.needsInitialSetup
-              ? tr(
-                  language,
-                  'First-run setup: configure your authorized Admin Username, Password (min 6 chars), and Registered Gmail.',
-                  'প্রথমবারের নিরাপত্তা সেটআপ: আপনার অ্যাডমিন ইউজারনেম, পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর) এবং নিবন্ধিত জিমেইল সেট করুন।'
-                )
+              ? setupStep === 1
+                ? tr(
+                    language,
+                    'Enter your administrator username to continue.',
+                    'এগিয়ে যেতে আপনার অ্যাডমিন ইউজারনেম লিখুন।'
+                  )
+                : setupStep === 2
+                ? tr(
+                    language,
+                    'Create a password (at least 6 characters) to continue.',
+                    'এগিয়ে যেতে কমপক্ষে ৬ অক্ষরের একটি পাসওয়ার্ড তৈরি করুন।'
+                  )
+                : tr(
+                    language,
+                    'Enter your Gmail address to complete setup.',
+                    'সেটআপ সম্পন্ন করতে আপনার জিমেইল ঠিকানা লিখুন।'
+                  )
               : loginStep === 1
               ? tr(
                   language,
@@ -1094,57 +1153,84 @@ export function AdminDashboard() {
 
           {authStatus?.needsInitialSetup ? (
             <form onSubmit={handleAdminAuth} className="space-y-4 text-xs" autoComplete="off">
-              <div>
-                <label className="block text-zinc-600 font-medium mb-1">
-                  {tr(language, 'Admin Username *', 'অ্যাডমিন ইউজারনেম *')}
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={adminUsername}
-                  onChange={(e) => setAdminUsername(e.target.value)}
-                  placeholder={tr(language, 'Enter admin username', 'অ্যাডমিন ইউজারনেম লিখুন')}
-                  className="w-full bg-[#F5F7FA] border border-zinc-300 px-4 py-3 text-zinc-900 placeholder:text-zinc-400 focus:border-[#11245C] focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-zinc-600 font-medium mb-1">
-                  {tr(language, 'Admin Password (min 6 chars) *', 'অ্যাডমিন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর) *')}
-                </label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={passcode}
-                  onChange={(e) => setPasscode(e.target.value)}
-                  placeholder={tr(language, 'Create strong password', 'শক্তিশালী পাসওয়ার্ড লিখুন')}
-                  className="w-full bg-[#F5F7FA] border border-zinc-300 px-4 py-3 text-zinc-900 placeholder:text-zinc-400 focus:border-[#11245C] focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-zinc-600 font-medium mb-1">
-                  {tr(language, 'Registered Gmail Address *', 'নিবন্ধিত জিমেইল ঠিকানা *')}
-                </label>
-                <input
-                  type="email"
-                  required
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={gmailInput}
-                  onChange={(e) => setGmailInput(e.target.value)}
-                  placeholder={tr(language, 'Enter registered admin Gmail', 'নিবন্ধিত অ্যাডমিন জিমেইল লিখুন')}
-                  className="w-full bg-[#F5F7FA] border border-zinc-300 px-4 py-3 text-zinc-900 placeholder:text-zinc-400 focus:border-[#11245C] focus:outline-none"
-                />
-              </div>
+              {setupStep === 1 && (
+                <div key="setup-step-1">
+                  <label className="block text-zinc-600 font-medium mb-1">
+                    {tr(language, 'Admin Username', 'অ্যাডমিন ইউজারনেম')}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    autoFocus
+                    value={adminUsername}
+                    onChange={(e) => setAdminUsername(e.target.value)}
+                    placeholder={tr(language, 'Enter admin username', 'অ্যাডমিন ইউজারনেম লিখুন')}
+                    className="w-full bg-[#F5F7FA] border border-zinc-300 px-4 py-3 text-zinc-900 placeholder:text-zinc-400 text-sm focus:border-[#11245C] focus:outline-none"
+                  />
+                </div>
+              )}
+
+              {setupStep === 2 && (
+                <div key="setup-step-2">
+                  <label className="block text-zinc-600 font-medium mb-1">
+                    {tr(language, 'Admin Password (min 6 chars)', 'অ্যাডমিন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)')}
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    autoFocus
+                    minLength={6}
+                    value={passcode}
+                    onChange={(e) => setPasscode(e.target.value)}
+                    placeholder={tr(language, 'Create strong password', 'শক্তিশালী পাসওয়ার্ড লিখুন')}
+                    className="w-full bg-[#F5F7FA] border border-zinc-300 px-4 py-3 text-zinc-900 placeholder:text-zinc-400 text-sm focus:border-[#11245C] focus:outline-none"
+                  />
+                </div>
+              )}
+
+              {setupStep === 3 && (
+                <div key="setup-step-3">
+                  <label className="block text-zinc-600 font-medium mb-1">
+                    {tr(language, 'Registered Gmail Address', 'নিবন্ধিত জিমেইল ঠিকানা')}
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    autoFocus
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={gmailInput}
+                    onChange={(e) => setGmailInput(e.target.value)}
+                    placeholder={tr(language, 'Enter registered admin Gmail', 'নিবন্ধিত অ্যাডমিন জিমেইল লিখুন')}
+                    className="w-full bg-[#F5F7FA] border border-zinc-300 px-4 py-3 text-zinc-900 placeholder:text-zinc-400 text-sm focus:border-[#11245C] focus:outline-none"
+                  />
+                </div>
+              )}
+
               <button
                 type="submit"
                 disabled={authBusy}
-                className="w-full py-3 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold transition-colors"
+                className="w-full py-3 bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-60 text-white font-semibold transition-colors"
               >
-                {authBusy
+                {setupStep < 3
+                  ? tr(language, 'Continue →', 'এগিয়ে যান →')
+                  : authBusy
                   ? tr(language, 'Securing Account...', 'অ্যাকাউন্ট সংরক্ষণ হচ্ছে...')
                   : tr(language, 'Complete Setup & Enter Dashboard', 'সেটআপ সম্পন্ন করে ড্যাশবোর্ডে যান')}
               </button>
+
+              {setupStep > 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStepError('');
+                    setSetupStep((prev) => (prev > 1 ? ((prev - 1) as 1 | 2 | 3) : 1));
+                  }}
+                  className="w-full py-2.5 border border-zinc-300 hover:border-zinc-400 text-zinc-600 font-medium transition-colors"
+                >
+                  {tr(language, '← Back', '← পিছনে যান')}
+                </button>
+              )}
             </form>
           ) : loginStep < 4 ? (
             <form onSubmit={handleAdminAuth} className="space-y-4 text-xs" autoComplete="off">

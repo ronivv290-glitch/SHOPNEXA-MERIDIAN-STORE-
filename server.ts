@@ -468,6 +468,7 @@ const sitemapCache = new Map<string, CachedResponsePayload>();
 const productSeoHtmlCache = new Map<string, CachedResponsePayload>();
 const indexHtmlByOriginCache = new Map<string, CachedResponsePayload>();
 const DEFAULT_DEPLOY_ORIGINS = [
+  'https://shopnexa-meridian-store-ryad.onrender.com',
   'https://shopnexa-robi-hub-product.onrender.com',
   'https://shopnexa-meridian-store.onrender.com',
 ];
