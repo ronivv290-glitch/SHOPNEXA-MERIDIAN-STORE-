@@ -6378,9 +6378,19 @@ async function startServer(): Promise<void> {
   httpServer.requestTimeout = 120_000;
 
   // Prevent Render Free Tier 15-minute idle sleep (which causes Render's proxy to return Disallow: / for robots.txt)
-  const renderExternalUrl = (process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/+$/, '');
+  const isRunningOnRender = Boolean(
+    process.env.RENDER ||
+      process.env.RENDER_SERVICE_ID ||
+      (process.env.RENDER_EXTERNAL_URL || '').includes('onrender.com')
+  );
+  const renderExternalUrl = (
+    process.env.RENDER_EXTERNAL_URL ||
+    (isRunningOnRender ? 'https://shopnexa-meridian-store-ryad.onrender.com' : '')
+  )
+    .trim()
+    .replace(/\/+$/, '');
   let keepAliveTimer: NodeJS.Timeout | null = null;
-  if (process.env.NODE_ENV === 'production' && renderExternalUrl && process.env.DISABLE_KEEPALIVE !== 'true') {
+  if (isRunningOnRender && renderExternalUrl && process.env.DISABLE_KEEPALIVE !== 'true') {
     const pingHealth = () => {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 10_000);
@@ -6392,7 +6402,7 @@ async function startServer(): Promise<void> {
         .catch(() => null)
         .finally(() => clearTimeout(timeout));
     };
-    keepAliveTimer = setInterval(pingHealth, 9 * 60 * 1000);
+    keepAliveTimer = setInterval(pingHealth, 8 * 60 * 1000);
     keepAliveTimer.unref();
   }
 
