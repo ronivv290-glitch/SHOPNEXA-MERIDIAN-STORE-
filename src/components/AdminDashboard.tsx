@@ -2128,6 +2128,7 @@ export function AdminDashboard() {
               adminToken={adminToken}
               language={language}
               onRefreshStore={() => refreshStore(true)}
+              onSessionExpired={logoutAdmin}
             />
           )}
 

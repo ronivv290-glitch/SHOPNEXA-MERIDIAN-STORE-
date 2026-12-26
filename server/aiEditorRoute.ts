@@ -1019,6 +1019,14 @@ export function registerAiEditorRoute(
       }
 
       const history = Array.isArray(req.body?.history) ? req.body.history.slice(-8) : [];
+      const firebaseLogs = Array.isArray(req.body?.firebaseLogs) ? req.body.firebaseLogs.slice(-10) : [];
+      const firebaseState =
+        req.body?.firebaseState && typeof req.body.firebaseState === 'object'
+          ? {
+              connected: Boolean(req.body.firebaseState.connected),
+              savedCount: Number(req.body.firebaseState.savedCount || 0),
+            }
+          : null;
       const token = (process.env.GITHUB_TOKEN || '').trim();
       const repo = normalizeRepo(req.body?.repo);
       const branch = normalizeBranch(req.body?.branch);
@@ -1071,10 +1079,23 @@ export function registerAiEditorRoute(
         .map((m: any) => `${m?.role === 'user' ? 'ADMIN' : 'ASSISTANT'}: ${String(m?.text || '').slice(0, 800)}`)
         .join('\n');
 
+      const firebaseContextText = firebaseLogs
+        .map((entry: any) => {
+          const kind = String(entry?.kind || 'log').toUpperCase();
+          const prompt = String(entry?.prompt || '').slice(0, 300);
+          const result = String(entry?.result || '').slice(0, 400);
+          return `[${kind}] ${prompt} => ${result}`;
+        })
+        .join('\n');
+
       const systemInstruction = [
         'You are the senior built-in Gemini AI Developer for SHOPNEXA MERIDIAN STORE.',
         'Always respond clearly in Bengali (Bangla) unless the admin writes purely in English.',
         'You can inspect screenshots/photos, diagnose bugs, design improvements, add new features/files, and patch existing code with zero damage.',
+        'COORDINATED ARCHITECTURE RULES (DO NOT BREAK OR MIX UP SYSTEMS):',
+        '- Firebase (client SDK in src/lib/firebase.ts, project ronju-b33f3) stores synced AI chat/push logs in sites/{siteId}/aiLogs. Never overwrite src/lib/firebase.ts config or break Firestore rules fields (ownerId, siteId, kind, prompt, result, createdAt).',
+        '- Respect FIREBASE SYNCED MEMORY (already completed fixes & pushes) so you do not redo, undo, or conflict with previous changes.',
+        '- Keep Express server APIs (/api/admin/*), GitHub Push flow, and Gemini AI dual-model fallback intact.',
         'STRICT SURGICAL & NON-DESTRUCTIVE RULES:',
         '1. For EXISTING files (listed in INSPECTED FILE CONTENTS), use `action: "patch"` and provide exact `edits: [{ find, replace }]` copied verbatim from the file. Include 2-5 unique surrounding lines in `find` so it matches only once.',
         '2. NEVER omit or shorten existing code using comments like "// ... existing code".',
@@ -1112,6 +1133,10 @@ export function registerAiEditorRoute(
 
       for (let attempt = 0; attempt < 2; attempt++) {
         const promptText = [
+          firebaseState
+            ? `FIREBASE SYNC STATUS: ${firebaseState.connected ? `Connected (${firebaseState.savedCount} saved logs)` : 'Not connected'}`
+            : '',
+          firebaseContextText ? `FIREBASE SYNCED MEMORY (PREVIOUS CHATS & PUSHES — DO NOT CONFLICT):\n${firebaseContextText}` : '',
           historyText ? `RECENT CHAT:\n${historyText}` : '',
           rawImages.length > attachedVisionCount
             ? `Note: Admin sent ${rawImages.length} total photos; first ${attachedVisionCount} are attached visually in this message.`

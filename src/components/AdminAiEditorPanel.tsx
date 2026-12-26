@@ -27,6 +27,15 @@ interface AdminAiEditorPanelProps {
   adminToken: string;
   language?: string;
   onRefreshStore?: () => Promise<void> | void;
+  onSessionExpired?: () => void;
+}
+
+interface FirebaseLogEntry {
+  id: string;
+  kind: 'chat' | 'diagnose' | 'push';
+  prompt: string;
+  result: string;
+  createdAtMs: number;
 }
 
 interface StatusInfo {
@@ -71,6 +80,30 @@ interface ChatMessage {
 }
 
 const CHAT_STORAGE_KEY = 'shopnexa_admin_ai_chat_v1';
+const FIRESTORE_RULES_SNIPPET = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /sites/{siteId} {
+      allow read: if request.auth != null && resource.data.ownerId == request.auth.uid;
+      allow create, update: if request.auth != null
+        && request.resource.data.ownerId == request.auth.uid
+        && (!exists(/databases/$(database)/documents/sites/$(siteId)) || resource.data.ownerId == request.auth.uid);
+      allow delete: if false;
+
+      match /aiLogs/{logId} {
+        allow read: if request.auth != null && resource.data.ownerId == request.auth.uid;
+        allow create: if request.auth != null
+          && request.resource.data.ownerId == request.auth.uid
+          && request.resource.data.siteId == siteId;
+        allow update, delete: if false;
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}`;
 const QUICK_PROMPTS = [
   'আমার ওয়েবসাইটে কোনো সমস্যা বা এরর আছে কিনা চেক করো',
   'হোমপেজের ডিজাইন আরও সুন্দর ও মোবাইল-ফ্রেন্ডলি করো',
@@ -100,7 +133,7 @@ function DiffPreviewBlock({ diffText }: { diffText: string }) {
   );
 }
 
-export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditorPanelProps) {
+export function AdminAiEditorPanel({ adminToken, onRefreshStore, onSessionExpired }: AdminAiEditorPanelProps) {
   const [mode, setMode] = useState<'chat' | 'editor'>('chat');
   const [status, setStatus] = useState<StatusInfo | null>(null);
   const [repo, setRepo] = useState('');
@@ -110,6 +143,10 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
   const [fbUser, setFbUser] = useState<User | null>(null);
   const [fbSiteId, setFbSiteId] = useState<string>('');
   const [fbSavedCount, setFbSavedCount] = useState<number>(0);
+  const [fbLogs, setFbLogs] = useState<FirebaseLogEntry[]>([]);
+  const [fbRuleBlocked, setFbRuleBlocked] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const restoredFromFbRef = useRef(false);
 
   // Chat state
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
@@ -202,6 +239,9 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
     if (!fbUser) {
       setFbSiteId('');
       setFbSavedCount(0);
+      setFbLogs([]);
+      setFbRuleBlocked(false);
+      restoredFromFbRef.current = false;
       return;
     }
     let createdOnce = false;
@@ -209,6 +249,7 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
     const unsub = onSnapshot(
       q,
       (snap) => {
+        setFbRuleBlocked(false);
         if (!snap.empty) {
           setFbSiteId(snap.docs[0].id);
         } else if (!createdOnce) {
@@ -224,28 +265,104 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
             },
             { merge: true }
           )
-            .then(() => setFbSiteId(fbUser.uid))
+            .then(() => {
+              setFbRuleBlocked(false);
+              setFbSiteId(fbUser.uid);
+            })
             .catch(() => {
-              setErrorMsg('Firestore Rules অনুমতি দিচ্ছে না। Firebase Console > Firestore Database > Rules-এ রুলস পাবলিশ করুন।');
+              setFbRuleBlocked(true);
+              setErrorMsg('Firestore Rules অনুমতি দিচ্ছে না। নিচের "Rules কপি করুন" বাটনে চেপে Firebase Console-এ Publish করুন।');
             });
         }
       },
       () => {
-        setErrorMsg('Firestore সংযোগে অনুমতি পাওয়া যায়নি। Rules চেক করুন।');
+        setFbRuleBlocked(true);
+        setErrorMsg('Firestore সংযোগে অনুমতি পাওয়া যায়নি। Rules পাবলিশ করা আছে কিনা দেখুন।');
       }
     );
     return unsub;
   }, [fbUser]);
 
+  const restoreLogsToChat = (logs: FirebaseLogEntry[], onlyIfEmpty = false) => {
+    if (logs.length === 0) return;
+    setMessages((prev) => {
+      const isInitialOnly =
+        prev.length === 1 && (prev[0].id === 'welcome' || prev[0].id === 'welcome-reset');
+      if (onlyIfEmpty && !isInitialOnly) return prev;
+      const converted: ChatMessage[] = [];
+      for (const entry of logs.slice(-10)) {
+        if (entry.kind === 'push') {
+          converted.push({
+            id: `fb-p-${entry.id}`,
+            role: 'assistant',
+            text: `GitHub পুশ লগ: ${entry.prompt}\n${entry.result}`,
+          });
+        } else {
+          if (entry.prompt) {
+            converted.push({
+              id: `fb-u-${entry.id}`,
+              role: 'user',
+              text: entry.prompt,
+            });
+          }
+          if (entry.result) {
+            converted.push({
+              id: `fb-a-${entry.id}`,
+              role: 'assistant',
+              text: entry.result,
+            });
+          }
+        }
+      }
+      if (converted.length === 0) return prev;
+      return [
+        {
+          id: 'welcome-fb',
+          role: 'assistant',
+          text: `Firebase থেকে আপনার সর্বশেষ ${Math.min(logs.length, 10)}টি চ্যাট/পুশ রেকর্ড লোড হয়েছে। এখন Gemini আগের কাজের সাথে মিলিয়ে নিরাপদভাবে এগোবে।`,
+        },
+        ...converted,
+      ];
+    });
+  };
+
   useEffect(() => {
     if (!fbUser || !fbSiteId) {
       setFbSavedCount(0);
+      setFbLogs([]);
       return;
     }
     const q = query(collection(db, 'sites', fbSiteId, 'aiLogs'), where('ownerId', '==', fbUser.uid), limit(25));
     const unsub = onSnapshot(
       q,
-      (snap) => setFbSavedCount(snap.size),
+      (snap) => {
+        setFbRuleBlocked(false);
+        setFbSavedCount(snap.size);
+        const rows: FirebaseLogEntry[] = snap.docs
+          .map((d) => {
+            const raw = d.data() as Record<string, any>;
+            const ts = raw.createdAt;
+            const createdAtMs =
+              ts && typeof ts.toMillis === 'function'
+                ? ts.toMillis()
+                : ts && typeof ts.seconds === 'number'
+                ? ts.seconds * 1000
+                : 0;
+            return {
+              id: d.id,
+              kind: (raw.kind === 'push' ? 'push' : raw.kind === 'diagnose' ? 'diagnose' : 'chat') as FirebaseLogEntry['kind'],
+              prompt: String(raw.prompt || ''),
+              result: String(raw.result || ''),
+              createdAtMs,
+            };
+          })
+          .sort((a, b) => a.createdAtMs - b.createdAtMs);
+        setFbLogs(rows);
+        if (!restoredFromFbRef.current && rows.length > 0) {
+          restoredFromFbRef.current = true;
+          restoreLogsToChat(rows, true);
+        }
+      },
       () => {
         setFbSavedCount(0);
       }
@@ -332,29 +449,45 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
     }
   };
 
-  const saveChatToFirebase = async (prompt: string, resultText: string) => {
+  const handleAdminAuthError = (statusCode: number, rawError?: string): string => {
+    if (statusCode === 401 || statusCode === 403 || String(rawError || '').toLowerCase().includes('administrator privileges')) {
+      setSessionExpired(true);
+      return 'অ্যাডমিন সেশনের মেয়াদ শেষ হয়ে গেছে (সার্ভার রিস্টার্ট হতে পারে)। দয়া করে আবার অ্যাডমিন লগইন করুন।';
+    }
+    return rawError || 'অনুরোধটি সম্পন্ন করা যায়নি।';
+  };
+
+  const saveLogToFirebase = async (kind: 'chat' | 'diagnose' | 'push', prompt: string, resultText: string) => {
     if (!fbUser || !fbSiteId) return;
     try {
       await addDoc(collection(db, 'sites', fbSiteId, 'aiLogs'), {
         ownerId: fbUser.uid,
         siteId: fbSiteId,
-        kind: 'diagnose',
+        kind,
         prompt: prompt.slice(0, 1200),
         result: resultText.slice(0, 6000),
         createdAt: serverTimestamp(),
       });
     } catch {
-      // non-fatal sync
+      setFbRuleBlocked(true);
     }
   };
 
   useEffect(() => {
     let active = true;
-    fetch('/api/admin/github/status', { headers: { Authorization: `Bearer ${adminToken}` } })
-      .then((r) => r.json())
-      .then((d: StatusInfo) => {
+    fetch('/api/admin/github/status', {
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${adminToken}` },
+    })
+      .then(async (r) => {
+        const d = await r.json().catch(() => ({}));
         if (!active) return;
-        setStatus(d);
+        if (!r.ok) {
+          setErrorMsg(handleAdminAuthError(r.status, d.error));
+          return;
+        }
+        setSessionExpired(false);
+        setStatus(d as StatusInfo);
         setRepo(d.defaultRepo || '');
         setBranch(d.defaultBranch || 'main');
         if (d.defaultRepo) {
@@ -376,11 +509,17 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
     try {
       const res = await fetch(
         `/api/admin/github/files?repo=${encodeURIComponent(targetRepo)}&branch=${encodeURIComponent(targetBranch)}`,
-        { headers: { Authorization: `Bearer ${adminToken}` } }
+        {
+          credentials: 'include',
+          headers: { Authorization: `Bearer ${adminToken}` },
+        }
       );
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
+        setSessionExpired(false);
         setFiles(Array.isArray(data.files) ? data.files : []);
+      } else if (res.status === 401 || res.status === 403) {
+        setErrorMsg(handleAdminAuthError(res.status, data.error));
       }
     } finally {
       setLoadingTree(false);
@@ -412,6 +551,7 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
     try {
       const res = await fetch('/api/admin/ai/chat', {
         method: 'POST',
+        credentials: 'include',
         headers: authHeaders,
         body: JSON.stringify({
           message:
@@ -425,23 +565,34 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
             role: m.role,
             text: m.text,
           })),
+          firebaseState: {
+            connected: Boolean(fbUser && fbSiteId && !fbRuleBlocked),
+            savedCount: fbSavedCount,
+          },
+          firebaseLogs: fbLogs.slice(-8).map((l) => ({
+            kind: l.kind,
+            prompt: l.prompt,
+            result: l.result,
+          })),
         }),
       });
       const data = await res.json().catch(() => ({}));
       const elapsedSec = (Date.now() - startedAt) / 1000;
       if (!res.ok) {
+        const friendlyError = handleAdminAuthError(res.status, data.error || 'উত্তর পাওয়া যায়নি।');
         setMessages((prev) => [
           ...prev,
           {
             id: `e-${Date.now()}`,
             role: 'assistant',
-            text: `সমস্যা হয়েছে: ${data.error || 'উত্তর পাওয়া যায়নি।'}`,
+            text: `সমস্যা হয়েছে: ${friendlyError}`,
             durationSec: elapsedSec,
           },
         ]);
         return;
       }
 
+      setSessionExpired(false);
       const aiMsg: ChatMessage = {
         id: `a-${Date.now()}`,
         role: 'assistant',
@@ -452,8 +603,9 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
         durationSec: elapsedSec,
       };
       setMessages((prev) => [...prev, aiMsg]);
-      void saveChatToFirebase(
-        text,
+      void saveLogToFirebase(
+        'chat',
+        text || `(${currentImages.length}টি স্ক্রিনশট পাঠানো হয়েছে)`,
         `${aiMsg.text}${aiMsg.changes && aiMsg.changes.length ? `\n\nFiles: ${aiMsg.changes.map((c) => c.path).join(', ')}` : ''}`
       );
     } catch {
@@ -503,6 +655,7 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
     try {
       const res = await fetch('/api/admin/github/push-batch', {
         method: 'POST',
+        credentials: 'include',
         headers: authHeaders,
         body: JSON.stringify({
           repo: repo.trim(),
@@ -519,16 +672,23 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
       const data = await res.json().catch(() => ({}));
       const pushElapsedSec = (Date.now() - pushStartedAt) / 1000;
       if (!res.ok) {
-        setErrorMsg(data.error || 'GitHub পুশ ব্যর্থ হয়েছে।');
+        setErrorMsg(handleAdminAuthError(res.status, data.error || 'GitHub পুশ ব্যর্থ হয়েছে।'));
         return;
       }
+      setSessionExpired(false);
       setMessages((prev) =>
         prev.map((m) =>
           m.id === msg.id ? { ...m, pushedUrl: data.commitUrl || '', pushDurationSec: pushElapsedSec } : m
         )
       );
+      const pushedList = selectedChanges.map((c) => c.path).join(', ');
       setFeedback(
         `${data.pushedCount || selectedChanges.length}টি ফাইল নিরাপদে একসাথে GitHub-এ পুশ হয়েছে (${formatElapsedSec(pushElapsedSec)}) — Render Auto-Deploy চালু থাকলে নিজেই একবারে লাইভ হবে।`
+      );
+      void saveLogToFirebase(
+        'push',
+        msg.commitMessage || 'GitHub Batch Push',
+        `Pushed files: ${pushedList}${data.commitUrl ? ` (${data.commitUrl})` : ''}`
       );
       void loadRepo();
       void onRefreshStore?.();
@@ -564,11 +724,14 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
     try {
       const res = await fetch(
         `/api/admin/github/file?repo=${encodeURIComponent(repo)}&branch=${encodeURIComponent(branch)}&path=${encodeURIComponent(path)}`,
-        { headers: { Authorization: `Bearer ${adminToken}` } }
+        {
+          credentials: 'include',
+          headers: { Authorization: `Bearer ${adminToken}` },
+        }
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErrorMsg(data.error || 'ফাইল খোলা যায়নি।');
+        setErrorMsg(handleAdminAuthError(res.status, data.error || 'ফাইল খোলা যায়নি।'));
         return;
       }
       setSelectedPath(data.path || path);
@@ -589,6 +752,7 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
     try {
       const res = await fetch('/api/admin/ai/edit-file', {
         method: 'POST',
+        credentials: 'include',
         headers: authHeaders,
         body: JSON.stringify({
           filePath: selectedPath,
@@ -600,9 +764,10 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
       const data = await res.json().catch(() => ({}));
       const editElapsedSec = (Date.now() - editStartedAt) / 1000;
       if (!res.ok) {
-        setErrorMsg(data.error || 'Gemini এডিট ব্যর্থ হয়েছে।');
+        setErrorMsg(handleAdminAuthError(res.status, data.error || 'Gemini এডিট ব্যর্থ হয়েছে।'));
         return;
       }
+      setSessionExpired(false);
       if (typeof data.updatedContent === 'string') setContent(data.updatedContent);
       setEditorDiffPreview(String(data.diffPreview || ''));
       setEditorStats(data.stats || null);
@@ -624,6 +789,7 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
     try {
       const res = await fetch('/api/admin/github/push', {
         method: 'POST',
+        credentials: 'include',
         headers: authHeaders,
         body: JSON.stringify({
           repo: repo.trim(),
@@ -638,13 +804,19 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
       const data = await res.json().catch(() => ({}));
       const pushElapsedSec = (Date.now() - pushStartedAt) / 1000;
       if (!res.ok) {
-        setErrorMsg(data.error || 'GitHub পুশ ব্যর্থ হয়েছে।');
+        setErrorMsg(handleAdminAuthError(res.status, data.error || 'GitHub পুশ ব্যর্থ হয়েছে।'));
         return;
       }
+      setSessionExpired(false);
       if (data.newSha) setFileSha(data.newSha);
       setCommitUrl(data.commitUrl || '');
       setFeedback(
         `GitHub-এ নিরাপদে পুশ সম্পন্ন হয়েছে (${formatElapsedSec(pushElapsedSec)}) — Render Auto-Deploy চালু থাকলে নিজেই লাইভ হবে।`
+      );
+      void saveLogToFirebase(
+        'push',
+        commitMessage.trim() || `Update ${selectedPath}`,
+        `Pushed file: ${selectedPath}${data.commitUrl ? ` (${data.commitUrl})` : ''}`
       );
     } finally {
       setPushing(false);
@@ -691,13 +863,24 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
 
           <div className="flex flex-wrap items-center gap-2">
             {fbUser ? (
-              <button
-                type="button"
-                onClick={() => void signOut(auth)}
-                className="px-3 py-1.5 text-xs border border-zinc-300 rounded-lg hover:bg-zinc-50"
-              >
-                Firebase লগআউট
-              </button>
+              <>
+                {fbLogs.length > 0 && mode === 'chat' && (
+                  <button
+                    type="button"
+                    onClick={() => restoreLogsToChat(fbLogs, false)}
+                    className="px-3 py-1.5 text-xs font-medium border border-emerald-200 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg"
+                  >
+                    Firebase থেকে লোড ({fbLogs.length})
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void signOut(auth)}
+                  className="px-3 py-1.5 text-xs border border-zinc-300 rounded-lg hover:bg-zinc-50"
+                >
+                  Firebase লগআউট
+                </button>
+              </>
             ) : (
               <button
                 type="button"
@@ -754,6 +937,47 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore }: AdminAiEditor
             </button>
           )}
         </div>
+
+        {sessionExpired && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <span>অ্যাডমিন সেশনের মেয়াদ শেষ হয়েছে (সার্ভার রিস্টার্ট হয়েছে)। আবার লগইন করলেই AI চ্যাট চালু হবে।</span>
+            {onSessionExpired && (
+              <button
+                type="button"
+                onClick={onSessionExpired}
+                className="px-3 py-1 bg-amber-700 hover:bg-amber-800 text-white font-semibold rounded-md"
+              >
+                আবার লগইন করুন
+              </button>
+            )}
+          </div>
+        )}
+
+        {fbRuleBlocked && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900">
+            <span>Firebase Rules এখনো পাবলিশ করা হয়নি (Ronju প্রোজেক্টে)।</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(FIRESTORE_RULES_SNIPPET);
+                  setFeedback('Firestore Rules কপি হয়েছে! এখন Firebase Console-এ পেস্ট করে Publish দিন।');
+                }}
+                className="px-2.5 py-1 bg-blue-700 hover:bg-blue-800 text-white font-medium rounded-md"
+              >
+                Rules কপি করুন
+              </button>
+              <a
+                href="https://console.firebase.google.com/project/ronju-b33f3/firestore/rules"
+                target="_blank"
+                rel="noreferrer"
+                className="underline font-medium inline-flex items-center gap-1"
+              >
+                Rules পেজ খুলুন <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+          </div>
+        )}
 
         {feedback && <p className="text-xs text-emerald-700 font-medium">{feedback}</p>}
         {errorMsg && <p className="text-xs text-red-700 font-medium">{errorMsg}</p>}
