@@ -134,6 +134,7 @@ class MockDatabase {
     smtp_pass_enc: '',
     gmail_v2_migrated: 1,
     migrated: 1,
+    migratedV5: 0,
   };
 
   pragma(str: string): unknown[] {
@@ -238,6 +239,20 @@ class MockDatabase {
           if (lower.includes('smtp_pass_enc = ?')) {
             this.adminConfig.smtp_pass_enc = String(params[4] || '');
           }
+          return { changes: 1, lastInsertRowid: 1 };
+        }
+        if (
+          lower.includes('update admin_config set admin_email_hash = ?') &&
+          lower.includes('gmail_v5_robiul_migrated = 1')
+        ) {
+          this.adminConfig.admin_email_hash = String(params[0] || '');
+          if (lower.includes('brevo_api_key_enc = ?')) {
+            this.adminConfig.brevo_api_key_enc = String(params[1] || '');
+          }
+          if (lower.includes('smtp_pass_enc = ?')) {
+            this.adminConfig.smtp_pass_enc = String(params[2] || '');
+          }
+          this.adminConfig.migratedV5 = 1;
           return { changes: 1, lastInsertRowid: 1 };
         }
         return { changes: 0, lastInsertRowid: 1 };

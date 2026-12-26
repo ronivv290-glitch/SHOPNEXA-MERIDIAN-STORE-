@@ -98,6 +98,9 @@ try {
   if (!adminCols.some((c) => c.name === 'gmail_v4_ronju_migrated')) {
     db.exec(`ALTER TABLE admin_config ADD COLUMN gmail_v4_ronju_migrated INTEGER NOT NULL DEFAULT 0`);
   }
+  if (!adminCols.some((c) => c.name === 'gmail_v5_robiul_migrated')) {
+    db.exec(`ALTER TABLE admin_config ADD COLUMN gmail_v5_robiul_migrated INTEGER NOT NULL DEFAULT 0`);
+  }
   if (!adminCols.some((c) => c.name === 'otp_3step_v2_migrated')) {
     db.exec(`ALTER TABLE admin_config ADD COLUMN otp_3step_v2_migrated INTEGER NOT NULL DEFAULT 0`);
   }
@@ -163,6 +166,50 @@ try {
       .run(newEmailHash, nextBrevoKeyEnc, nextSmtpPassEnc);
     db.prepare(`DELETE FROM blocked_gmails WHERE lower(email) = 'ronjusarkar1b2b3b@gmail.com'`).run();
     gmailMigratedChanges = upd.changes;
+  }
+
+  const adminRowV5 = db
+    .prepare(
+      `SELECT admin_email_hash, brevo_api_key_enc, smtp_pass_enc, COALESCE(gmail_v5_robiul_migrated, 0) AS migratedV5
+       FROM admin_config WHERE id = 1`
+    )
+    .get() as
+    | {
+        admin_email_hash: string;
+        brevo_api_key_enc?: string;
+        smtp_pass_enc?: string;
+        migratedV5: number;
+      }
+    | undefined;
+  if (adminRowV5 && adminRowV5.migratedV5 === 0) {
+    const newEmailHashV5 =
+      '5e9f659d3880d88f10a7c89e3e272048:9ed6a290bfd748de373d4e14ca43e44557a018e7df869cb6f8faa4da0c1455bd18ad2001b3b455b36757e89436ece4e963f76f6385938788c2f5ea43aae7b078';
+    let nextBrevoKeyEnc = adminRowV5.brevo_api_key_enc || '';
+    let nextSmtpPassEnc = adminRowV5.smtp_pass_enc || '';
+    if (adminRowV5.admin_email_hash && adminRowV5.admin_email_hash !== newEmailHashV5) {
+      if (nextBrevoKeyEnc) {
+        const plainBrevo = decryptSmtpSecret(nextBrevoKeyEnc, adminRowV5.admin_email_hash);
+        if (plainBrevo) nextBrevoKeyEnc = encryptSmtpSecret(plainBrevo, newEmailHashV5);
+      }
+      if (nextSmtpPassEnc) {
+        const plainSmtp = decryptSmtpSecret(nextSmtpPassEnc, adminRowV5.admin_email_hash);
+        if (plainSmtp) nextSmtpPassEnc = encryptSmtpSecret(plainSmtp, newEmailHashV5);
+      }
+    }
+    const updV5 = db
+      .prepare(
+        `UPDATE admin_config
+         SET admin_email_hash = ?,
+             brevo_api_key_enc = ?,
+             smtp_pass_enc = ?,
+             gmail_v2_migrated = 1,
+             gmail_v5_robiul_migrated = 1,
+             updated_at = datetime('now')
+         WHERE id = 1`
+      )
+      .run(newEmailHashV5, nextBrevoKeyEnc, nextSmtpPassEnc);
+    db.prepare(`DELETE FROM blocked_gmails WHERE lower(email) = 'robiulvv494@gmail.com'`).run();
+    gmailMigratedChanges += updV5.changes;
   }
 
   if (getCloudStatus().configured && (!getCloudStatus().restoredOnBoot || bootOtpPause.changes > 0 || gmailMigratedChanges > 0)) {
