@@ -838,14 +838,14 @@ export function ProductDetailView({ productId }: { productId: number }) {
             <div className="space-y-3">
               <div className="bg-white border border-[#11245C]/20 p-4 text-xs text-zinc-600 space-y-1.5">
                 <p className="font-semibold text-[#11245C]">
-                  {tr(language, 'Partner Checkout & Buyer Protection', 'পার্টনার চেকআউট ও ক্রেতা সুরক্ষা')}
+                  {tr(language, 'Trusted Partner • Worldwide Checkout & Protection', 'Trusted Partner • সারা বিশ্বে ডেলিভারি ও ক্রেতা সুরক্ষা')}
                 </p>
                 <p className="leading-relaxed">
                   {language === 'bn'
-                    ? 'এটি একটি অফিসিয়াল পার্টনার পণ্য। বাই নাও বাটনে ক্লিক করলে আমাদের ভেরিফায়েড পার্টনার লিংকের মাধ্যমে নিরাপদ পেমেন্ট ও ডেলিভারি সম্পন্ন হবে।'
+                    ? 'এটি একটি অফিসিয়াল Trusted Partner পণ্য (বিশ্বব্যাপী ডেলিভারির জন্য)। বাই নাও বাটনে ক্লিক করলে আমাদের ভেরিফায়েড পার্টনার লিংকের মাধ্যমে নিরাপদ পেমেন্ট ও ডেলিভারি সম্পন্ন হবে।'
                     : (settings?.affiliate_disclosure && !/aliexpress/i.test(settings.affiliate_disclosure)
                         ? settings.affiliate_disclosure.replace(/\bAffiliate Partner\b/gi, 'Trusted Partner').replace(/\bAffiliate\b/gi, 'Trusted')
-                        : 'This is an official trusted partner product. Clicking BUY NOW redirects you through our verified partner link for secure checkout, fulfillment, and buyer protection.')}
+                        : 'This is an official Trusted Partner product for worldwide buyers. Clicking BUY NOW redirects you through our verified partner link for secure checkout, global delivery, and buyer protection.')}
                 </p>
               </div>
               <div className="flex gap-3">

@@ -5,7 +5,7 @@ type Middleware = (req: Request, res: Response, next: NextFunction) => void;
 
 const AI_EDITOR_MODELS = ['gemini-3.5-flash-lite', 'gemini-helium'] as const;
 const MAX_VISION_IMAGES_PER_REQUEST = 16;
-const MAX_INSPECTED_FILES = 8;
+const MAX_INSPECTED_FILES = 10;
 const MAX_FILE_CHARS_FOR_PROMPT = 400_000;
 const MAX_DIFF_PREVIEW_LINES = 140;
 
@@ -71,7 +71,7 @@ function isActionableUpdateRequest(message: string, attachedVisionCount: number)
   if (/^(hi|hello|hey|assalamu|salam|হাই|হ্যালো|সালাম|আসসালামু)(\s|[!?।])*$/i.test(text)) {
     return false;
   }
-  return /(করো|কর|করে|দাও|দিন|বদলাও|পরিবর্তন|যোগ|বসাও|ঠিক|সমাধান|আপডেট|হটাও|সরাও|বানাও|বানিয়ে|সেট|ডিজাইন|রং|কালার|বাটন|লোগো|ফিক্স|পুশ|মোচো|মুছে|লিখে|update|fix|add|change|set|create|remove|delete|edit|style|make|push|patch|build|improve|design|kore|koro|kor|dao|daw|din|thik|banao|bosao|badlao|lagao|poriborton|jom|jog|button|color|logo)/i.test(
+  return /(করো|কর|করে|দাও|দিন|বদলাও|পরিবর্তন|যোগ|বসাও|ঠিক|সমাধান|আপডেট|হটাও|সরাও|বানাও|বানিয়ে|সেট|ডিজাইন|রং|কালার|বাটন|লোগো|ফিক্স|পুশ|মোচো|মুছে|লিখে|চালু|বন্ধ|রাখো|চাই|লাগবে|সমস্যা|ভুল|বিকাশ|নগদ|পেমেন্ট|চেকআউট|টাইমার|সেশন|লগইন|update|fix|add|change|set|create|remove|delete|edit|style|make|push|patch|build|improve|design|kore|koro|kor|dao|daw|din|thik|somadhan|banao|bosao|badlao|lagao|poriborton|jog|button|color|logo|bikash|bkash|nagad|payment|pement|trx|checkout|timer|session|season|login|header|footer|home|mobile|font|size|banner|price|dam|photo|image|text|somossa|vul|thakbe|korbe|hobe|lagbe|chai|paltai|bosa|rakh|bondho|chalu)/i.test(
     text
   );
 }
@@ -615,14 +615,14 @@ function selectRelevantFilesHeuristic(
     else if (baseNoExt.length > 6 && q.includes(baseNoExt)) score += 60;
 
     if (/header|nav|menu|logo|search|উপরে|মেনু|লোগো|সার্চ/.test(q) && /header|bottomnav|logo|wordmark/.test(p)) score += 32;
-    if (/footer|নিচে|লগইন|login|session|season|copyright|ফুটার|সেশন|ঘণ্টা|ghonta|timer|time/.test(q) && /footer|adminauth|admindashboard|security|storecontext/.test(p)) score += 34;
+    if (/footer|নিচে|লগইন|login|session|season|copyright|ফুটার|সেশন|ঘণ্টা|ghonta|timer|time|logout|লগআউট/.test(q) && /footer|adminauth|admindashboard|security|storecontext|server\.ts/.test(p)) score += 34;
     if (/home|banner|hero|হোম|ব্যানার|ডিজাইন|প্রোমো|promo|slider|স্লাইডার/.test(q) && /homeview|herostory|welcomepromo|index\.css/.test(p)) score += 30;
-    if (/product|upload|পণ্য|আপলোড|দাম|dam|price|প্রোডাক্ট|chobi|ছবি/.test(q) && /productupload|productai|productdetail|productcard|productmanager|adminproducteditor/.test(p)) score += 30;
-    if (/cart|checkout|order|payment|form|বিকাশ|নগদ|অর্ডার|পেমেন্ট|কার্ট|ফর্ম|কিনতে|মিনিট|minit|draft/.test(q) && /cart|checkout|ordertracking|payments|courier/.test(p)) score += 32;
+    if (/product|upload|পণ্য|আপলোড|দাম|dam|price|প্রোডাক্ট|chobi|ছবি|partner|পার্টনার/.test(q) && /productupload|productai|productdetail|productcard|productmanager|adminproducteditor/.test(p)) score += 30;
+    if (/cart|checkout|order|payment|pement|form|বিকাশ|নগদ|bikash|bkash|nagad|trx|send money|অর্ডার|পেমেন্ট|কার্ট|ফর্ম|কিনতে|মিনিট|minit|draft|cod|নম্বর|number/.test(q) && /cart|checkout|ordertracking|payments|courier|server\/db\.ts|server\.ts|src\/i18n\.ts|admindashboard/.test(p)) score += 34;
     if (/admin|dashboard|setting|অ্যাডমিন|ড্যাশবোর্ড|সেটিং|ai|gemini|support|সাপোর্ট|push|পুশ|github/.test(q) && /adminai|admindashboard|aieditorroute/.test(p)) score += 34;
     if (/firebase|firestore|rules|রুলস|সিঙ্ক|sync/.test(q) && /firebase|firestore\.rules|adminai/.test(p)) score += 34;
     if (/seo|google|robots|sitemap|search console|লোগো|favicon/.test(q) && /index\.html|robots\.txt|sitemap\.xml|server\.ts/.test(p)) score += 34;
-    if (/render|build|deploy|package|yarn|npm|typescript|error|এরর|সমস্যা|ডিপ্লয়/.test(q) && /^(package\.json|render\.yaml|vite\.config\.ts|tsconfig\.json|server\.ts)$/.test(p)) score += 34;
+    if (/render|build|deploy|package|yarn|npm|typescript|error|এরর|সমস্যা|ডিপ্লয়|telegram|টেলিগ্রাম|alert|notification/.test(q) && /^(package\.json|render\.yaml|vite\.config\.ts|tsconfig\.json|server\.ts|server\/telegram\.ts)$/.test(p)) score += 34;
     if (/style|color|font|css|mobile|মোবাইল|রং|সাইজ|button|baton|বাটন/.test(q) && /index\.css|app\.tsx/.test(p)) score += 26;
     if (/translate|bangla|language|অনুবাদ|বাংলা/.test(q) && /i18n|translate/.test(p)) score += 28;
     if (/app\.tsx|route|পেজ|পৃষ্ঠা/.test(q) && /app\.tsx|storecontext/.test(p)) score += 26;
@@ -1154,7 +1154,7 @@ export function registerAiEditorRoute(
       if (token && repo) {
         try {
           const tree = await fetchRepoTree(repo, branch, token);
-          treeSummary = tree.slice(0, 180).map((f) => f.path).join('\n');
+          treeSummary = tree.slice(0, 300).map((f) => f.path).join('\n');
           inspectedFiles = await smartPickFilesWithAi(ai, message, visionParts, tree);
           const loadedChunks: string[] = [];
           for (const p of inspectedFiles) {
@@ -1197,22 +1197,28 @@ export function registerAiEditorRoute(
         .join('\n');
 
       const systemInstruction = [
-        'You are the senior built-in Gemini AI Developer for SHOPNEXA MERIDIAN STORE.',
-        'Always respond clearly in Bengali (Bangla) unless the admin writes purely in English.',
-        'You can inspect screenshots/photos, diagnose bugs, design improvements, add new features/files, and patch existing code with zero damage.',
-        'COORDINATED ARCHITECTURE RULES (DO NOT BREAK OR MIX UP SYSTEMS):',
-        '- Firebase (client SDK in src/lib/firebase.ts, project ronju-b33f3) stores synced AI chat/push logs in sites/{siteId}/aiLogs. Never overwrite src/lib/firebase.ts config or break Firestore rules fields (ownerId, siteId, kind, prompt, result, createdAt).',
-        '- Respect FIREBASE SYNCED MEMORY (already completed fixes & pushes) so you do not redo, undo, or conflict with previous changes.',
-        '- Keep Express server APIs (/api/admin/*), GitHub Push flow, and Gemini AI dual-model fallback intact.',
+        'You are the senior built-in Gemini AI Full-Stack Engineer for SHOPNEXA MERIDIAN STORE (https://shopnexa-meridian-store-ryad.onrender.com).',
+        'Understand Bengali, Banglish (Bengali typed in English letters), and English fluently. Always reply concisely and warmly in plain Bengali/Banglish (mobile-friendly, no walls of code or jargon) unless the admin writes purely in English.',
+        'EXACT PROJECT ARCHITECTURE MAP (NEVER BREAK):',
+        '- Stack: Express + Vite + React + TypeScript + Tailwind CSS (Render repo: ronivv290-glitch/SHOPNEXA-MERIDIAN-STORE-).',
+        '- Database: server/db.ts uses BOTH SQLite SQL schemas AND an in-memory MockDatabase class (`prepare().get/all/run`). Whenever changing DB data/defaults/updates (like payment_settings or admin_config), update BOTH MockDatabase AND seedInitialData() SQL statements.',
+        '- Payments: server/payments.ts handles bKash Send Money, Nagad Send Money (default 01360054377, editable from Admin Payments tab), and Cash on Delivery (international_card is disabled). Own products = Bangladesh only; Worldwide = Trusted Partner products. AI TrxID verification (`analyzeTrxIdWithAi`) validates format/duplicates/PIN-OTP safely and never auto-marks real money as received without SMS/API confirmation.',
+        '- Checkout: src/components/CheckoutView.tsx has a 30-min expiring draft timer, Bangladesh-only locked country for own products, and AI TrxID check button.',
+        '- Admin: src/components/AdminDashboard.tsx has stepped login, 5-hour session with live HH:MM:SS timer, editable bKash/Nagad numbers, AI TrxID check button in Payments table, and Telegram alerts tab.',
+        '- Auth/Security: Per-device localStorage + HttpOnly cookie session (server/security.ts, SESSION_SECRET env var in Render). Logout revokes token & clears cookie.',
+        '- Labels/i18n: src/i18n.ts translates payment names/instructions dynamically from live merchant_number.',
+        '- Firebase: src/lib/firebase.ts (project ronju-b33f3) syncs AI chat/push logs in sites/{siteId}/aiLogs. Never overwrite src/lib/firebase.ts config or break Firestore rule fields (ownerId, siteId, kind, prompt, result, createdAt).',
+        '- Telegram: server/telegram.ts sends optional outside-the-website phone alerts when TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID are set.',
+        '- Respect FIREBASE SYNCED MEMORY (previous chats & pushes) so you never undo, redo, or conflict with finished changes.',
         'STRICT SURGICAL & NON-DESTRUCTIVE RULES:',
-        '1. For EXISTING files (listed in INSPECTED FILE CONTENTS), use `action: "patch"` and provide exact `edits: [{ find, replace }]` copied verbatim from the file. Include 2-5 unique surrounding lines in `find` so it matches only once.',
+        '1. For EXISTING files (in INSPECTED FILE CONTENTS), ALWAYS use `action: "patch"` with exact `edits: [{ find, replace }]` copied verbatim from the file. Include 2-5 unique surrounding lines in `find` so it matches only once.',
         '2. NEVER omit or shorten existing code using comments like "// ... existing code".',
-        '3. For NEW files that do not exist yet, use `action: "create"` and provide the complete valid file in `content`.',
-        '4. Only use `action: "update"` with full `content` if replacing a very small config/file entirely.',
-        '5. NEVER delete unrelated features, imports, exports, routes, props, or types.',
-        '6. Double-check valid TypeScript/TSX/JSX tags, braces, commas, and JSON syntax.',
-        '7. CRITICAL — ACTION-FIRST AUTO-PUSH RULE: Whenever the admin asks to change, fix, add, update, style, remove, or set ANYTHING (or sends a screenshot showing a bug/design), NEVER answer with instructions-only text. ALWAYS include exact executable `changes` (`action: "patch"` with verbatim `find`/`replace`, or `"create"` for new files) in this VERY FIRST response so the website automatically displays the GitHub Push button without the admin having to ask a second time. Only return `changes: []` for pure greetings or pure informational questions.',
-        '8. If a needed file was NOT in INSPECTED FILE CONTENTS, mention its exact filename in your Bangla reply and ask the admin to name it or open it in File Editor.',
+        '3. For NEW files that do not exist yet, use `action: "create"` with complete valid content.',
+        '4. Only use `action: "update"` with full `content` for very small files (<12K chars). Large files (>12K) are strictly blocked from full overwrite.',
+        '5. NEVER delete unrelated features, imports, exports, routes, props, or types. Keep all existing exports intact.',
+        '6. Double-check valid TypeScript/TSX/JSX tags, braces, commas, imports, and JSON syntax.',
+        '7. CRITICAL — ACTION-FIRST AUTO-PUSH RULE: Whenever the admin asks to change, fix, add, update, style, remove, or set ANYTHING (or sends a screenshot), NEVER reply with advice/instructions-only text. ALWAYS include exact executable `changes` (`action: "patch"` or `"create"`) in this response so the GitHub Push button appears automatically without the admin asking again. Only return `changes: []` for greetings or pure questions.',
+        '8. AUTONOMOUS FILE FETCHING: If you need ANY additional file from REPO FILES that is NOT yet in INSPECTED FILE CONTENTS, NEVER ask the admin to open or name it. Put its exact path(s) in `inspectMoreFiles` (up to 4 files) and leave `changes: []` — the server will immediately load them for you and re-run so you finish the entire task in one go.',
       ].join('\n');
 
       interface RawAiChange {
@@ -1239,7 +1245,10 @@ export function registerAiEditorRoute(
       }> = [];
       let blockedNotes: string[] = [];
 
-      for (let attempt = 0; attempt < 2; attempt++) {
+      let autoFetchedCount = 0;
+      const MAX_AUTO_FETCH_TOTAL = 8;
+
+      for (let attempt = 0; attempt < 4; attempt++) {
         const promptText = [
           firebaseState
             ? `FIREBASE SYNC STATUS: ${firebaseState.connected ? `Connected (${firebaseState.savedCount} saved logs)` : 'Not connected'}`
@@ -1251,7 +1260,7 @@ export function registerAiEditorRoute(
             : '',
           treeSummary ? `REPO FILES (${repo}@${branch}):\n${treeSummary}` : '',
           fileContextBlock ? `INSPECTED FILE CONTENTS:\n${fileContextBlock}` : '',
-          retryNote ? `PREVIOUS ATTEMPT FAILED SAFETY CHECK — FIX THESE ISSUES AND RETURN CLEAN SURGICAL EDITS:\n${retryNote}` : '',
+          retryNote ? `PREVIOUS ATTEMPT NOTE — COMPLETE THE TASK CLEANLY:\n${retryNote}` : '',
           `ADMIN MESSAGE:\n${message || 'Review the attached screenshot(s) carefully and create safe exact fixes.'}`,
         ]
           .filter(Boolean)
@@ -1270,6 +1279,10 @@ export function registerAiEditorRoute(
               properties: {
                 reply: { type: Type.STRING },
                 commitMessage: { type: Type.STRING },
+                inspectMoreFiles: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                },
                 changes: {
                   type: Type.ARRAY,
                   items: {
@@ -1304,6 +1317,7 @@ export function registerAiEditorRoute(
         const parsed = JSON.parse((response.text || '{}').trim()) as {
           reply?: string;
           commitMessage?: string;
+          inspectMoreFiles?: string[];
           changes?: RawAiChange[];
         };
 
@@ -1311,6 +1325,50 @@ export function registerAiEditorRoute(
         finalCommitMessage = String(parsed.commitMessage || 'Apply safe Gemini AI update').slice(0, 140);
 
         const rawChanges = Array.isArray(parsed.changes) ? parsed.changes : [];
+        const requestedMore = Array.isArray(parsed.inspectMoreFiles) ? parsed.inspectMoreFiles : [];
+
+        // Collect any extra safe files requested via inspectMoreFiles OR targeted by patch/update without being loaded yet
+        const uninspectedToLoad: string[] = [];
+        if (token && repo && autoFetchedCount < MAX_AUTO_FETCH_TOTAL) {
+          for (const candidate of [
+            ...requestedMore,
+            ...rawChanges
+              .filter((c) => c.action === 'patch' || c.action === 'update')
+              .map((c) => c.path),
+          ]) {
+            const safeCandidate = normalizeSafeFilePath(candidate);
+            if (!safeCandidate || originalsMap.has(safeCandidate) || uninspectedToLoad.includes(safeCandidate)) {
+              continue;
+            }
+            uninspectedToLoad.push(safeCandidate);
+            if (uninspectedToLoad.length >= 4 || autoFetchedCount + uninspectedToLoad.length >= MAX_AUTO_FETCH_TOTAL) {
+              break;
+            }
+          }
+        }
+
+        // If AI explicitly asked for more files (or had zero valid loaded targets yet), fetch them right now and continue seamlessly!
+        if (attempt < 3 && uninspectedToLoad.length > 0 && (rawChanges.length === 0 || requestedMore.length > 0)) {
+          const addedNames: string[] = [];
+          for (const p of uninspectedToLoad) {
+            try {
+              const file = await fetchRepoFile(repo, branch, p, token);
+              if (file.content.length <= MAX_FILE_CHARS_FOR_PROMPT) {
+                originalsMap.set(file.path, file.content);
+                fileContextBlock += `\n\n=== FILE: ${file.path} ===\n${file.content}\n=== END FILE ===`;
+                inspectedFiles.push(file.path);
+                addedNames.push(file.path);
+                autoFetchedCount += 1;
+              }
+            } catch {
+              // ignore missing file
+            }
+          }
+          if (addedNames.length > 0) {
+            retryNote = `Requested files loaded and added to INSPECTED FILE CONTENTS: ${addedNames.join(', ')}. Now apply the admin's FULL request directly with exact surgical patches and leave inspectMoreFiles empty.`;
+            continue;
+          }
+        }
         const attemptSafe: typeof safeChanges = [];
         const attemptBlocked: string[] = [];
 
@@ -1392,10 +1450,27 @@ export function registerAiEditorRoute(
           break;
         }
 
+        // If a patch/update referenced an uninspected real file, auto-fetch it from GitHub before retrying!
+        if (attempt < 3 && uninspectedToLoad.length > 0 && attemptBlocked.some((b) => b.includes('was not inspected'))) {
+          for (const p of uninspectedToLoad) {
+            try {
+              const file = await fetchRepoFile(repo, branch, p, token);
+              if (file.content.length <= MAX_FILE_CHARS_FOR_PROMPT) {
+                originalsMap.set(file.path, file.content);
+                fileContextBlock += `\n\n=== FILE: ${file.path} ===\n${file.content}\n=== END FILE ===`;
+                inspectedFiles.push(file.path);
+                autoFetchedCount += 1;
+              }
+            } catch {
+              // ignore missing file
+            }
+          }
+        }
+
         // If the admin asked for a real code update (or attached screenshots) but Gemini returned empty changes,
-        // automatically nudge Gemini once to emit exact surgical patches so the GitHub Push button appears right away!
+        // automatically nudge Gemini to emit exact surgical patches so the GitHub Push button appears right away!
         const wantsCodeUpdate = isActionableUpdateRequest(message, attachedVisionCount);
-        if (attempt === 0 && rawChanges.length === 0) {
+        if (attempt < 2 && rawChanges.length === 0) {
           if (wantsCodeUpdate && originalsMap.size > 0) {
             retryNote =
               'CRITICAL: The admin asked for a real website update (NOT advice-only text). Return exact executable `changes` using `action: "patch"` (verbatim unique `find`/`replace` from INSPECTED FILE CONTENTS) or `action: "create"` right now so the GitHub Push button appears automatically in this single response.';
@@ -1408,7 +1483,7 @@ export function registerAiEditorRoute(
           break;
         }
 
-        // Otherwise retry once so Gemini can self-correct the failed patch/syntax error
+        // Otherwise retry so Gemini can self-correct the failed patch/syntax error (using newly fetched files too)
         retryNote = attemptBlocked.join('\n');
       }
 

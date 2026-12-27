@@ -424,13 +424,13 @@ export function HomeView({ initialSection }: { initialSection?: string }) {
           <div className="space-y-2">
             <Globe className="w-5 h-5 text-[#11245C]" />
             <h3 className="text-sm sm:text-[15px] font-semibold text-zinc-900">
-              {tr(language, 'Worldwide & Bangladesh Delivery', 'সারা বাংলাদেশ ও বিশ্বে ডেলিভারি')}
+              {tr(language, 'Bangladesh (Own) & Worldwide (Trusted Partner)', 'বাংলাদেশ (নিজস্ব) ও বিশ্ব (Trusted Partner)')}
             </h3>
             <p className="text-xs sm:text-[13px] text-zinc-700 leading-relaxed">
               {tr(
                 language,
-                'Dynamic division, district, upazila, thana, post office & village support across Bangladesh plus global express shipping.',
-                'বাংলাদেশের প্রতিটি বিভাগ, জেলা, উপজেলা, থানা, ডাকঘর ও গ্রাম পর্যায়ে ডেলিভারি এবং আন্তর্জাতিক এক্সপ্রেস শিপিং সুবিধা।'
+                'Own products deliver nationwide across Bangladesh. Worldwide orders are fulfilled through verified Trusted Partner products.',
+                'আমাদের নিজস্ব পণ্য সারা বাংলাদেশে ডেলিভারি হয়। সারা বিশ্বের অর্ডারের জন্য ভেরিফায়েড Trusted Partner পণ্য রয়েছে।'
               )}
             </p>
           </div>

@@ -266,6 +266,8 @@ export function AdminDashboard() {
 
   const [adminDisplayName, setAdminDisplayName] = useState('');
   const [adminSessionRemainingSec, setAdminSessionRemainingSec] = useState<number>(0);
+  const [trxCheckBusyId, setTrxCheckBusyId] = useState<number | null>(null);
+  const [trxCheckResults, setTrxCheckResults] = useState<Record<number, { verdict: string; note: string }>>({});
   const [zipBusy, setZipBusy] = useState(false);
   const [githubZipBusy, setGithubZipBusy] = useState(false);
   const [restoreFile, setRestoreFile] = useState<File | null>(null);
@@ -3895,12 +3897,21 @@ export function AdminDashboard() {
             <div className="space-y-6 text-xs">
               <div className="bg-white border border-zinc-200 p-6 space-y-4">
                 <h2 className="font-display text-2xl font-semibold text-zinc-900">
-                  {tr(language, 'Payment Gateways (bKash, Nagad, COD, International)', 'পেমেন্ট গেটওয়ে (বিকাশ, নগদ, ক্যাশ অন ডেলিভারি, কার্ড)')}
+                  {tr(language, 'Payment Gateways (bKash, Nagad, Cash on Delivery)', 'পেমেন্ট গেটওয়ে (বিকাশ, নগদ, ক্যাশ অন ডেলিভারি)')}
                 </h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {paymentData.settings.map((gw) => (
+                <p className="text-xs text-zinc-600">
+                  {tr(
+                    language,
+                    'Own products accept Bangladesh payments via bKash, Nagad, and Cash on Delivery only. Worldwide products are handled via Trusted Partner.',
+                    'নিজস্ব পণ্যের জন্য শুধু বাংলাদেশে বিকাশ, নগদ ও ক্যাশ অন ডেলিভারি চালু থাকবে। সারা বিশ্বের জন্য Trusted Partner পণ্য ব্যবহৃত হবে।'
+                  )}
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {paymentData.settings
+                    .filter((gw) => ['bkash', 'nagad', 'cod'].includes(gw.gateway))
+                    .map((gw) => (
                     <div key={gw.gateway} className="border border-zinc-200 bg-[#F5F7FA] p-4 space-y-3">
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-sm text-zinc-900">
                           {translatePaymentGatewayName(gw.gateway, gw.display_name, language)}
                         </span>
@@ -3908,8 +3919,8 @@ export function AdminDashboard() {
                           {gw.env_configured
                             ? tr(language, 'Server API Active', 'সার্ভার এপিআই সক্রিয়')
                             : gw.merchant_number
-                            ? tr(language, `Send Money Active (${gw.merchant_number})`, `সেন্ড মানি সক্রিয় (${gw.merchant_number})`)
-                            : tr(language, 'TrxID Verification Active', 'ট্রানজেকশন আইডি যাচাই সক্রিয়')}
+                            ? tr(language, `Active (${gw.merchant_number})`, `চালু (${gw.merchant_number})`)
+                            : tr(language, 'Active', 'চালু')}
                         </span>
                       </div>
                       <div className="flex gap-4 text-zinc-700">
@@ -3929,37 +3940,49 @@ export function AdminDashboard() {
                           />
                           <span>{tr(language, 'Enabled', 'চালু')}</span>
                         </label>
-                        <label className="flex items-center gap-1.5 cursor-pointer">
+                        {gw.gateway !== 'cod' && (
+                          <label className="flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={gw.sandbox_mode}
+                              onChange={(e) =>
+                                setPaymentData((prev) => ({
+                                  ...prev,
+                                  settings: prev.settings.map((s) =>
+                                    s.gateway === gw.gateway ? { ...s, sandbox_mode: e.target.checked } : s
+                                  ),
+                                }))
+                              }
+                              className="accent-[#11245C]"
+                            />
+                            <span>{tr(language, 'Sandbox Mode', 'টেস্ট / স্যান্ডবক্স মোড')}</span>
+                          </label>
+                        )}
+                      </div>
+                      {gw.gateway !== 'cod' && (
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-semibold text-zinc-700">
+                            {gw.gateway === 'bkash'
+                              ? tr(language, 'bKash Number (Editable)', 'বিকাশ নম্বর (এডিট করুন)')
+                              : tr(language, 'Nagad Number (Editable)', 'নগদ নম্বর (এডিট করুন)')}
+                          </label>
                           <input
-                            type="checkbox"
-                            checked={gw.sandbox_mode}
-                            onChange={(e) =>
+                            type="tel"
+                            placeholder="01360054377"
+                            value={gw.merchant_number}
+                            onChange={(e) => {
+                              const nextNum = e.target.value;
                               setPaymentData((prev) => ({
                                 ...prev,
                                 settings: prev.settings.map((s) =>
-                                  s.gateway === gw.gateway ? { ...s, sandbox_mode: e.target.checked } : s
+                                  s.gateway === gw.gateway ? { ...s, merchant_number: nextNum } : s
                                 ),
-                              }))
-                            }
-                            className="accent-[#11245C]"
+                              }));
+                            }}
+                            className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-2.5 py-2 font-mono text-sm focus:border-[#11245C] focus:outline-none"
                           />
-                          <span>{tr(language, 'Sandbox Mode', 'টেস্ট / স্যান্ডবক্স মোড')}</span>
-                        </label>
-                      </div>
-                      <input
-                        type="text"
-                        placeholder={tr(language, 'Merchant Wallet Number (optional)', 'মার্চেন্ট ওয়ালেট নম্বর (ঐচ্ছিক)')}
-                        value={gw.merchant_number}
-                        onChange={(e) =>
-                          setPaymentData((prev) => ({
-                            ...prev,
-                            settings: prev.settings.map((s) =>
-                              s.gateway === gw.gateway ? { ...s, merchant_number: e.target.value } : s
-                            ),
-                          }))
-                        }
-                        className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 font-mono focus:border-[#11245C] focus:outline-none"
-                      />
+                        </div>
+                      )}
                       <textarea
                         rows={2}
                         value={gw.instructions}
@@ -3976,10 +3999,24 @@ export function AdminDashboard() {
                       <button
                         type="button"
                         onClick={async () => {
+                          const cleanNum = (gw.merchant_number || '').trim();
+                          const nextInstructions =
+                            gw.gateway === 'bkash' || gw.gateway === 'nagad'
+                              ? (gw.instructions || '').replace(/\b01\d{9}\b/g, cleanNum || '01360054377')
+                              : gw.instructions;
                           const res = await fetch(`/api/admin/payments/${gw.gateway}`, {
                             method: 'PUT',
-                            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
-                            body: JSON.stringify(gw),
+                            credentials: 'include',
+                            headers: {
+                              'Content-Type': 'application/json',
+                              'X-Requested-With': 'XMLHttpRequest',
+                              ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
+                            },
+                            body: JSON.stringify({
+                              ...gw,
+                              merchant_number: cleanNum,
+                              instructions: nextInstructions,
+                            }),
                           });
                           const d = await res.json().catch(() => ({}));
                           if (res.ok) {
@@ -4018,10 +4055,14 @@ export function AdminDashboard() {
                         <th className="px-3 py-2">{tr(language, 'Transaction ID', 'ট্রানজেকশন আইডি')}</th>
                         <th className="px-3 py-2">{tr(language, 'Amount', 'পরিমাণ')}</th>
                         <th className="px-3 py-2">{tr(language, 'Status', 'অবস্থা')}</th>
+                        <th className="px-3 py-2">{tr(language, 'AI TrxID Check', 'AI TrxID যাচাই')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-200">
-                      {paymentData.records.map((r: any) => (
+                      {paymentData.records.map((r: any) => {
+                        const canCheck = (r.gateway === 'bkash' || r.gateway === 'nagad') && Boolean(r.transaction_id);
+                        const savedCheck = trxCheckResults[r.id];
+                        return (
                         <tr key={r.id}>
                           <td className="px-3 py-2 font-mono text-zinc-900">{r.order_number}</td>
                           <td className="px-3 py-2 uppercase text-zinc-600">
@@ -4032,8 +4073,74 @@ export function AdminDashboard() {
                           </td>
                           <td className="px-3 py-2 font-mono text-zinc-900">{formatPrice(r.amount)}</td>
                           <td className="px-3 py-2 uppercase font-semibold text-[#11245C]">{translatePaymentStatus(r.status, language)}</td>
+                          <td className="px-3 py-2 space-y-1 min-w-[200px]">
+                            {canCheck ? (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={trxCheckBusyId === r.id}
+                                  onClick={async () => {
+                                    setTrxCheckBusyId(r.id);
+                                    try {
+                                      const res = await fetch('/api/admin/payments/verify-trx', {
+                                        method: 'POST',
+                                        credentials: 'include',
+                                        headers: {
+                                          'Content-Type': 'application/json',
+                                          'X-Requested-With': 'XMLHttpRequest',
+                                          ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
+                                        },
+                                        body: JSON.stringify({
+                                          recordId: r.id,
+                                          gateway: r.gateway,
+                                          transactionId: r.transaction_id,
+                                          amount: r.amount,
+                                        }),
+                                      });
+                                      const d = await res.json().catch(() => ({}));
+                                      if (!res.ok) {
+                                        showToast(d.error || tr(language, 'AI check failed', 'AI যাচাই ব্যর্থ হয়েছে'), 'error');
+                                        return;
+                                      }
+                                      setTrxCheckResults((prev) => ({
+                                        ...prev,
+                                        [r.id]: {
+                                          verdict: d.verdict,
+                                          note: language === 'bn' ? d.reasonBn : d.reasonEn,
+                                        },
+                                      }));
+                                      void loadAllAdminData();
+                                    } finally {
+                                      setTrxCheckBusyId(null);
+                                    }
+                                  }}
+                                  className="px-2.5 py-1 bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-50 text-white text-[11px] font-semibold"
+                                >
+                                  {trxCheckBusyId === r.id
+                                    ? tr(language, 'Checking...', 'যাচাই হচ্ছে...')
+                                    : tr(language, 'Check with AI', 'AI যাচাই করুন')}
+                                </button>
+                                {(savedCheck?.note || r.notes) && (
+                                  <p
+                                    className={`text-[11px] leading-snug ${
+                                      savedCheck?.verdict === 'likely_valid' || String(r.notes || '').includes('ফরম্যাট সঠিক')
+                                        ? 'text-emerald-700'
+                                        : savedCheck?.verdict === 'invalid' || String(r.notes || '').includes('অবৈধ')
+                                        ? 'text-red-700'
+                                        : 'text-zinc-600'
+                                    }`}
+                                  >
+                                    {savedCheck?.note || r.notes}
+                                  </p>
+                                )}
+                              </>
+                            ) : (
+                              <span className="text-[11px] text-zinc-400">—</span>
+                            )}
+                          </td>
                         </tr>
-                      ))}
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -4422,12 +4529,23 @@ export function AdminDashboard() {
                       </label>
                     ))}
                   </div>
+                  <p className="text-[11px] text-zinc-600 bg-blue-50/70 border border-blue-200 px-3 py-2">
+                    {tr(
+                      language,
+                      'To receive instant bKash/Nagad Send Money TrxID & AI check alerts on your phone (outside the website), add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in Render Environment.',
+                      'কেউ বিকাশ/নগদ সেন্ড মানি TrxID দিলে সাথে সাথে ওয়েবসাইটের বাইরে আপনার মোবাইলে নোটিফিকেশন ও AI চেক রিপোর্ট পেতে Render Environment-এ TELEGRAM_BOT_TOKEN ও TELEGRAM_CHAT_ID যোগ করুন।'
+                    )}
+                  </p>
                   <button
                     type="button"
                     onClick={async () => {
                       const res = await fetch('/api/admin/telegram/test', {
                         method: 'POST',
-                        headers: { Authorization: `Bearer ${adminToken}` },
+                        credentials: 'include',
+                        headers: {
+                          'X-Requested-With': 'XMLHttpRequest',
+                          ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
+                        },
                       });
                       const d = await res.json();
                       showToast(

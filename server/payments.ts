@@ -125,3 +125,258 @@ export async function verifyGatewayTransaction(
     message: 'Transaction ID recorded and queued for merchant payment verification.',
   };
 }
+
+export interface TrxAiAnalysisResult {
+  transactionId: string;
+  gateway: 'bkash' | 'nagad';
+  verdict: 'likely_valid' | 'suspicious' | 'invalid';
+  riskLevel: 'low' | 'medium' | 'high';
+  formatValid: boolean;
+  isDuplicate: boolean;
+  looksLikePinOrOtp: boolean;
+  aiUsed: boolean;
+  aiError?: string;
+  reasonBn: string;
+  reasonEn: string;
+  manualNoteBn: string;
+  manualNoteEn: string;
+  checkedAt: string;
+}
+
+const OBVIOUS_FAKE_TRX_PATTERN = /(TEST|FAKE|DEMO|ABCD|XXXX|NONE|NULL|TRXID|SAMPLE|123456|000000|111111|999999)/i;
+
+export async function analyzeTrxIdWithAi(params: {
+  gateway: 'bkash' | 'nagad';
+  transactionId: string;
+  amount?: number;
+  isDuplicate?: boolean;
+}): Promise<TrxAiAnalysisResult> {
+  const gateway = params.gateway === 'nagad' ? 'nagad' : 'bkash';
+  const gwLabelBn = gateway === 'bkash' ? 'বিকাশ সেন্ড মানি' : 'নগদ সেন্ড মানি';
+  const gwLabelEn = gateway === 'bkash' ? 'bKash Send Money' : 'Nagad Send Money';
+  const cleanTrx = String(params.transactionId || '').trim().toUpperCase();
+  const isDuplicate = Boolean(params.isDuplicate);
+  const manualNoteBn = `চূড়ান্ত নিশ্চিতকরণের জন্য অনুগ্রহ করে আপনার ${gwLabelBn} SMS বা অ্যাপে টাকা জমা হয়েছে কিনা মিলিয়ে নিন।`;
+  const manualNoteEn = `For final confirmation, always verify actual receipt in your ${gwLabelEn} SMS or app before shipping.`;
+  const checkedAt = new Date().toISOString();
+
+  if (!cleanTrx) {
+    return {
+      transactionId: '',
+      gateway,
+      verdict: 'invalid',
+      riskLevel: 'high',
+      formatValid: false,
+      isDuplicate: false,
+      looksLikePinOrOtp: false,
+      aiUsed: false,
+      reasonBn: 'কোনো ট্রানজেকশন আইডি (TrxID) দেওয়া হয়নি।',
+      reasonEn: 'No Transaction ID (TrxID) was provided.',
+      manualNoteBn,
+      manualNoteEn,
+      checkedAt,
+    };
+  }
+
+  // Never accept 4-6 digit PIN/OTP values
+  const looksLikePinOrOtp = /^\d{4,6}$/.test(cleanTrx);
+  if (looksLikePinOrOtp) {
+    return {
+      transactionId: cleanTrx,
+      gateway,
+      verdict: 'invalid',
+      riskLevel: 'high',
+      formatValid: false,
+      isDuplicate,
+      looksLikePinOrOtp: true,
+      aiUsed: false,
+      reasonBn: 'এটি PIN বা OTP কোড মনে হচ্ছে! নিরাপত্তার জন্য কখনোই পিন/ওটিপি দেবেন না—আসল ট্রানজেকশন আইডি (TrxID) লিখুন।',
+      reasonEn: 'This looks like a PIN or OTP! Never enter your PIN/OTP—please enter the actual Transaction ID (TrxID).',
+      manualNoteBn,
+      manualNoteEn,
+      checkedAt,
+    };
+  }
+
+  if (isDuplicate) {
+    return {
+      transactionId: cleanTrx,
+      gateway,
+      verdict: 'invalid',
+      riskLevel: 'high',
+      formatValid: true,
+      isDuplicate: true,
+      looksLikePinOrOtp: false,
+      aiUsed: false,
+      reasonBn: 'এই TrxID আগে আরেকটি অর্ডারে ব্যবহৃত হয়েছে। একই ট্রানজেকশন আইডি দুবার ব্যবহার করা যাবে না।',
+      reasonEn: 'This TrxID has already been used in another order and cannot be reused.',
+      manualNoteBn,
+      manualNoteEn,
+      checkedAt,
+    };
+  }
+
+  const formatValid = /^[A-Z0-9]{8,12}$/.test(cleanTrx);
+  const repeatedChars = /(.)\1{4,}/.test(cleanTrx);
+  const obviousFake = OBVIOUS_FAKE_TRX_PATTERN.test(cleanTrx);
+  const onlyDigits = /^\d+$/.test(cleanTrx);
+  const onlyLetters = /^[A-Z]+$/.test(cleanTrx);
+
+  const deterministicSuspicious = repeatedChars || obviousFake || (onlyDigits && cleanTrx.length < 9) || onlyLetters;
+  let verdict: TrxAiAnalysisResult['verdict'] = !formatValid
+    ? 'invalid'
+    : deterministicSuspicious
+    ? 'suspicious'
+    : 'likely_valid';
+  let riskLevel: TrxAiAnalysisResult['riskLevel'] = !formatValid
+    ? 'high'
+    : deterministicSuspicious
+    ? 'high'
+    : 'low';
+  let reasonBn = !formatValid
+    ? `${gwLabelBn}-এর TrxID সাধারণত ৮-১২ অক্ষরের ইংরেজি বড় হাতের অক্ষর ও সংখ্যা হয়। সঠিক TrxID দিন।`
+    : deterministicSuspicious
+    ? 'এই TrxID-তে সন্দেহজনক প্যাটার্ন পাওয়া গেছে (যেমন বারবার একই অক্ষর বা সাধারণ শব্দ)। SMS থেকে হুবহু TrxID দিন।'
+    : `${gwLabelBn} TrxID-এর ফরম্যাট সঠিক আছে এবং আগে ব্যবহৃত হয়নি।`;
+  let reasonEn = !formatValid
+    ? `${gwLabelEn} TrxID is normally 8–12 uppercase letters and digits. Please double-check your SMS.`
+    : deterministicSuspicious
+    ? 'Suspicious pattern detected in this TrxID. Please copy the exact ID from your SMS.'
+    : `${gwLabelEn} TrxID format looks valid and is not a duplicate.`;
+
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  if (!apiKey) {
+    return {
+      transactionId: cleanTrx,
+      gateway,
+      verdict,
+      riskLevel,
+      formatValid,
+      isDuplicate: false,
+      looksLikePinOrOtp: false,
+      aiUsed: false,
+      aiError: 'GEMINI_API_KEY is missing in environment variables.',
+      reasonBn,
+      reasonEn,
+      manualNoteBn,
+      manualNoteEn,
+      checkedAt,
+    };
+  }
+
+  try {
+    const { GoogleGenAI } = await import('@google/genai');
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+
+    const interaction = await ai.interactions.create({
+      model: 'gemini-helium',
+      store: false,
+      system_instruction:
+        'You are a careful Bangladesh mobile-money (bKash Send Money / Nagad Send Money) TrxID format and fraud-pattern checker. ' +
+        'You CANNOT confirm whether actual money was received in the wallet—never claim money arrived or payment is settled. ' +
+        'Only assess whether the TrxID format looks realistic (bKash is usually 10 uppercase alphanumeric chars mixing letters & digits; Nagad is usually 8 uppercase alphanumeric chars) or suspicious/invalid. ' +
+        'Keep reasonBn (short natural Bengali) and reasonEn (short English) to 1 clear sentence each.',
+      input: JSON.stringify({
+        gateway: gwLabelEn,
+        trxId: cleanTrx,
+        amountUsd: typeof params.amount === 'number' && Number.isFinite(params.amount) ? Number(params.amount.toFixed(2)) : null,
+        length: cleanTrx.length,
+        formatValid,
+        hasLettersAndDigits: /[A-Z]/.test(cleanTrx) && /\d/.test(cleanTrx),
+        repeatedChars,
+        obviousFake,
+        isDuplicate: false,
+      }),
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            verdict: { type: 'string', enum: ['likely_valid', 'suspicious', 'invalid'] },
+            riskLevel: { type: 'string', enum: ['low', 'medium', 'high'] },
+            reasonBn: { type: 'string' },
+            reasonEn: { type: 'string' },
+          },
+          required: ['verdict', 'riskLevel', 'reasonBn', 'reasonEn'],
+        },
+      },
+      generation_config: {
+        thinking_level: 'low',
+      },
+    });
+
+    const rawJson = interaction.output_text?.trim();
+    if (!rawJson) {
+      throw new Error('Empty AI verification response');
+    }
+    const parsed = JSON.parse(rawJson) as {
+      verdict?: string;
+      riskLevel?: string;
+      reasonBn?: string;
+      reasonEn?: string;
+    };
+
+    // Keep strict deterministic floor (AI cannot downgrade invalid/suspicious patterns to safe)
+    const aiVerdict: TrxAiAnalysisResult['verdict'] =
+      parsed.verdict === 'invalid' || parsed.verdict === 'suspicious' || parsed.verdict === 'likely_valid'
+        ? parsed.verdict
+        : verdict;
+    const rank = { likely_valid: 0, suspicious: 1, invalid: 2 } as const;
+    if (rank[aiVerdict] > rank[verdict]) {
+      verdict = aiVerdict;
+    }
+
+    const aiRisk: TrxAiAnalysisResult['riskLevel'] =
+      parsed.riskLevel === 'low' || parsed.riskLevel === 'medium' || parsed.riskLevel === 'high'
+        ? parsed.riskLevel
+        : riskLevel;
+    const riskRank = { low: 0, medium: 1, high: 2 } as const;
+    if (riskRank[aiRisk] > riskRank[riskLevel]) {
+      riskLevel = aiRisk;
+    }
+
+    if (parsed.reasonBn && typeof parsed.reasonBn === 'string') {
+      reasonBn = parsed.reasonBn.trim().slice(0, 260);
+    }
+    if (parsed.reasonEn && typeof parsed.reasonEn === 'string') {
+      reasonEn = parsed.reasonEn.trim().slice(0, 260);
+    }
+
+    return {
+      transactionId: cleanTrx,
+      gateway,
+      verdict,
+      riskLevel,
+      formatValid,
+      isDuplicate: false,
+      looksLikePinOrOtp: false,
+      aiUsed: true,
+      reasonBn,
+      reasonEn,
+      manualNoteBn,
+      manualNoteEn,
+      checkedAt,
+    };
+  } catch (err) {
+    return {
+      transactionId: cleanTrx,
+      gateway,
+      verdict,
+      riskLevel,
+      formatValid,
+      isDuplicate: false,
+      looksLikePinOrOtp: false,
+      aiUsed: false,
+      aiError: err instanceof Error ? err.message : 'AI verification unavailable',
+      reasonBn,
+      reasonEn,
+      manualNoteBn,
+      manualNoteEn,
+      checkedAt,
+    };
+  }
+}

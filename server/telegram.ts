@@ -21,7 +21,11 @@ export async function sendTelegramAlert(type: TelegramAlertType, message: string
 
   try {
     const settings = getSiteSettings();
-    if (!settings.telegram_alerts?.[type]) {
+    const flag = settings.telegram_alerts?.[type];
+    if (flag === false) {
+      return false;
+    }
+    if (type !== 'payment' && type !== 'new_order' && !flag) {
       return false;
     }
 

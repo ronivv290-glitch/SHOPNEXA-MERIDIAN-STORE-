@@ -101,10 +101,10 @@ class MockDatabase {
   ];
 
   private readonly paymentSettingsData = [
-    { id: 1, gateway: 'bkash', is_enabled: 1, display_name: 'bKash Send Money', instructions: 'Send Money via bKash to 01704323915 and enter your Transaction ID (TrxID) below. SHOPNEXA MERIDIAN STORE never collects your bKash PIN or OTP.', merchant_number: '01704323915', sandbox_mode: 1 },
-    { id: 2, gateway: 'nagad', is_enabled: 1, display_name: 'Nagad Send Money', instructions: 'Send Money via Nagad to 01704323915 and enter your Transaction ID (TrxID) below. SHOPNEXA MERIDIAN STORE never collects your Nagad PIN or OTP.', merchant_number: '01704323915', sandbox_mode: 1 },
+    { id: 1, gateway: 'bkash', is_enabled: 1, display_name: 'bKash Send Money', instructions: 'Send Money via bKash to 01360054377 and enter your Transaction ID (TrxID) below. SHOPNEXA MERIDIAN STORE never collects your bKash PIN or OTP.', merchant_number: '01360054377', sandbox_mode: 1 },
+    { id: 2, gateway: 'nagad', is_enabled: 1, display_name: 'Nagad Send Money', instructions: 'Send Money via Nagad to 01360054377 and enter your Transaction ID (TrxID) below. SHOPNEXA MERIDIAN STORE never collects your Nagad PIN or OTP.', merchant_number: '01360054377', sandbox_mode: 1 },
     { id: 3, gateway: 'cod', is_enabled: 1, display_name: 'Cash on Delivery (Bangladesh)', instructions: 'Pay in cash upon physical inspection and delivery to your verified Bangladesh address.', merchant_number: '', sandbox_mode: 0 },
-    { id: 4, gateway: 'international_card', is_enabled: 1, display_name: 'International Card / Gateway', instructions: 'Authorized international checkout processing for global destinations.', merchant_number: '', sandbox_mode: 1 },
+    { id: 4, gateway: 'international_card', is_enabled: 0, display_name: 'International Card / Gateway', instructions: 'Disabled — worldwide orders are fulfilled via Trusted Partner products.', merchant_number: '', sandbox_mode: 1 },
   ];
 
   private readonly shippingZonesData = [
@@ -190,6 +190,10 @@ class MockDatabase {
         if (lower.includes('from shipping_zones') && lower.includes("district = 'rangpur'")) {
           return { id: 1 };
         }
+        if (lower.includes('from payment_settings') && lower.includes('where gateway =')) {
+          const gw = String(params[0] || '');
+          return this.paymentSettingsData.find((p) => p.gateway === gw);
+        }
         if (lower.includes('from categories') && lower.includes('where slug =')) {
           const cat = this.categoriesData.find((c) => c.slug === String(params[0] || ''));
           return cat ? { id: cat.id } : { id: 1 };
@@ -254,6 +258,17 @@ class MockDatabase {
           }
           this.adminConfig.migratedV5 = 1;
           return { changes: 1, lastInsertRowid: 1 };
+        }
+        if (lower.includes('update payment_settings') && lower.includes('where gateway = ?')) {
+          const gw = String(params[5] || '');
+          const target = this.paymentSettingsData.find((p) => p.gateway === gw);
+          if (!target) return { changes: 0, lastInsertRowid: 0 };
+          target.is_enabled = Number(params[0]) ? 1 : 0;
+          if (params[1]) target.display_name = String(params[1]);
+          target.instructions = String(params[2] ?? target.instructions);
+          target.merchant_number = String(params[3] ?? target.merchant_number);
+          target.sandbox_mode = Number(params[4]) ? 1 : 0;
+          return { changes: 1, lastInsertRowid: target.id };
         }
         return { changes: 0, lastInsertRowid: 1 };
       },
@@ -1859,16 +1874,16 @@ function seedInitialData(): void {
       'bkash',
       1,
       'bKash Send Money',
-      'Send Money via bKash to 01704323915 and enter your Transaction ID (TrxID) below. SHOPNEXA MERIDIAN STORE never collects your bKash PIN or OTP.',
-      '01704323915',
+      'Send Money via bKash to 01360054377 and enter your Transaction ID (TrxID) below. SHOPNEXA MERIDIAN STORE never collects your bKash PIN or OTP.',
+      '01360054377',
       1
     );
     insertPay.run(
       'nagad',
       1,
       'Nagad Send Money',
-      'Send Money via Nagad to 01704323915 and enter your Transaction ID (TrxID) below. SHOPNEXA MERIDIAN STORE never collects your Nagad PIN or OTP.',
-      '01704323915',
+      'Send Money via Nagad to 01360054377 and enter your Transaction ID (TrxID) below. SHOPNEXA MERIDIAN STORE never collects your Nagad PIN or OTP.',
+      '01360054377',
       1
     );
     insertPay.run(
@@ -1881,9 +1896,9 @@ function seedInitialData(): void {
     );
     insertPay.run(
       'international_card',
-      1,
+      0,
       'International Card / Gateway',
-      'Authorized international checkout processing for global destinations.',
+      'Disabled — worldwide orders are fulfilled via Trusted Partner products.',
       '',
       1
     );
@@ -1896,16 +1911,24 @@ function seedInitialData(): void {
     db.prepare(
       `UPDATE payment_settings
        SET display_name = 'bKash Send Money',
-           merchant_number = '01704323915',
-           instructions = 'Send Money via bKash to 01704323915 and enter your Transaction ID (TrxID) below. SHOPNEXA MERIDIAN STORE never collects your bKash PIN or OTP.'
-       WHERE gateway = 'bkash' AND (merchant_number IS NULL OR merchant_number = '' OR instructions LIKE '%SHOPNEXA never%')`
+           is_enabled = 1,
+           merchant_number = '01360054377',
+           instructions = 'Send Money via bKash to 01360054377 and enter your Transaction ID (TrxID) below. SHOPNEXA MERIDIAN STORE never collects your bKash PIN or OTP.'
+       WHERE gateway = 'bkash' AND (merchant_number IS NULL OR merchant_number = '' OR merchant_number = '01704323915' OR instructions LIKE '%SHOPNEXA never%')`
     ).run();
     db.prepare(
       `UPDATE payment_settings
        SET display_name = 'Nagad Send Money',
-           merchant_number = '01704323915',
-           instructions = 'Send Money via Nagad to 01704323915 and enter your Transaction ID (TrxID) below. SHOPNEXA MERIDIAN STORE never collects your Nagad PIN or OTP.'
-       WHERE gateway = 'nagad' AND (merchant_number IS NULL OR merchant_number = '' OR instructions LIKE '%SHOPNEXA never%')`
+           is_enabled = 1,
+           merchant_number = '01360054377',
+           instructions = 'Send Money via Nagad to 01360054377 and enter your Transaction ID (TrxID) below. SHOPNEXA MERIDIAN STORE never collects your Nagad PIN or OTP.'
+       WHERE gateway = 'nagad' AND (merchant_number IS NULL OR merchant_number = '' OR merchant_number = '01704323915' OR instructions LIKE '%SHOPNEXA never%')`
+    ).run();
+    db.prepare(
+      `UPDATE payment_settings
+       SET is_enabled = 0,
+           instructions = 'Disabled — worldwide orders are fulfilled via Trusted Partner products.'
+       WHERE gateway = 'international_card'`
     ).run();
   }
 

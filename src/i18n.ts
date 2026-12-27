@@ -481,10 +481,10 @@ export function translatePaymentGatewayName(
   const clean = (displayName || '').trim();
   if (lang === 'bn') {
     if (g === 'bkash') {
-      if (!clean || /bkash/i.test(clean)) return 'বিকাশ (বাংলাদেশ)';
+      if (!clean || /bkash/i.test(clean)) return 'বিকাশ সেন্ড মানি';
     }
     if (g === 'nagad') {
-      if (!clean || /nagad/i.test(clean)) return 'নগদ (বাংলাদেশ)';
+      if (!clean || /nagad/i.test(clean)) return 'নগদ সেন্ড মানি';
     }
     if (g === 'cod') {
       if (!clean || /cash on delivery/i.test(clean)) return 'ক্যাশ অন ডেলিভারি (বাংলাদেশ)';
@@ -494,8 +494,8 @@ export function translatePaymentGatewayName(
     }
     return clean;
   }
-  if (g === 'bkash' && (!clean || /বিকাশ/.test(clean))) return 'bKash (Bangladesh)';
-  if (g === 'nagad' && (!clean || /নগদ/.test(clean))) return 'Nagad (Bangladesh)';
+  if (g === 'bkash' && (!clean || /বিকাশ|bkash/i.test(clean))) return 'bKash Send Money';
+  if (g === 'nagad' && (!clean || /নগদ|nagad/i.test(clean))) return 'Nagad Send Money';
   if (g === 'cod' && (!clean || /ক্যাশ অন ডেলিভারি/.test(clean))) return 'Cash on Delivery (Bangladesh)';
   if (g === 'international_card' && (!clean || /আন্তর্জাতিক কার্ড/.test(clean))) return 'International Card';
   return clean;
@@ -509,35 +509,35 @@ export function translatePaymentInstructions(
 ): string {
   const clean = (instructions || '').trim();
   const g = (gateway || '').toLowerCase();
-  const num = (merchantNumber || '').trim() || '01750915295';
+  const num = (merchantNumber || '').trim() || '01360054377';
 
   if (lang === 'bn') {
-    if (g === 'bkash' && (!clean || /Send Money or Payment to bKash/i.test(clean))) {
+    if (g === 'bkash' && (!clean || /Send Money (or Payment|via bKash) to/i.test(clean))) {
       return `আমাদের বিকাশ নম্বর ${num}-এ সেন্ড মানি বা পেমেন্ট করুন এবং নিচে কেবল আপনার ট্রানজেকশন আইডি লিখুন। কখনোই পিন বা ওটিপি দেবেন না।`;
     }
-    if (g === 'nagad' && (!clean || /Send Money or Payment to Nagad/i.test(clean))) {
+    if (g === 'nagad' && (!clean || /Send Money (or Payment|via Nagad) to/i.test(clean))) {
       return `আমাদের নগদ নম্বর ${num}-এ সেন্ড মানি বা পেমেন্ট করুন এবং নিচে কেবল আপনার ট্রানজেকশন আইডি লিখুন। কখনোই পিন বা ওটিপি দেবেন না।`;
     }
-    if (g === 'cod' && (!clean || /Pay in cash upon delivery/i.test(clean))) {
+    if (g === 'cod' && (!clean || /Pay in cash upon/i.test(clean))) {
       return 'বাংলাদেশের যেকোনো ঠিকানায় পণ্য হাতে পেয়ে নগদ টাকায় পরিশোধ করুন।';
     }
     if (g === 'international_card' && (!clean || /international Visa|Mastercard/i.test(clean))) {
-      return 'বাংলাদেশের বাইরের অর্ডারের জন্য নিরাপদ আন্তর্জাতিক ভিসা / মাস্টারকার্ড বা গ্লোবাল গেটওয়ে দিয়ে পেমেন্ট করুন।';
+      return 'বাংলাদেশের বাইরের অর্ডারের জন্য Trusted Partner পণ্য দেখুন।';
     }
     return clean;
   }
 
-  if (g === 'bkash' && (!clean || /বিকাশ নম্বর/.test(clean))) {
-    return `Send Money or Payment to bKash number ${num} and enter only your Transaction ID below. Never enter PIN or OTP.`;
+  if (g === 'bkash' && (!clean || /বিকাশ নম্বর|Send Money (or Payment|via bKash) to/i.test(clean))) {
+    return `Send Money via bKash to ${num} and enter only your Transaction ID (TrxID) below. Never enter PIN or OTP.`;
   }
-  if (g === 'nagad' && (!clean || /নগদ নম্বর/.test(clean))) {
-    return `Send Money or Payment to Nagad number ${num} and enter only your Transaction ID below. Never enter PIN or OTP.`;
+  if (g === 'nagad' && (!clean || /নগদ নম্বর|Send Money (or Payment|via Nagad) to/i.test(clean))) {
+    return `Send Money via Nagad to ${num} and enter only your Transaction ID (TrxID) below. Never enter PIN or OTP.`;
   }
   if (g === 'cod' && (!clean || /হাতে পেয়ে নগদ/.test(clean))) {
     return 'Pay in cash upon delivery across Bangladesh.';
   }
   if (g === 'international_card' && (!clean || /আন্তর্জাতিক ভিসা/.test(clean))) {
-    return 'Pay securely via international Visa / Mastercard or global gateway for orders outside Bangladesh.';
+    return 'Worldwide orders are fulfilled via Trusted Partner products.';
   }
   return clean;
 }

@@ -168,6 +168,17 @@ export function CheckoutView() {
   const [orderNotes, setOrderNotes] = useState(() => initialDraft?.orderNotes || '');
   const [submitting, setSubmitting] = useState(false);
   const [copiedWallet, setCopiedWallet] = useState(false);
+  const [trxAiChecking, setTrxAiChecking] = useState(false);
+  const [trxAiResult, setTrxAiResult] = useState<{
+    verdict: 'likely_valid' | 'suspicious' | 'invalid';
+    riskLevel: 'low' | 'medium' | 'high';
+    aiUsed: boolean;
+    aiError?: string;
+    reasonBn: string;
+    reasonEn: string;
+    manualNoteBn: string;
+    manualNoteEn: string;
+  } | null>(null);
   const [showOptionalRegisterBox, setShowOptionalRegisterBox] = useState<boolean>(
     () => (typeof initialDraft?.showOptionalRegisterBox === 'boolean' ? initialDraft.showOptionalRegisterBox : true)
   );
@@ -336,7 +347,7 @@ export function CheckoutView() {
                   prev.area?.trim() ||
                   prev.street_address?.trim()
               );
-              return hasTypedInput ? prev : { ...EMPTY_ADDRESS, ...def, email: '' };
+              return hasTypedInput ? prev : { ...EMPTY_ADDRESS, ...def, country: 'Bangladesh', email: '' };
             });
           }
         })
@@ -382,12 +393,11 @@ export function CheckoutView() {
       .catch(() => {});
   }, [address.country, address.district, address.area, subtotal, cart]);
 
-  const isBangladesh = address.country.toLowerCase() === 'bangladesh';
+  const isBangladesh = true;
 
   const availableGateways = paymentSettings.filter((g) => {
     if (!g.is_enabled) return false;
-    if (isBangladesh) return ['bkash', 'nagad', 'cod'].includes(g.gateway);
-    return g.gateway === 'international_card';
+    return ['bkash', 'nagad', 'cod'].includes(g.gateway);
   });
 
   useEffect(() => {
@@ -419,6 +429,41 @@ export function CheckoutView() {
 
   const discountAmount = appliedDiscount ? Math.min(subtotal, appliedDiscount.amount) : 0;
   const finalTotal = Math.max(0, subtotal - discountAmount + shippingQuote.shipping_charge);
+
+  useEffect(() => {
+    setTrxAiResult(null);
+  }, [paymentMethod, transactionId]);
+
+  const handleVerifyTrxWithAi = async () => {
+    if ((paymentMethod !== 'bkash' && paymentMethod !== 'nagad') || !transactionId.trim() || trxAiChecking) return;
+    setTrxAiChecking(true);
+    setTrxAiResult(null);
+    try {
+      const res = await fetch('/api/payments/verify-trx', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          gateway: paymentMethod,
+          transactionId: transactionId.trim(),
+          amount: finalTotal,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(
+          translateApiMessage(data.error, language) ||
+            tr(language, 'Could not verify TrxID right now.', 'এই মুহূর্তে TrxID যাচাই করা যায়নি।'),
+          'error'
+        );
+        return;
+      }
+      setTrxAiResult(data);
+    } catch {
+      showToast(tr(language, 'Connection error while checking TrxID.', 'TrxID যাচাই করার সময় সংযোগ সমস্যা হয়েছে।'), 'error');
+    } finally {
+      setTrxAiChecking(false);
+    }
+  };
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -477,7 +522,7 @@ export function CheckoutView() {
           ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
         },
         body: JSON.stringify({
-          address: { ...address, email: '' },
+          address: { ...address, country: 'Bangladesh', email: '' },
           payment_method: paymentMethod,
           transaction_id: transactionId.trim(),
           coupon_code: appliedDiscount?.code || '',
@@ -867,22 +912,19 @@ export function CheckoutView() {
           <div className="border border-zinc-200 bg-white p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-[#11245C] uppercase tracking-wider">
-                {isBangladesh
-                  ? tr(language, '2. Bangladesh Detailed Delivery Address', '২. বাংলাদেশের বিস্তারিত ডেলিভারি ঠিকানা')
-                  : tr(language, '2. International Delivery Address', '২. আন্তর্জাতিক ডেলিভারি ঠিকানা')}
+                {tr(language, '2. Bangladesh Detailed Delivery Address', '২. বাংলাদেশের বিস্তারিত ডেলিভারি ঠিকানা')}
               </h2>
-              <select
-                value={address.country}
-                onChange={(e) => setAddress({ ...address, id: undefined, country: e.target.value })}
-                className="border border-[#11245C]/40 px-3 py-1.5 text-xs font-semibold bg-[#F5F7FA] text-zinc-900 focus:outline-none focus:border-[#11245C]"
-              >
-                {DELIVERY_COUNTRIES.map((c) => (
-                  <option key={c.value} value={c.value} className="bg-white text-zinc-900">
-                    {language === 'bn' ? c.bn : c.en}
-                  </option>
-                ))}
-              </select>
+              <span className="border border-[#11245C]/30 px-3 py-1 text-xs font-semibold bg-[#F5F7FA] text-[#11245C]">
+                {tr(language, 'Bangladesh Only (Own Products)', 'শুধু বাংলাদেশ (নিজস্ব পণ্য)')}
+              </span>
             </div>
+            <p className="text-[11px] text-zinc-600 bg-blue-50/70 border border-blue-200 px-3 py-2 rounded">
+              {tr(
+                language,
+                'Our own products ship within Bangladesh only. For worldwide delivery, please browse our Trusted Partner products.',
+                'আমাদের নিজস্ব পণ্য শুধু বাংলাদেশে ডেলিভারি দেওয়া হয়। সারা বিশ্বে ডেলিভারির জন্য আমাদের Trusted Partner পণ্য দেখুন।'
+              )}
+            </p>
 
             {isBangladesh ? (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
@@ -1243,9 +1285,7 @@ export function CheckoutView() {
                   <p className={`text-[11px] mt-1 ${paymentMethod === gw.gateway ? 'text-white/85 font-medium' : 'text-zinc-500'}`}>
                     {gw.gateway === 'cod'
                       ? tr(language, 'Pay on delivery', 'পণ্য হাতে পেয়ে টাকা দিন')
-                      : gw.env_configured
-                      ? tr(language, 'Authorized Gateway API', 'অনুমোদিত গেটওয়ে এপিআই')
-                      : tr(language, 'Merchant TrxID Verification', 'মার্চেন্ট ট্রানজেকশন আইডি যাচাই')}
+                      : tr(language, 'Send Money + AI TrxID Check', 'সেন্ড মানি + AI TrxID যাচাই')}
                   </p>
                 </button>
               ))}
@@ -1287,25 +1327,63 @@ export function CheckoutView() {
                     </button>
                   </div>
                 )}
-                {(paymentMethod === 'bkash' || paymentMethod === 'nagad' || paymentMethod === 'international_card') && (
-                  <div>
-                    <label className="block font-semibold text-zinc-900 mb-1">
-                      {tr(language, 'Transaction ID / Payment Reference *', 'ট্রানজেকশন আইডি *')}
+                {(paymentMethod === 'bkash' || paymentMethod === 'nagad') && (
+                  <div className="space-y-2.5">
+                    <label className="block font-semibold text-zinc-900">
+                      {tr(language, 'Send Money Transaction ID (TrxID) *', 'সেন্ড মানি ট্রানজেকশন আইডি (TrxID) *')}
                     </label>
-                    <input
-                      type="text"
-                      required
-                      value={transactionId}
-                      onChange={(e) => setTransactionId(e.target.value)}
-                      placeholder={
-                        paymentMethod === 'bkash'
-                          ? tr(language, 'Enter bKash TrxID (never enter PIN/OTP)', 'বিকাশ ট্রানজেকশন আইডি লিখুন (কখনো পিন/ওটিপি দেবেন না)')
-                          : paymentMethod === 'nagad'
-                          ? tr(language, 'Enter Nagad Transaction ID (never enter PIN/OTP)', 'নগদ ট্রানজেকশন আইডি লিখুন (কখনো পিন/ওটিপি দেবেন না)')
-                          : tr(language, 'Enter Gateway Reference ID', 'পেমেন্ট রেফারেন্স আইডি লিখুন')
-                      }
-                      className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2.5 font-mono text-xs focus:border-[#11245C] focus:outline-none"
-                    />
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="text"
+                        required
+                        value={transactionId}
+                        onChange={(e) => setTransactionId(e.target.value)}
+                        placeholder={
+                          paymentMethod === 'bkash'
+                            ? tr(language, 'Enter bKash Send Money TrxID (never PIN/OTP)', 'বিকাশ সেন্ড মানি TrxID লিখুন (পিন/ওটিপি দেবেন না)')
+                            : tr(language, 'Enter Nagad Send Money TrxID (never PIN/OTP)', 'নগদ সেন্ড মানি TrxID লিখুন (পিন/ওটিপি দেবেন না)')
+                        }
+                        className="flex-1 border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2.5 font-mono text-xs focus:border-[#11245C] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void handleVerifyTrxWithAi()}
+                        disabled={trxAiChecking || !transactionId.trim()}
+                        className="px-4 py-2.5 bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-50 text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors"
+                      >
+                        <ShieldCheck className="w-4 h-4" />
+                        <span>
+                          {trxAiChecking
+                            ? tr(language, 'Checking...', 'যাচাই হচ্ছে...')
+                            : tr(language, 'Verify TrxID with AI', 'AI দিয়ে TrxID যাচাই করুন')}
+                        </span>
+                      </button>
+                    </div>
+
+                    {trxAiResult && (
+                      <div
+                        className={`p-3 border text-xs space-y-1 ${
+                          trxAiResult.verdict === 'likely_valid'
+                            ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                            : trxAiResult.verdict === 'suspicious'
+                            ? 'border-amber-300 bg-amber-50 text-amber-900'
+                            : 'border-red-300 bg-red-50 text-red-900'
+                        }`}
+                      >
+                        <p className="font-semibold">
+                          {trxAiResult.verdict === 'likely_valid'
+                            ? tr(language, 'TrxID Format Verified', 'TrxID ফরম্যাট সঠিক আছে')
+                            : trxAiResult.verdict === 'suspicious'
+                            ? tr(language, 'Suspicious TrxID Pattern', 'সন্দেহজনক TrxID')
+                            : tr(language, 'Invalid TrxID', 'অবৈধ TrxID')}
+                          {trxAiResult.aiUsed ? ' • Gemini AI' : ''}
+                        </p>
+                        <p>{language === 'bn' ? trxAiResult.reasonBn : trxAiResult.reasonEn}</p>
+                        <p className="text-[11px] opacity-85">
+                          {language === 'bn' ? trxAiResult.manualNoteBn : trxAiResult.manualNoteEn}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

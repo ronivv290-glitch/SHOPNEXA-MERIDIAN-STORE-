@@ -9,6 +9,7 @@ import {
   FolderGit2,
   Image as ImageIcon,
   MessageSquare,
+  RotateCcw,
   Search,
   Send,
   ShieldCheck,
@@ -75,6 +76,8 @@ interface ChatMessage {
   commitMessage?: string;
   changes?: ProposedChange[];
   pushedUrl?: string;
+  parentCommitSha?: string;
+  revertedUrl?: string;
   durationSec?: number;
   pushDurationSec?: number;
   githubIssue?: string;
@@ -175,6 +178,7 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore, onSessionExpire
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [chatSending, setChatSending] = useState(false);
   const [pushingMsgId, setPushingMsgId] = useState('');
+  const [revertingMsgId, setRevertingMsgId] = useState('');
   const [expandedDiffs, setExpandedDiffs] = useState<Record<string, boolean>>({});
   const [excludedPaths, setExcludedPaths] = useState<Record<string, Record<string, boolean>>>({});
   const chatEndRef = useRef<HTMLDivElement | null>(null);
@@ -759,7 +763,14 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore, onSessionExpire
       setSessionExpired(false);
       setMessages((prev) =>
         prev.map((m) =>
-          m.id === msg.id ? { ...m, pushedUrl: data.commitUrl || '', pushDurationSec: pushElapsedSec } : m
+          m.id === msg.id
+            ? {
+                ...m,
+                pushedUrl: data.commitUrl || '',
+                parentCommitSha: data.parentCommitSha || '',
+                pushDurationSec: pushElapsedSec,
+              }
+            : m
         )
       );
       const pushedList = selectedChanges.map((c) => c.path).join(', ');
@@ -777,6 +788,46 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore, onSessionExpire
       setErrorMsg('পুশ করার সময় সংযোগ বিচ্ছিন্ন হয়েছে।');
     } finally {
       setPushingMsgId('');
+    }
+  };
+
+  const handleRevertPushFromChat = async (msg: ChatMessage) => {
+    if (!msg.parentCommitSha || revertingMsgId) return;
+    setErrorMsg('');
+    setFeedback('');
+    setRevertingMsgId(msg.id);
+    try {
+      const res = await fetch('/api/admin/github/revert', {
+        method: 'POST',
+        credentials: 'include',
+        headers: authHeaders,
+        body: JSON.stringify({
+          repo: repo.trim(),
+          branch: branch.trim() || 'main',
+          targetCommitSha: msg.parentCommitSha,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrorMsg(handleAdminAuthError(res.status, data.error || 'আগের অবস্থায় ফেরত যাওয়া যায়নি।'));
+        return;
+      }
+      setSessionExpired(false);
+      setMessages((prev) =>
+        prev.map((m) => (m.id === msg.id ? { ...m, revertedUrl: data.commitUrl || 'reverted' } : m))
+      );
+      setFeedback('সফলভাবে আগের ঠিকঠাক ভার্সনে ফেরত যাওয়া হয়েছে! Render নিজেই আবার সেটি লাইভ করবে।');
+      void saveLogToFirebase(
+        'push',
+        `Revert to ${msg.parentCommitSha.slice(0, 7)}`,
+        `Reverted safely${data.commitUrl ? ` (${data.commitUrl})` : ''}`
+      );
+      void loadRepo();
+      void onRefreshStore?.();
+    } catch {
+      setErrorMsg('ফেরত যাওয়ার সময় সংযোগ বিচ্ছিন্ন হয়েছে।');
+    } finally {
+      setRevertingMsgId('');
     }
   };
 
@@ -1272,6 +1323,24 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore, onSessionExpire
                             <a href={msg.pushedUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">
                               কমিট দেখুন <ExternalLink className="w-3 h-3" />
                             </a>
+                            {msg.revertedUrl ? (
+                              <span className="inline-flex items-center gap-1 text-amber-800 bg-amber-50 border border-amber-300 px-2 py-0.5 rounded">
+                                <RotateCcw className="w-3 h-3" />
+                                আগের অবস্থায় ফেরত নেওয়া হয়েছে
+                              </span>
+                            ) : (
+                              msg.parentCommitSha && (
+                                <button
+                                  type="button"
+                                  disabled={revertingMsgId === msg.id}
+                                  onClick={() => void handleRevertPushFromChat(msg)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold disabled:opacity-60"
+                                >
+                                  <RotateCcw className="w-3 h-3" />
+                                  {revertingMsgId === msg.id ? 'ফেরত যাচ্ছে...' : 'আগের অবস্থায় ফেরত যান (Undo)'}
+                                </button>
+                              )
+                            )}
                           </div>
                         ) : (
                           <button
@@ -1306,6 +1375,27 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore, onSessionExpire
                             ফাইল এডিটর খুলুন
                           </button>
                         </div>
+                      )}
+
+                    {msg.role === 'assistant' &&
+                      !msg.id.startsWith('welcome') &&
+                      !msg.id.startsWith('e-') &&
+                      !msg.githubIssue &&
+                      (!msg.changes || msg.changes.length === 0) &&
+                      status?.githubConfigured && (
+                        <button
+                          type="button"
+                          disabled={chatSending}
+                          onClick={() =>
+                            void handleSendChat(
+                              'উপরের কাজের জন্য সরাসরি আসল ফাইল পড়ে নিরাপদ কোড প্যাচ ও GitHub Push বাটন তৈরি করে দাও।'
+                            )
+                          }
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 text-[11px] font-semibold disabled:opacity-60"
+                        >
+                          <UploadCloud className="w-3.5 h-3.5" />
+                          কোড আপডেট ও Push বাটন তৈরি করুন
+                        </button>
                       )}
                   </div>
                 </div>

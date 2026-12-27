@@ -63,7 +63,7 @@ import {
 } from './server/mailer.ts';
 import { resolveLocaleFromCountryCode, parseAcceptLanguageHeader } from './src/localeDetection.ts';
 import { sendTelegramAlert, isTelegramConfigured } from './server/telegram.ts';
-import { isGatewayEnvConfigured, verifyGatewayTransaction } from './server/payments.ts';
+import { isGatewayEnvConfigured, verifyGatewayTransaction, analyzeTrxIdWithAi } from './server/payments.ts';
 import {
   ensureProductTranslationForLang,
   ensureSingleProductBnTranslation,
@@ -2867,18 +2867,42 @@ app.post('/api/orders', async (req: AuthenticatedRequest, res) => {
       return;
     }
 
-    if (country.toLowerCase() === 'bangladesh') {
-      if (!['bkash', 'nagad', 'cod'].includes(paymentMethod)) {
-        res.status(400).json({ error: 'Select bKash, Nagad, or Cash on Delivery for Bangladesh orders.' });
-        return;
-      }
+    if (country.toLowerCase() !== 'bangladesh') {
+      res.status(400).json({
+        error: 'Own products are delivered within Bangladesh only. For worldwide orders, please use our Trusted Partner products.',
+      });
+      return;
+    }
+
+    if (!['bkash', 'nagad', 'cod'].includes(paymentMethod)) {
+      res.status(400).json({ error: 'Select bKash, Nagad, or Cash on Delivery for Bangladesh orders.' });
+      return;
     }
 
     if ((paymentMethod === 'bkash' || paymentMethod === 'nagad') && !transactionId) {
       res.status(400).json({
-        error: `Please enter your ${paymentMethod === 'bkash' ? 'bKash' : 'Nagad'} Transaction ID (TrxID). Never enter your PIN or OTP.`,
+        error: `Please enter your ${paymentMethod === 'bkash' ? 'bKash' : 'Nagad'} Send Money Transaction ID (TrxID). Never enter your PIN or OTP.`,
       });
       return;
+    }
+
+    if (paymentMethod === 'bkash' || paymentMethod === 'nagad') {
+      const normalizedTrx = transactionId.trim().toUpperCase();
+      if (/^\d{4,6}$/.test(normalizedTrx)) {
+        res.status(400).json({
+          error: 'Never enter your PIN or OTP! Please enter the actual Send Money Transaction ID (TrxID).',
+        });
+        return;
+      }
+      const existingTrx = db
+        .prepare(`SELECT id FROM payment_records WHERE UPPER(TRIM(transaction_id)) = ? LIMIT 1`)
+        .get(normalizedTrx) as { id?: number } | undefined;
+      if (existingTrx?.id) {
+        res.status(400).json({
+          error: 'This Transaction ID (TrxID) has already been used in another order.',
+        });
+        return;
+      }
     }
 
     const paySetting = db.prepare(`SELECT * FROM payment_settings WHERE gateway = ?`).get(paymentMethod) as any;
@@ -3149,11 +3173,47 @@ app.post('/api/orders', async (req: AuthenticatedRequest, res) => {
         'payment',
         `Payment Verified for ${txResult.orderNumber}: $${txResult.finalTotal.toFixed(2)} (${paymentMethod.toUpperCase()})`
       );
+    } else if (paymentMethod === 'bkash' || paymentMethod === 'nagad') {
+      const aiCheck = await analyzeTrxIdWithAi({
+        gateway: paymentMethod,
+        transactionId,
+        amount: txResult.finalTotal,
+        isDuplicate: false,
+      });
+      const label =
+        aiCheck.verdict === 'likely_valid'
+          ? 'AI: ফরম্যাট সঠিক'
+          : aiCheck.verdict === 'suspicious'
+          ? 'AI: সন্দেহজনক'
+          : 'AI: অবৈধ';
+      const noteText = `[${label}${aiCheck.aiUsed ? ' • Gemini' : ''}] ${aiCheck.reasonBn}`;
+      db.prepare(`UPDATE payment_records SET notes = ? WHERE order_id = ?`).run(
+        noteText.slice(0, 500),
+        txResult.orderId
+      );
+
+      const gwName = paymentMethod === 'bkash' ? 'bKash Send Money' : 'Nagad Send Money';
+      const siteOrigin = (
+        process.env.RENDER_EXTERNAL_URL ||
+        'https://shopnexa-meridian-store-ryad.onrender.com'
+      ).replace(/\/+$/, '');
+      void sendTelegramAlert(
+        'payment',
+        `নতুন পেমেন্ট TrxID এসেছে!\n` +
+          `Order: ${txResult.orderNumber}\n` +
+          `Method: ${gwName}\n` +
+          `TrxID: ${transactionId}\n` +
+          `Amount: $${txResult.finalTotal.toFixed(2)}\n` +
+          `Customer: ${customerName} (${customerPhone})\n` +
+          `AI Check: ${label}${aiCheck.aiUsed ? ' (Gemini)' : ''}\n` +
+          `AI Note: ${aiCheck.reasonBn}\n\n` +
+          `নিজের বিকাশ/নগদ SMS মিলিয়ে Admin Panel থেকে Confirmed করুন:\n${siteOrigin}/admin`
+      );
     }
 
     void sendTelegramAlert(
       'new_order',
-      `New Order ${txResult.orderNumber}\nCustomer: ${customerName} (${country})\nTotal: $${txResult.finalTotal.toFixed(2)}\nPayment: ${paymentMethod.toUpperCase()}`
+      `New Order ${txResult.orderNumber}\nCustomer: ${customerName} (${customerPhone})\nTotal: $${txResult.finalTotal.toFixed(2)}\nPayment: ${paymentMethod.toUpperCase()}${transactionId ? `\nTrxID: ${transactionId}` : ''}`
     );
 
     checkpointDatabase('PASSIVE');
@@ -5322,6 +5382,78 @@ app.put('/api/admin/payments/:gateway', requireAdmin, (req, res) => {
   checkpointDatabase('PASSIVE');
   invalidateStoreCache({ clearSitemap: false });
   res.json({ success: true });
+});
+
+app.post('/api/payments/verify-trx', authLimiter, async (req, res) => {
+  try {
+    const gatewayRaw = sanitizeString(req.body?.gateway, 20).toLowerCase();
+    if (gatewayRaw !== 'bkash' && gatewayRaw !== 'nagad') {
+      res.status(400).json({ error: 'Only bKash and Nagad Send Money TrxID checks are supported.' });
+      return;
+    }
+    const transactionId = sanitizeString(req.body?.transactionId, 60).toUpperCase();
+    const amount = Number(req.body?.amount || 0);
+    const existing = transactionId
+      ? (db
+          .prepare(`SELECT id FROM payment_records WHERE UPPER(TRIM(transaction_id)) = ? LIMIT 1`)
+          .get(transactionId) as { id?: number } | undefined)
+      : undefined;
+
+    const result = await analyzeTrxIdWithAi({
+      gateway: gatewayRaw,
+      transactionId,
+      amount: Number.isFinite(amount) && amount > 0 ? amount : undefined,
+      isDuplicate: Boolean(existing?.id),
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to verify TrxID.' });
+  }
+});
+
+app.post('/api/admin/payments/verify-trx', requireAdmin, async (req, res) => {
+  try {
+    const gatewayRaw = sanitizeString(req.body?.gateway, 20).toLowerCase();
+    if (gatewayRaw !== 'bkash' && gatewayRaw !== 'nagad') {
+      res.status(400).json({ error: 'Only bKash and Nagad Send Money TrxID checks are supported.' });
+      return;
+    }
+    const transactionId = sanitizeString(req.body?.transactionId, 60).toUpperCase();
+    const recordId = Number(req.body?.recordId || 0);
+    const amount = Number(req.body?.amount || 0);
+    const existing = transactionId
+      ? (db
+          .prepare(
+            recordId > 0
+              ? `SELECT id FROM payment_records WHERE UPPER(TRIM(transaction_id)) = ? AND id != ? LIMIT 1`
+              : `SELECT id FROM payment_records WHERE UPPER(TRIM(transaction_id)) = ? LIMIT 1`
+          )
+          .get(...(recordId > 0 ? [transactionId, recordId] : [transactionId])) as { id?: number } | undefined)
+      : undefined;
+
+    const result = await analyzeTrxIdWithAi({
+      gateway: gatewayRaw,
+      transactionId,
+      amount: Number.isFinite(amount) && amount > 0 ? amount : undefined,
+      isDuplicate: Boolean(existing?.id),
+    });
+
+    if (recordId > 0) {
+      const label =
+        result.verdict === 'likely_valid'
+          ? 'AI: ফরম্যাট সঠিক'
+          : result.verdict === 'suspicious'
+          ? 'AI: সন্দেহজনক'
+          : 'AI: অবৈধ';
+      const noteText = `[${label}${result.aiUsed ? ' • Gemini' : ''}] ${result.reasonBn}`;
+      db.prepare(`UPDATE payment_records SET notes = ? WHERE id = ?`).run(noteText.slice(0, 500), recordId);
+      checkpointDatabase('PASSIVE');
+    }
+
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to verify TrxID.' });
+  }
 });
 
 // Admin Website Settings & Backup
