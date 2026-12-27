@@ -647,6 +647,10 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore, onSessionExpire
       setErrorMsg('অন্তত একটি ফাইল নির্বাচন করুন।');
       return;
     }
+    if (status && !status.githubConfigured) {
+      setErrorMsg('GitHub Push চালু করতে Render বা Settings-এ GITHUB_TOKEN ও GITHUB_REPO সেট করুন।');
+      return;
+    }
 
     setErrorMsg('');
     setFeedback('');
@@ -834,6 +838,19 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore, onSessionExpire
   };
 
   const filtered = files.filter((f) => f.path.toLowerCase().includes(search.trim().toLowerCase()));
+
+  let latestUnpushedMsg: ChatMessage | null = null;
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const candidate = messages[i];
+    if (candidate.role === 'assistant' && candidate.changes && candidate.changes.length > 0 && !candidate.pushedUrl) {
+      latestUnpushedMsg = candidate;
+      break;
+    }
+  }
+  const latestUnpushedExclusions = latestUnpushedMsg ? excludedPaths[latestUnpushedMsg.id] || {} : {};
+  const latestUnpushedSelectedCount = latestUnpushedMsg
+    ? (latestUnpushedMsg.changes || []).filter((c) => !latestUnpushedExclusions[c.path]).length
+    : 0;
 
   return (
     <div className="space-y-4">
@@ -1206,6 +1223,31 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore, onSessionExpire
           </div>
 
           <div className="p-3 sm:p-4 border-t border-zinc-200 bg-white space-y-2.5">
+            {latestUnpushedMsg && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs">
+                <div className="min-w-0">
+                  <p className="font-semibold text-blue-900">
+                    আপডেট প্রস্তুত ({latestUnpushedSelectedCount}/{latestUnpushedMsg.changes?.length || 0}টি ফাইল)
+                  </p>
+                  <p className="text-[11px] text-blue-700 truncate max-w-[260px] sm:max-w-md">
+                    {latestUnpushedMsg.commitMessage || 'Apply safe Gemini AI update'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleApplyAndPushFromChat(latestUnpushedMsg!)}
+                  disabled={pushingMsgId === latestUnpushedMsg.id || latestUnpushedSelectedCount === 0}
+                  className="w-full sm:w-auto px-4 py-2 bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white font-semibold rounded-lg inline-flex items-center justify-center gap-1.5 shrink-0"
+                >
+                  <UploadCloud className="w-4 h-4" />
+                  {pushingMsgId === latestUnpushedMsg.id ? (
+                    <span className="font-mono">পুশ হচ্ছে... {batchPushTimer.label}</span>
+                  ) : (
+                    'GitHub-এ পুশ করুন'
+                  )}
+                </button>
+              </div>
+            )}
             <div className="flex flex-wrap gap-1.5">
               {QUICK_PROMPTS.map((q) => (
                 <button
