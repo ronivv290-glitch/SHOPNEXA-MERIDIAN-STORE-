@@ -146,7 +146,7 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
               <>
                 <img
                   src={settings.logo_url}
-                  alt={settings.brand_name || 'SHOPNEXA MERIDIAN STORE'}
+                  alt={settings.brand_name || 'SHOPNEXA MERIDIAN STORE Brand Logo'}
                   className="h-8 sm:h-10 w-auto object-contain shrink-0 rounded-lg"
                   referrerPolicy="no-referrer"
                 />

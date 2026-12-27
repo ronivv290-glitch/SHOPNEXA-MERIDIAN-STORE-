@@ -16,8 +16,7 @@ export function ShopnexaLogo({ size = 'header' }: ShopnexaLogoProps) {
     >
       <img
         src="/shopnexa-bag-icon.png"
-        alt=""
-        aria-hidden="true"
+        alt="SHOPNEXA MERIDIAN STORE Shopping Bag Logo"
         className={
           isSplash
             ? 'h-16 w-16 sm:h-24 sm:w-24 object-contain shrink-0 mix-blend-multiply'
