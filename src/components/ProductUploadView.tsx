@@ -92,13 +92,13 @@ export function ProductUploadView() {
 
     setAiPreparing(true);
     try {
-      const prepared: Array<{ file: File; preview: string }> = [];
-      for (const raw of selected) {
-        if (!raw.type.startsWith('image/')) continue;
-        const optimized = await optimizeProductImage(raw, 1280, 1280, 0.82);
-        const preview = URL.createObjectURL(optimized);
-        prepared.push({ file: optimized, preview });
-      }
+      const imageFiles = selected.filter((raw) => raw.type.startsWith('image/'));
+      const prepared = await Promise.all(
+        imageFiles.map(async (raw) => {
+          const optimized = await optimizeProductImage(raw, 1024, 1024, 0.78);
+          return { file: optimized, preview: URL.createObjectURL(optimized) };
+        })
+      );
       if (prepared.length > 0) {
         setAiFiles((prev) => [...prev, ...prepared]);
       }

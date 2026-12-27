@@ -461,10 +461,10 @@ export function AdminProductEditor({
     setAiError('');
 
     try {
-      const added: AiAttachedPhoto[] = [];
       let skippedType = 0;
       let skippedSize = 0;
 
+      const validFiles: File[] = [];
       for (const rawFile of cappedFiles) {
         if (!ALLOWED_IMAGE_MIME.has(rawFile.type)) {
           skippedType += 1;
@@ -474,17 +474,31 @@ export function AdminProductEditor({
           skippedSize += 1;
           continue;
         }
-        const preparedFile = await optimizeProductImage(rawFile);
-        if (preparedFile.size > 6 * 1024 * 1024) {
+        validFiles.push(rawFile);
+      }
+
+      const processed = await Promise.all(
+        validFiles.map(async (rawFile) => {
+          const preparedFile = await optimizeProductImage(rawFile, 1024, 1024, 0.78);
+          if (preparedFile.size > 6 * 1024 * 1024) {
+            return null;
+          }
+          const dataUrl = await readFileAsDataUrl(preparedFile);
+          return {
+            id: createRequestId(),
+            name: rawFile.name,
+            dataUrl,
+          } as AiAttachedPhoto;
+        })
+      );
+
+      const added: AiAttachedPhoto[] = [];
+      for (const item of processed) {
+        if (item) {
+          added.push(item);
+        } else {
           skippedSize += 1;
-          continue;
         }
-        const dataUrl = await readFileAsDataUrl(preparedFile);
-        added.push({
-          id: createRequestId(),
-          name: rawFile.name,
-          dataUrl,
-        });
       }
 
       if (skippedType > 0) {
@@ -555,9 +569,9 @@ export function AdminProductEditor({
           : tr(language, '[Sent product photo]', '[পণ্যের ছবি পাঠানো হয়েছে]')),
       imagePreviews: photosToSend.length > 0 ? photosToSend.map((p) => p.dataUrl) : undefined,
     };
-    const nextHistory = [...aiMessages, userMsg].slice(-12).map((m) => ({
+    const nextHistory = [...aiMessages, userMsg].slice(-6).map((m) => ({
       role: m.role,
-      text: m.text,
+      text: m.text.slice(0, 600),
     }));
 
     setAiMessages((prev) => [...prev, userMsg]);
@@ -581,14 +595,14 @@ export function AdminProductEditor({
           product_type: productType,
           language,
           currentForm: {
-            name,
-            brand,
+            name: name.slice(0, 180),
+            brand: brand.slice(0, 80),
             category_id: categoryId,
-            subcategory,
-            country_of_origin: countryOfOrigin,
-            collection_tag: collectionTag,
-            short_description: shortDescription,
-            full_description: fullDescription,
+            subcategory: subcategory.slice(0, 80),
+            country_of_origin: countryOfOrigin.slice(0, 80),
+            collection_tag: collectionTag.slice(0, 60),
+            short_description: shortDescription.slice(0, 300),
+            full_description: fullDescription.slice(0, 700),
           },
           imageDataUrls: photosToSend.length > 0 ? photosToSend.map((p) => p.dataUrl) : undefined,
           imageDataUrl: photosToSend[0]?.dataUrl || undefined,
