@@ -2043,7 +2043,11 @@ app.get('/api/admin/auth/session', (req: AuthenticatedRequest, res) => {
   });
 });
 
-app.post('/api/admin/auth/logout', requireAdmin, (req: AuthenticatedRequest, res) => {
+app.post('/api/admin/auth/logout', (req: AuthenticatedRequest, res) => {
+  if (req.authSource === 'cookie' && !isCookieMutationAuthorized(req)) {
+    res.status(403).json({ error: 'Cross-origin mutation blocked' });
+    return;
+  }
   if (req.rawToken) {
     revokeToken(req.rawToken, req.auth?.exp);
   }

@@ -387,10 +387,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [showToast]);
 
   const logoutAdmin = useCallback(() => {
-    setAdminToken(null);
+    let currentToken = '';
     try {
+      currentToken = localStorage.getItem('shopnexa_admin_token') || '';
       localStorage.removeItem('shopnexa_admin_token');
     } catch {}
+    setAdminToken(null);
+    void fetch('/api/admin/auth/logout', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest',
+        ...(currentToken ? { Authorization: `Bearer ${currentToken}` } : {}),
+      },
+    }).catch(() => {});
     showToast('Admin logged out', 'info');
   }, [showToast]);
 
