@@ -229,7 +229,7 @@ export function AdminProductEditor({
   const [totalStock, setTotalStock] = useState(
     seed && seed.total_stock > 0
       ? String(seed.total_stock)
-      : defaultType === 'affiliate' || (!seed && defaultType === 'affiliate')
+      : defaultType === 'affiliate' || productType === 'affiliate'
       ? '100'
       : '20'
   );
