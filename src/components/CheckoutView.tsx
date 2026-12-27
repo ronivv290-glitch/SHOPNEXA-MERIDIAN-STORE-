@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { ShieldCheck, Printer, CheckCircle2, Tag, MapPin, Lock, Copy, Check, X, UserPlus, Clock, RotateCcw } from 'lucide-react';
+import { ShieldCheck, Printer, CheckCircle2, Tag, MapPin, Lock, Copy, Check, X, UserPlus, Clock, RotateCcw, Edit3 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import type { CustomerAddress, PaymentMethod } from '../types.ts';
 import { SmartImage } from './SmartImage.tsx';
@@ -123,6 +123,7 @@ export function CheckoutView() {
     cart,
     user,
     authToken,
+    adminToken,
     paymentSettings,
     formatPrice,
     toBaseUsd,
@@ -168,6 +169,9 @@ export function CheckoutView() {
   const [orderNotes, setOrderNotes] = useState(() => initialDraft?.orderNotes || '');
   const [submitting, setSubmitting] = useState(false);
   const [copiedWallet, setCopiedWallet] = useState(false);
+  const [editingPayNum, setEditingPayNum] = useState(false);
+  const [editPayNumValue, setEditPayNumValue] = useState('');
+  const [savingPayNum, setSavingPayNum] = useState(false);
   const [trxAiChecking, setTrxAiChecking] = useState(false);
   const [trxAiResult, setTrxAiResult] = useState<{
     verdict: 'likely_valid' | 'suspicious' | 'invalid';
@@ -432,6 +436,7 @@ export function CheckoutView() {
 
   useEffect(() => {
     setTrxAiResult(null);
+    setEditingPayNum(false);
   }, [paymentMethod, transactionId]);
 
   const handleVerifyTrxWithAi = async () => {
@@ -1302,29 +1307,129 @@ export function CheckoutView() {
                   )}
                 </p>
                 {selectedGatewayMeta.merchant_number && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 bg-white text-zinc-800 border border-[#11245C]/30 px-4 py-3">
-                    <div>
-                      <p className="text-[11px] uppercase tracking-wider text-[#11245C] font-semibold">
-                        {translatePaymentGatewayName(selectedGatewayMeta.gateway, selectedGatewayMeta.display_name, language)}{' '}
-                        {tr(language, 'Number', 'নম্বর')}
-                      </p>
-                      <p className="font-mono text-base font-semibold tracking-wider mt-0.5 text-zinc-900">
-                        {selectedGatewayMeta.merchant_number}
-                      </p>
+                  <div className="bg-white text-zinc-800 border border-[#11245C]/30 px-4 py-3 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="text-[11px] uppercase tracking-wider text-[#11245C] font-semibold">
+                          {translatePaymentGatewayName(selectedGatewayMeta.gateway, selectedGatewayMeta.display_name, language)}{' '}
+                          {tr(language, 'Number', 'নম্বর')}
+                        </p>
+                        <p className="font-mono text-base font-semibold tracking-wider mt-0.5 text-zinc-900">
+                          {selectedGatewayMeta.merchant_number}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {adminToken && (paymentMethod === 'bkash' || paymentMethod === 'nagad') && !editingPayNum && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditPayNumValue(selectedGatewayMeta.merchant_number || '');
+                              setEditingPayNum(true);
+                            }}
+                            className="px-3 py-1.5 border border-[#11245C] text-[#11245C] hover:bg-[#F5F7FA] font-semibold inline-flex items-center gap-1.5 transition-colors"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                            <span>{tr(language, 'Edit Number', 'নম্বর এডিট')}</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(selectedGatewayMeta.merchant_number);
+                            setCopiedWallet(true);
+                            showToast(tr(language, 'Payment number copied', 'পেমেন্ট নম্বর কপি হয়েছে'), 'success');
+                            setTimeout(() => setCopiedWallet(false), 2000);
+                          }}
+                          className="px-3 py-1.5 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold inline-flex items-center gap-1.5 transition-colors"
+                        >
+                          {copiedWallet ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                          <span>{copiedWallet ? tr(language, 'Copied', 'কপি হয়েছে') : tr(language, 'Copy Number', 'নম্বর কপি করুন')}</span>
+                        </button>
+                      </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard?.writeText(selectedGatewayMeta.merchant_number);
-                        setCopiedWallet(true);
-                        showToast(tr(language, 'Payment number copied', 'পেমেন্ট নম্বর কপি হয়েছে'), 'success');
-                        setTimeout(() => setCopiedWallet(false), 2000);
-                      }}
-                      className="px-3 py-1.5 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold inline-flex items-center gap-1.5 transition-colors"
-                    >
-                      {copiedWallet ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                      <span>{copiedWallet ? tr(language, 'Copied', 'কপি হয়েছে') : tr(language, 'Copy Number', 'নম্বর কপি করুন')}</span>
-                    </button>
+                    {adminToken && editingPayNum && (paymentMethod === 'bkash' || paymentMethod === 'nagad') && (
+                      <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-zinc-200">
+                        <input
+                          type="tel"
+                          inputMode="tel"
+                          autoFocus
+                          value={editPayNumValue}
+                          onChange={(e) => setEditPayNumValue(e.target.value)}
+                          placeholder="01360054377"
+                          className="flex-1 border border-[#11245C] bg-white text-zinc-900 px-3 py-2 font-mono text-sm font-semibold focus:outline-none"
+                        />
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            disabled={savingPayNum}
+                            onClick={async () => {
+                              const cleanNum = editPayNumValue.replace(/[\s-]+/g, '').trim();
+                              if (!/^\+?\d{8,15}$/.test(cleanNum)) {
+                                showToast(
+                                  tr(language, 'Enter a valid payment number', 'সঠিক পেমেন্ট নম্বর লিখুন (যেমন: 01360054377)'),
+                                  'error'
+                                );
+                                return;
+                              }
+                              setSavingPayNum(true);
+                              try {
+                                const res = await fetch(`/api/admin/payments/${selectedGatewayMeta.gateway}`, {
+                                  method: 'PUT',
+                                  credentials: 'include',
+                                  headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-Requested-With': 'XMLHttpRequest',
+                                    Authorization: `Bearer ${adminToken}`,
+                                  },
+                                  body: JSON.stringify({
+                                    ...selectedGatewayMeta,
+                                    merchant_number: cleanNum,
+                                    instructions: (selectedGatewayMeta.instructions || '').replace(
+                                      /\b01\d{9}\b/g,
+                                      cleanNum
+                                    ),
+                                  }),
+                                });
+                                const d = await res.json().catch(() => ({}));
+                                if (!res.ok) {
+                                  showToast(
+                                    translateApiMessage(d.error, language) ||
+                                      tr(language, 'Failed to update number', 'নম্বর আপডেট করা যায়নি'),
+                                    'error'
+                                  );
+                                  return;
+                                }
+                                await refreshStore(true);
+                                setEditingPayNum(false);
+                                showToast(
+                                  tr(
+                                    language,
+                                    `Payment number updated to ${cleanNum}`,
+                                    `পেমেন্ট নম্বর আপডেট হয়েছে: ${cleanNum}`
+                                  ),
+                                  'success'
+                                );
+                              } finally {
+                                setSavingPayNum(false);
+                              }
+                            }}
+                            className="px-4 py-2 bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-50 text-white font-semibold transition-colors"
+                          >
+                            {savingPayNum
+                              ? tr(language, 'Saving...', 'সেভ হচ্ছে...')
+                              : tr(language, 'Save', 'সেভ করুন')}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={savingPayNum}
+                            onClick={() => setEditingPayNum(false)}
+                            className="px-3 py-2 border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-700 font-semibold transition-colors"
+                          >
+                            {tr(language, 'Cancel', 'বাতিল')}
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
                 {(paymentMethod === 'bkash' || paymentMethod === 'nagad') && (

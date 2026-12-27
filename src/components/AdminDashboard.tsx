@@ -171,6 +171,7 @@ export function AdminDashboard() {
     logoutAdmin,
     categories,
     products: storeProducts,
+    paymentSettings: storePaymentSettings,
     settings,
     formatPrice,
     refreshStore,
@@ -341,6 +342,10 @@ export function AdminDashboard() {
     settings: [],
     records: [],
   });
+  const [quickEditPayGw, setQuickEditPayGw] = useState<'bkash' | 'nagad' | null>(null);
+  const [quickEditPayNum, setQuickEditPayNum] = useState('');
+  const [savingPayGw, setSavingPayGw] = useState<string | null>(null);
+  const [savedPayGw, setSavedPayGw] = useState<string | null>(null);
   const [errorLogs, setErrorLogs] = useState<any[]>([]);
   const [blockedGmails, setBlockedGmails] = useState<any[]>([]);
   const [blockedNotice, setBlockedNotice] = useState('');
@@ -453,9 +458,12 @@ export function AdminDashboard() {
 
   const loadAllAdminData = useCallback(async () => {
     if (!adminToken) return;
-    const headers = { Authorization: `Bearer ${adminToken}` };
+    const headers = {
+      Authorization: `Bearer ${adminToken}`,
+      'X-Requested-With': 'XMLHttpRequest',
+    };
     const safeJson = <T,>(url: string, fallback: T): Promise<T> =>
-      fetch(url, { headers })
+      fetch(url, { headers, credentials: 'include' })
         .then((r) => (r.ok ? r.json() : fallback))
         .catch(() => fallback);
 
@@ -3893,23 +3901,207 @@ export function AdminDashboard() {
           )}
 
           {/* 8. PAYMENTS */}
-          {tab === 'payments' && (
-            <div className="space-y-6 text-xs">
-              <div className="bg-white border border-zinc-200 p-6 space-y-4">
-                <h2 className="font-display text-2xl font-semibold text-zinc-900">
-                  {tr(language, 'Payment Gateways (bKash, Nagad, Cash on Delivery)', 'পেমেন্ট গেটওয়ে (বিকাশ, নগদ, ক্যাশ অন ডেলিভারি)')}
-                </h2>
-                <p className="text-xs text-zinc-600">
-                  {tr(
+          {tab === 'payments' && (() => {
+            const effectiveSettings =
+              paymentData.settings.length > 0 ? paymentData.settings : storePaymentSettings;
+            const visibleGateways = effectiveSettings.filter((gw) =>
+              ['bkash', 'nagad', 'cod'].includes(gw.gateway)
+            );
+            const saveGatewaySettings = async (gw: PaymentSetting, rawNumber?: string) => {
+              const isWallet = gw.gateway === 'bkash' || gw.gateway === 'nagad';
+              const cleanNum = (rawNumber ?? gw.merchant_number ?? '').replace(/[\s-]+/g, '').trim();
+              if (isWallet && !/^\+?\d{8,15}$/.test(cleanNum)) {
+                showToast(
+                  tr(
                     language,
-                    'Own products accept Bangladesh payments via bKash, Nagad, and Cash on Delivery only. Worldwide products are handled via Trusted Partner.',
-                    'নিজস্ব পণ্যের জন্য শুধু বাংলাদেশে বিকাশ, নগদ ও ক্যাশ অন ডেলিভারি চালু থাকবে। সারা বিশ্বের জন্য Trusted Partner পণ্য ব্যবহৃত হবে।'
-                  )}
-                </p>
+                    'Please enter a valid payment number (8–15 digits, e.g. 01360054377)',
+                    'সঠিক পেমেন্ট নম্বর লিখুন (যেমন: 01360054377)'
+                  ),
+                  'error'
+                );
+                return false;
+              }
+              const nextInstructions = isWallet
+                ? (gw.instructions || '').replace(/\b01\d{9}\b/g, cleanNum)
+                : gw.instructions;
+              setSavingPayGw(gw.gateway);
+              try {
+                const res = await fetch(`/api/admin/payments/${gw.gateway}`, {
+                  method: 'PUT',
+                  credentials: 'include',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
+                  },
+                  body: JSON.stringify({
+                    ...gw,
+                    merchant_number: isWallet ? cleanNum : '',
+                    instructions: nextInstructions,
+                  }),
+                });
+                const d = await res.json().catch(() => ({}));
+                if (res.ok) {
+                  setPaymentData((prev) => {
+                    const base = prev.settings.length > 0 ? prev.settings : storePaymentSettings;
+                    return {
+                      ...prev,
+                      settings: base.map((s) =>
+                        s.gateway === gw.gateway
+                          ? {
+                              ...s,
+                              ...gw,
+                              merchant_number: isWallet ? cleanNum : '',
+                              instructions: nextInstructions,
+                            }
+                          : s
+                      ),
+                    };
+                  });
+                  setSavedPayGw(gw.gateway);
+                  setTimeout(() => {
+                    setSavedPayGw((cur) => (cur === gw.gateway ? null : cur));
+                  }, 3000);
+                  await Promise.all([loadAllAdminData(), refreshStore(true)]);
+                  showToast(
+                    isWallet
+                      ? tr(
+                          language,
+                          `${translatePaymentGatewayName(gw.gateway, gw.display_name, language)} number updated to ${cleanNum}`,
+                          `${translatePaymentGatewayName(gw.gateway, gw.display_name, language)} নম্বর আপডেট হয়েছে: ${cleanNum}`
+                        )
+                      : `${translatePaymentGatewayName(gw.gateway, gw.display_name, language)} ${tr(language, 'saved', 'সংরক্ষিত হয়েছে')}`,
+                    'success'
+                  );
+                  return true;
+                }
+                showToast(
+                  translateApiMessage(d.error, language) ||
+                    tr(language, 'Failed to save payment gateway settings', 'পেমেন্ট গেটওয়ে সেটিং সংরক্ষণ করা যায়নি'),
+                  'error'
+                );
+                return false;
+              } finally {
+                setSavingPayGw(null);
+              }
+            };
+
+            return (
+            <div className="space-y-6 text-xs">
+              <div className="bg-white border border-zinc-200 p-5 sm:p-6 space-y-4">
+                <div className="space-y-1">
+                  <h2 className="font-display text-2xl font-semibold text-zinc-900">
+                    {tr(language, 'Payment Gateways (bKash, Nagad, Cash on Delivery)', 'পেমেন্ট গেটওয়ে (বিকাশ, নগদ, ক্যাশ অন ডেলিভারি)')}
+                  </h2>
+                  <p className="text-xs text-zinc-600">
+                    {tr(
+                      language,
+                      'Own products accept Bangladesh payments via bKash, Nagad, and Cash on Delivery only. Worldwide products are handled via Trusted Partner.',
+                      'নিজস্ব পণ্যের জন্য শুধু বাংলাদেশে বিকাশ, নগদ ও ক্যাশ অন ডেলিভারি চালু থাকবে। সারা বিশ্বের জন্য Trusted Partner পণ্য ব্যবহৃত হবে।'
+                    )}
+                  </p>
+                </div>
+
+                {/* Quick Edit bKash & Nagad Send Money Numbers */}
+                <div className="border border-[#11245C]/25 bg-[#F5F7FA] p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-semibold text-[#11245C]">
+                        {tr(language, 'Edit Payment Numbers (bKash & Nagad)', 'পেমেন্ট নম্বর এডিট করুন (বিকাশ ও নগদ)')}
+                      </h3>
+                      <p className="text-[11px] text-zinc-600">
+                        {tr(
+                          language,
+                          'Tap Edit to change your live Send Money number anytime.',
+                          'যে কোনো সময় সেন্ড মানি নম্বর পরিবর্তন করতে "নম্বর এডিট" বাটনে চাপ দিন।'
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {visibleGateways
+                      .filter((gw) => gw.gateway === 'bkash' || gw.gateway === 'nagad')
+                      .map((gw) => {
+                        const isEditing = quickEditPayGw === gw.gateway;
+                        const isBusy = savingPayGw === gw.gateway;
+                        const isSaved = savedPayGw === gw.gateway;
+                        return (
+                          <div key={`quick-${gw.gateway}`} className="bg-white border border-zinc-200 p-3.5 space-y-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-sm text-zinc-900">
+                                {translatePaymentGatewayName(gw.gateway, gw.display_name, language)}
+                              </span>
+                              {isSaved && (
+                                <span className="text-[11px] font-semibold text-emerald-700">
+                                  {tr(language, 'Saved', 'সেভ হয়েছে')}
+                                </span>
+                              )}
+                            </div>
+
+                            {isEditing ? (
+                              <form
+                                onSubmit={async (e) => {
+                                  e.preventDefault();
+                                  const ok = await saveGatewaySettings(gw, quickEditPayNum);
+                                  if (ok) setQuickEditPayGw(null);
+                                }}
+                                className="space-y-2"
+                              >
+                                <input
+                                  type="tel"
+                                  autoFocus
+                                  inputMode="tel"
+                                  value={quickEditPayNum}
+                                  onChange={(e) => setQuickEditPayNum(e.target.value)}
+                                  placeholder="01360054377"
+                                  className="w-full border border-[#11245C] bg-white text-zinc-900 px-3 py-2 font-mono text-base font-semibold tracking-wider focus:outline-none"
+                                />
+                                <div className="flex gap-2">
+                                  <button
+                                    type="submit"
+                                    disabled={isBusy}
+                                    className="flex-1 px-3 py-2 bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-50 text-white font-semibold transition-colors"
+                                  >
+                                    {isBusy
+                                      ? tr(language, 'Saving...', 'সেভ হচ্ছে...')
+                                      : tr(language, 'Save Number', 'নম্বর সেভ করুন')}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() => setQuickEditPayGw(null)}
+                                    className="px-3 py-2 border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-700 font-semibold transition-colors"
+                                  >
+                                    {tr(language, 'Cancel', 'বাতিল')}
+                                  </button>
+                                </div>
+                              </form>
+                            ) : (
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="font-mono text-base font-bold tracking-wider text-zinc-900">
+                                  {gw.merchant_number || '01360054377'}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setQuickEditPayGw(gw.gateway as 'bkash' | 'nagad');
+                                    setQuickEditPayNum(gw.merchant_number || '');
+                                  }}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold transition-colors shrink-0"
+                                >
+                                  <Edit3 className="w-3.5 h-3.5" />
+                                  <span>{tr(language, 'Edit Number', 'নম্বর এডিট')}</span>
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {paymentData.settings
-                    .filter((gw) => ['bkash', 'nagad', 'cod'].includes(gw.gateway))
-                    .map((gw) => (
+                  {visibleGateways.map((gw) => (
                     <div key={gw.gateway} className="border border-zinc-200 bg-[#F5F7FA] p-4 space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-sm text-zinc-900">
@@ -3929,12 +4121,15 @@ export function AdminDashboard() {
                             type="checkbox"
                             checked={gw.is_enabled}
                             onChange={(e) =>
-                              setPaymentData((prev) => ({
-                                ...prev,
-                                settings: prev.settings.map((s) =>
-                                  s.gateway === gw.gateway ? { ...s, is_enabled: e.target.checked } : s
-                                ),
-                              }))
+                              setPaymentData((prev) => {
+                                const base = prev.settings.length > 0 ? prev.settings : storePaymentSettings;
+                                return {
+                                  ...prev,
+                                  settings: base.map((s) =>
+                                    s.gateway === gw.gateway ? { ...s, is_enabled: e.target.checked } : s
+                                  ),
+                                };
+                              })
                             }
                             className="accent-[#11245C]"
                           />
@@ -3946,12 +4141,15 @@ export function AdminDashboard() {
                               type="checkbox"
                               checked={gw.sandbox_mode}
                               onChange={(e) =>
-                                setPaymentData((prev) => ({
-                                  ...prev,
-                                  settings: prev.settings.map((s) =>
-                                    s.gateway === gw.gateway ? { ...s, sandbox_mode: e.target.checked } : s
-                                  ),
-                                }))
+                                setPaymentData((prev) => {
+                                  const base = prev.settings.length > 0 ? prev.settings : storePaymentSettings;
+                                  return {
+                                    ...prev,
+                                    settings: base.map((s) =>
+                                      s.gateway === gw.gateway ? { ...s, sandbox_mode: e.target.checked } : s
+                                    ),
+                                  };
+                                })
                               }
                               className="accent-[#11245C]"
                             />
@@ -3972,12 +4170,15 @@ export function AdminDashboard() {
                             value={gw.merchant_number}
                             onChange={(e) => {
                               const nextNum = e.target.value;
-                              setPaymentData((prev) => ({
-                                ...prev,
-                                settings: prev.settings.map((s) =>
-                                  s.gateway === gw.gateway ? { ...s, merchant_number: nextNum } : s
-                                ),
-                              }));
+                              setPaymentData((prev) => {
+                                const base = prev.settings.length > 0 ? prev.settings : storePaymentSettings;
+                                return {
+                                  ...prev,
+                                  settings: base.map((s) =>
+                                    s.gateway === gw.gateway ? { ...s, merchant_number: nextNum } : s
+                                  ),
+                                };
+                              });
                             }}
                             className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-2.5 py-2 font-mono text-sm focus:border-[#11245C] focus:outline-none"
                           />
@@ -3987,55 +4188,27 @@ export function AdminDashboard() {
                         rows={2}
                         value={gw.instructions}
                         onChange={(e) =>
-                          setPaymentData((prev) => ({
-                            ...prev,
-                            settings: prev.settings.map((s) =>
-                              s.gateway === gw.gateway ? { ...s, instructions: e.target.value } : s
-                            ),
-                          }))
+                          setPaymentData((prev) => {
+                            const base = prev.settings.length > 0 ? prev.settings : storePaymentSettings;
+                            return {
+                              ...prev,
+                              settings: base.map((s) =>
+                                s.gateway === gw.gateway ? { ...s, instructions: e.target.value } : s
+                              ),
+                            };
+                          })
                         }
                         className="w-full border border-zinc-300 bg-white text-zinc-900 px-2 py-1.5 focus:border-[#11245C] focus:outline-none"
                       />
                       <button
                         type="button"
-                        onClick={async () => {
-                          const cleanNum = (gw.merchant_number || '').trim();
-                          const nextInstructions =
-                            gw.gateway === 'bkash' || gw.gateway === 'nagad'
-                              ? (gw.instructions || '').replace(/\b01\d{9}\b/g, cleanNum || '01360054377')
-                              : gw.instructions;
-                          const res = await fetch(`/api/admin/payments/${gw.gateway}`, {
-                            method: 'PUT',
-                            credentials: 'include',
-                            headers: {
-                              'Content-Type': 'application/json',
-                              'X-Requested-With': 'XMLHttpRequest',
-                              ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
-                            },
-                            body: JSON.stringify({
-                              ...gw,
-                              merchant_number: cleanNum,
-                              instructions: nextInstructions,
-                            }),
-                          });
-                          const d = await res.json().catch(() => ({}));
-                          if (res.ok) {
-                            await Promise.all([loadAllAdminData(), refreshStore(true)]);
-                            showToast(
-                              `${translatePaymentGatewayName(gw.gateway, gw.display_name, language)} ${tr(language, 'saved', 'সংরক্ষিত হয়েছে')}`,
-                              'success'
-                            );
-                          } else {
-                            showToast(
-                              translateApiMessage(d.error, language) ||
-                                tr(language, 'Failed to save payment gateway settings', 'পেমেন্ট গেটওয়ে সেটিং সংরক্ষণ করা যায়নি'),
-                              'error'
-                            );
-                          }
-                        }}
-                        className="px-4 py-1.5 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold transition-colors"
+                        disabled={savingPayGw === gw.gateway}
+                        onClick={() => void saveGatewaySettings(gw)}
+                        className="px-4 py-1.5 bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-50 text-white font-semibold transition-colors"
                       >
-                        {tr(language, 'Save Gateway Settings', 'গেটওয়ে সেটিং সংরক্ষণ করুন')}
+                        {savingPayGw === gw.gateway
+                          ? tr(language, 'Saving...', 'সংরক্ষণ হচ্ছে...')
+                          : tr(language, 'Save Gateway Settings', 'গেটওয়ে সেটিং সংরক্ষণ করুন')}
                       </button>
                     </div>
                   ))}
@@ -4146,7 +4319,8 @@ export function AdminDashboard() {
                 </div>
               </div>
             </div>
-          )}
+            );
+          })()}
 
           {/* 9. COUPONS */}
           {tab === 'coupons' && (
