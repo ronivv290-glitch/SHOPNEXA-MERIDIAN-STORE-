@@ -257,14 +257,17 @@ export function attachOptionalAuth(req: AuthenticatedRequest, _res: Response, ne
   const header = req.headers.authorization;
   if (header && header.startsWith('Bearer ')) {
     const token = header.slice(7).trim();
-    const verified = verifyToken(token);
-    if (verified) {
-      req.auth = verified;
-      req.rawToken = token;
-      req.authSource = 'header';
+    if (token) {
+      const verified = verifyToken(token);
+      if (verified) {
+        req.auth = verified;
+        req.rawToken = token;
+        req.authSource = 'header';
+        next();
+        return;
+      }
     }
-    next();
-    return;
+    // Empty or stale Bearer token — fall through to check HttpOnly session cookies
   }
 
   const cookies = parseCookies(req.headers.cookie);

@@ -211,7 +211,8 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore, onSessionExpire
 
   const authHeaders = {
     'Content-Type': 'application/json',
-    Authorization: `Bearer ${adminToken}`,
+    'X-Requested-With': 'XMLHttpRequest',
+    ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
   };
 
   useEffect(() => {
@@ -451,9 +452,16 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore, onSessionExpire
   };
 
   const handleAdminAuthError = (statusCode: number, rawError?: string): string => {
-    if (statusCode === 401 || statusCode === 403 || String(rawError || '').toLowerCase().includes('administrator privileges')) {
+    const lower = String(rawError || '').toLowerCase();
+    const isAuthFailure =
+      statusCode === 401 ||
+      (statusCode === 403 &&
+        (lower.includes('administrator privileges') ||
+          lower.includes('authentication required') ||
+          !lower));
+    if (isAuthFailure) {
       setSessionExpired(true);
-      return 'অ্যাডমিন সেশনের মেয়াদ শেষ হয়ে গেছে (সার্ভার রিস্টার্ট হতে পারে)। দয়া করে আবার অ্যাডমিন লগইন করুন।';
+      return 'অ্যাডমিন সেশনের মেয়াদ শেষ হয়েছে (সার্ভার রিস্টার্ট হওয়ায়)। আপনার চ্যাট ও প্রস্তুত কোড নিরাপদ থাকবে—মুছবে না।';
     }
     return rawError || 'অনুরোধটি সম্পন্ন করা যায়নি।';
   };
@@ -474,16 +482,66 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore, onSessionExpire
     }
   };
 
+  const checkGithubStatus = async (useCookieFallback = false): Promise<boolean> => {
+    try {
+      const headers: Record<string, string> = {};
+      if (!useCookieFallback && adminToken) {
+        headers.Authorization = `Bearer ${adminToken}`;
+      }
+      const r = await fetch('/api/admin/github/status', {
+        credentials: 'include',
+        headers,
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        if (!useCookieFallback && (r.status === 401 || r.status === 403)) {
+          const sessRes = await fetch('/api/admin/auth/session', { credentials: 'include' }).catch(() => null);
+          const sessData = sessRes && sessRes.ok ? await sessRes.json().catch(() => ({})) : {};
+          if (sessData?.authenticated) {
+            return checkGithubStatus(true);
+          }
+        }
+        setErrorMsg(handleAdminAuthError(r.status, d.error));
+        return false;
+      }
+      setSessionExpired(false);
+      setErrorMsg('');
+      setStatus(d as StatusInfo);
+      const resolvedRepo = d.defaultRepo || 'ronivv290-glitch/SHOPNEXA-MERIDIAN-STORE-';
+      setRepo(resolvedRepo);
+      setBranch(d.defaultBranch || 'main');
+      if (resolvedRepo && d.githubConfigured) {
+        void loadRepo(resolvedRepo, d.defaultBranch || 'main');
+      }
+      return true;
+    } catch {
+      setErrorMsg('AI ও GitHub স্ট্যাটাস যাচাই করা যায়নি।');
+      return false;
+    }
+  };
+
   useEffect(() => {
     let active = true;
-    fetch('/api/admin/github/status', {
-      credentials: 'include',
-      headers: { Authorization: `Bearer ${adminToken}` },
-    })
-      .then(async (r) => {
+    void (async () => {
+      try {
+        const headers: Record<string, string> = {};
+        if (adminToken) headers.Authorization = `Bearer ${adminToken}`;
+        const r = await fetch('/api/admin/github/status', {
+          credentials: 'include',
+          headers,
+        });
         const d = await r.json().catch(() => ({}));
         if (!active) return;
         if (!r.ok) {
+          if (r.status === 401 || r.status === 403) {
+            const sessRes = await fetch('/api/admin/auth/session', { credentials: 'include' }).catch(() => null);
+            const sessData = sessRes && sessRes.ok ? await sessRes.json().catch(() => ({})) : {};
+            if (!active) return;
+            if (sessData?.authenticated) {
+              await checkGithubStatus(true);
+              return;
+            }
+          }
           setErrorMsg(handleAdminAuthError(r.status, d.error));
           return;
         }
@@ -495,10 +553,10 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore, onSessionExpire
         if (resolvedRepo && d.githubConfigured) {
           void loadRepo(resolvedRepo, d.defaultBranch || 'main');
         }
-      })
-      .catch(() => {
+      } catch {
         if (active) setErrorMsg('AI ও GitHub স্ট্যাটাস যাচাই করা যায়নি।');
-      });
+      }
+    })();
     return () => {
       active = false;
     };
@@ -975,17 +1033,28 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore, onSessionExpire
         </div>
 
         {sessionExpired && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-            <span>অ্যাডমিন সেশনের মেয়াদ শেষ হয়েছে (সার্ভার রিস্টার্ট হয়েছে)। আবার লগইন করলেই AI চ্যাট চালু হবে।</span>
-            {onSessionExpired && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
+            <span>
+              সার্ভার রিস্টার্ট হওয়ায় অ্যাডমিন সেশন যাচাই করতে পারেনি। <strong>চিন্তা করবেন না—আপনার চ্যাট ও প্রস্তুত কোড মুছবে না।</strong>
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={onSessionExpired}
-                className="px-3 py-1 bg-amber-700 hover:bg-amber-800 text-white font-semibold rounded-md"
+                onClick={() => void checkGithubStatus(true)}
+                className="px-3 py-1 border border-amber-400 bg-white hover:bg-amber-100 text-amber-900 font-semibold rounded-md"
               >
-                আবার লগইন করুন
+                পুনরায় চেক করুন
               </button>
-            )}
+              {onSessionExpired && (
+                <button
+                  type="button"
+                  onClick={onSessionExpired}
+                  className="px-3 py-1 bg-amber-700 hover:bg-amber-800 text-white font-semibold rounded-md"
+                >
+                  আবার লগইন করুন
+                </button>
+              )}
+            </div>
           </div>
         )}
 

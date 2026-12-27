@@ -18,3 +18,5 @@ services:
         sync: false
       - key: GITHUB_BRANCH
         value: main
+      - key: SESSION_SECRET
+        generateValue: true
