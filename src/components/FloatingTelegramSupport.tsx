@@ -39,6 +39,10 @@ export function FloatingTelegramSupport() {
   const { settings, language, navigate } = useStore();
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'ai' | 'telegram'>('ai');
+  const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const dragRef = useRef<{ startX: number; startY: number; initX: number; initY: number }>({ startX: 0, startY: 0, initX: 0, initY: 0 });
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const [messages, setMessages] = useState<SupportChatMessage[]>(() => loadSavedMessages());
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
@@ -171,13 +175,79 @@ export function FloatingTelegramSupport() {
     }
   };
 
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!dragging) return;
+      const dx = e.clientX - dragRef.current.startX;
+      const dy = e.clientY - dragRef.current.startY;
+      setPosition({
+        x: Math.max(10, Math.min(window.innerWidth - 70, dragRef.current.initX + dx)),
+        y: Math.max(10, Math.min(window.innerHeight - 70, dragRef.current.initY + dy)),
+      });
+    };
+    const handleMouseUp = () => setDragging(false);
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (!dragging || !e.touches[0]) return;
+      const touch = e.touches[0];
+      const dx = touch.clientX - dragRef.current.startX;
+      const dy = touch.clientY - dragRef.current.startY;
+      setPosition({
+        x: Math.max(10, Math.min(window.innerWidth - 70, dragRef.current.initX + dx)),
+        y: Math.max(10, Math.min(window.innerHeight - 70, dragRef.current.initY + dy)),
+      });
+    };
+    const handleTouchEnd = () => setDragging(false);
+
+    if (dragging) {
+      window.addEventListener('mousemove', handleMouseMove);
+      window.addEventListener('mouseup', handleMouseUp);
+      window.addEventListener('touchmove', handleTouchMove);
+      window.addEventListener('touchend', handleTouchEnd);
+    }
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('touchend', handleTouchEnd);
+    };
+  }, [dragging]);
+
+  const startDrag = (clientX: number, clientY: number) => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    dragRef.current = {
+      startX: clientX,
+      startY: clientY,
+      initX: position ? position.x : window.innerWidth - rect.right,
+      initY: position ? position.y : window.innerHeight - rect.bottom,
+    };
+    setDragging(true);
+  };
+
+  const style = position
+    ? { right: `${position.x}px`, bottom: `${position.y}px` }
+    : {};
+
   return (
-    <div className="fixed bottom-20 lg:bottom-5 right-3.5 lg:right-5 z-40 flex flex-col items-end gap-2">
+    <div
+      ref={containerRef}
+      style={style}
+      className="fixed bottom-20 lg:bottom-5 right-3.5 lg:right-5 z-40 flex flex-col items-end gap-2 cursor-grab active:cursor-grabbing select-none"
+      onMouseDown={(e) => {
+        if ((e.target as HTMLElement).closest('button, input, textarea, a, [role="dialog"]')) return;
+        startDrag(e.clientX, e.clientY);
+      }}
+      onTouchStart={(e) => {
+        if ((e.target as HTMLElement).closest('button, input, textarea, a, [role="dialog"]')) return;
+        if (e.touches[0]) startDrag(e.touches[0].clientX, e.touches[0].clientY);
+      }}
+    >
       {open && (
         <div
           role="dialog"
           aria-label={tr(language, '24/7 Customer Support', '২৪/৭ কাস্টমার সাপোর্ট')}
-          className="w-[calc(100vw-1.75rem)] max-w-[360px] bg-white text-zinc-900 border border-zinc-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[min(72vh,520px)]"
+          className="w-[calc(100vw-1.75rem)] max-w-[360px] bg-white text-zinc-900 border border-zinc-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[min(72vh,520px)] cursor-default"
         >
           {/* Header */}
           <div className="bg-[#11245C] text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
