@@ -265,6 +265,7 @@ export function AdminDashboard() {
   const [regenRecoveryBusy, setRegenRecoveryBusy] = useState(false);
 
   const [adminDisplayName, setAdminDisplayName] = useState('');
+  const [adminSessionRemainingSec, setAdminSessionRemainingSec] = useState<number>(0);
   const [zipBusy, setZipBusy] = useState(false);
   const [githubZipBusy, setGithubZipBusy] = useState(false);
   const [restoreFile, setRestoreFile] = useState<File | null>(null);
@@ -574,6 +575,56 @@ export function AdminDashboard() {
       ),
       'success'
     );
+  };
+
+  useEffect(() => {
+    if (!adminToken) {
+      setAdminSessionRemainingSec(0);
+      return;
+    }
+    let expMs = 0;
+    try {
+      const parts = adminToken.split('.');
+      if (parts.length >= 2) {
+        const b64 = parts[0].replace(/-/g, '+').replace(/_/g, '/');
+        const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+        const parsed = JSON.parse(atob(padded)) as { exp?: number };
+        if (typeof parsed?.exp === 'number' && parsed.exp > 0) {
+          expMs = parsed.exp * 1000;
+        }
+      }
+    } catch {
+      expMs = 0;
+    }
+    if (!expMs) {
+      expMs = Date.now() + 5 * 60 * 60 * 1000;
+    }
+    const tick = () => {
+      const rem = Math.max(0, Math.floor((expMs - Date.now()) / 1000));
+      setAdminSessionRemainingSec(rem);
+      if (rem <= 0) {
+        logoutAdmin();
+        showToast(
+          tr(
+            language,
+            'Your 5-hour admin session has ended. Please sign in again.',
+            '৫ ঘণ্টার অ্যাডমিন সেশন শেষ হয়েছে। দয়া করে আবার লগইন করুন।'
+          ),
+          'info'
+        );
+      }
+    };
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [adminToken, logoutAdmin, showToast, language]);
+
+  const formatSessionTimer = (totalSec: number) => {
+    const safe = Math.max(0, Math.floor(totalSec));
+    const hrs = Math.floor(safe / 3600);
+    const mins = Math.floor((safe % 3600) / 60);
+    const secs = safe % 60;
+    return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   };
 
   const handleAdminAuth = async (e: React.FormEvent) => {
@@ -1855,12 +1906,31 @@ export function AdminDashboard() {
           <h1 className="font-display text-2xl font-semibold text-zinc-900">
             {tr(language, 'Administrator Dashboard', 'অ্যাডমিনিস্ট্রেটর ড্যাশবোর্ড')}
           </h1>
-          {adminDisplayName && (
-            <p className="text-[11px] font-mono text-zinc-500 mt-0.5">
-              {tr(language, 'Private Admin Session:', 'প্রাইভেট অ্যাডমিন সেশন:')}{' '}
-              <span className="text-[#11245C] font-semibold">{adminDisplayName}</span>
-            </p>
-          )}
+          <div className="flex flex-wrap items-center gap-3 mt-1">
+            {adminDisplayName && (
+              <p className="text-[11px] font-mono text-zinc-500">
+                {tr(language, 'Private Admin Session:', 'প্রাইভেট অ্যাডমিন সেশন:')}{' '}
+                <span className="text-[#11245C] font-semibold">{adminDisplayName}</span>
+              </p>
+            )}
+            {adminSessionRemainingSec > 0 && (
+              <span
+                className={`inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded border ${
+                  adminSessionRemainingSec < 300
+                    ? 'bg-red-50 border-red-300 text-red-700'
+                    : adminSessionRemainingSec < 900
+                    ? 'bg-amber-50 border-amber-300 text-amber-800'
+                    : 'bg-[#F5F7FA] border-[#11245C]/25 text-[#11245C]'
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {tr(language, 'Session left:', 'সেশন বাকি:')}{' '}
+                  {formatSessionTimer(adminSessionRemainingSec)}
+                </span>
+              </span>
+            )}
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="flex items-center gap-1.5 px-2.5 py-1.5 border border-zinc-300 bg-white text-xs font-semibold text-[#11245C]">

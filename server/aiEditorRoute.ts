@@ -6,7 +6,7 @@ type Middleware = (req: Request, res: Response, next: NextFunction) => void;
 const AI_EDITOR_MODELS = ['gemini-3.5-flash-lite', 'gemini-helium'] as const;
 const MAX_VISION_IMAGES_PER_REQUEST = 16;
 const MAX_INSPECTED_FILES = 8;
-const MAX_FILE_CHARS_FOR_PROMPT = 180_000;
+const MAX_FILE_CHARS_FOR_PROMPT = 400_000;
 const MAX_DIFF_PREVIEW_LINES = 140;
 
 const BLOCKED_PATH_PATTERNS = [
@@ -19,6 +19,11 @@ const BLOCKED_PATH_PATTERNS = [
   /^uploads(\/|$)/i,
   /\.db($|-)/i,
   /firebase-applet-config\.json$/i,
+  /^server\/security\.ts$/i,
+  /^render\.yaml$/i,
+  /^firestore\.rules$/i,
+  /^package-lock\.json$/i,
+  /^google[a-z0-9]+\.html$/i,
 ];
 
 const PLACEHOLDER_PATTERNS = [
@@ -58,6 +63,18 @@ async function getTypeScriptModule(): Promise<typeof import('typescript') | null
 }
 
 const DEFAULT_GITHUB_REPO = 'ronivv290-glitch/SHOPNEXA-MERIDIAN-STORE-';
+
+function isActionableUpdateRequest(message: string, attachedVisionCount: number): boolean {
+  if (attachedVisionCount > 0) return true;
+  const text = String(message || '').trim().toLowerCase();
+  if (!text) return false;
+  if (/^(hi|hello|hey|assalamu|salam|হাই|হ্যালো|সালাম|আসসালামু)(\s|[!?।])*$/i.test(text)) {
+    return false;
+  }
+  return /(করো|কর|করে|দাও|দিন|বদলাও|পরিবর্তন|যোগ|বসাও|ঠিক|সমাধান|আপডেট|হটাও|সরাও|বানাও|বানিয়ে|সেট|ডিজাইন|রং|কালার|বাটন|লোগো|ফিক্স|পুশ|মোচো|মুছে|লিখে|update|fix|add|change|set|create|remove|delete|edit|style|make|push|patch|build|improve|design|kore|koro|kor|dao|daw|din|thik|banao|bosao|badlao|lagao|poriborton|jom|jog|button|color|logo)/i.test(
+    text
+  );
+}
 
 function normalizeRepo(raw: unknown): string {
   const value = String(raw || process.env.GITHUB_REPO || DEFAULT_GITHUB_REPO)
@@ -275,7 +292,16 @@ async function validateProposedFileChange(
 
   if (ext === '.json') {
     try {
-      JSON.parse(newContent);
+      const parsedJson = JSON.parse(newContent) as Record<string, any>;
+      if (safePath.toLowerCase() === 'package.json') {
+        if (!parsedJson?.scripts?.build || !parsedJson?.scripts?.start) {
+          errors.push('package.json safety lock: "scripts.build" and "scripts.start" must never be removed.');
+        }
+        const deps = { ...(parsedJson?.dependencies || {}), ...(parsedJson?.devDependencies || {}) };
+        if (!deps.react || !deps.express || !deps.vite) {
+          errors.push('package.json safety lock: core dependencies (react, express, vite) must never be removed.');
+        }
+      }
     } catch (e) {
       errors.push(`Invalid JSON in ${safePath}: ${e instanceof Error ? e.message : 'parse error'}`);
     }
@@ -295,13 +321,13 @@ async function validateProposedFileChange(
   }
 
   if (action === 'update' && typeof originalContent === 'string' && originalContent.length > 0) {
-    if (originalContent.length >= 400 && newContent.length < originalContent.length * 0.45) {
+    if (originalContent.length >= 500 && newContent.length < originalContent.length * 0.75) {
       errors.push(
-        `Possible accidental truncation in ${safePath} (original ${originalContent.length} chars → proposed ${newContent.length} chars).`
+        `Safety lock blocked major deletion in ${safePath} (original ${originalContent.length} chars → proposed ${newContent.length} chars). Surgical edits only — existing code cannot be wiped.`
       );
-    } else if (originalContent.length >= 600 && newContent.length < originalContent.length * 0.72) {
+    } else if (originalContent.length >= 600 && newContent.length < originalContent.length * 0.88) {
       warnings.push(
-        `File size dropped noticeably (${originalContent.length} → ${newContent.length} chars). Please review diff.`
+        `File size decreased (${originalContent.length} → ${newContent.length} chars). Please review diff before pushing.`
       );
     }
 
@@ -310,7 +336,9 @@ async function validateProposedFileChange(
       const newExports = new Set(extractNamedExports(newContent));
       const dropped = oldExports.filter((name) => !newExports.has(name));
       if (dropped.length > 0) {
-        warnings.push(`Removed export(s): ${dropped.join(', ')}`);
+        errors.push(
+          `Safety lock blocked ${safePath}: removed required export(s): ${dropped.join(', ')}. Keep existing exports intact so imports never break.`
+        );
       }
     }
   }
@@ -384,6 +412,30 @@ function applySearchReplaceEdits(
         ok: false,
         error: `Edit #${i + 1} matched ${matches.length} locations (after trimming trailing spaces). Include more context lines.`,
       };
+    }
+
+    // Second gentle fallback: ignore leading+trailing indentation ONLY if it matches a single unique block
+    const findBothTrim = find.split('\n').map((l) => l.trim());
+    const curBothTrim = curLines.map((l) => l.trim());
+    const trimMatches: number[] = [];
+    if (findBothTrim.some((l) => l.length > 0)) {
+      for (let start = 0; start <= curBothTrim.length - findBothTrim.length; start++) {
+        let ok = true;
+        for (let k = 0; k < findBothTrim.length; k++) {
+          if (curBothTrim[start + k] !== findBothTrim[k]) {
+            ok = false;
+            break;
+          }
+        }
+        if (ok) trimMatches.push(start);
+      }
+    }
+    if (trimMatches.length === 1) {
+      const start = trimMatches[0];
+      const replacementLines = replace.split('\n');
+      curLines.splice(start, findBothTrim.length, ...replacementLines);
+      current = curLines.join('\n');
+      continue;
     }
 
     const snippet = find.trim().slice(0, 80).replace(/\n/g, ' ');
@@ -549,7 +601,7 @@ function selectRelevantFilesHeuristic(
 ): string[] {
   const q = message.toLowerCase();
   const candidates = tree.filter(
-    (f) => CODE_EXTENSIONS.has(getFileExt(f.path)) && f.size > 0 && f.size < 350_000
+    (f) => CODE_EXTENSIONS.has(getFileExt(f.path)) && f.size > 0 && f.size < 500_000
   );
   const scored: Array<{ path: string; score: number }> = [];
 
@@ -562,14 +614,16 @@ function selectRelevantFilesHeuristic(
     if (q.includes(p) || (base.length > 4 && q.includes(base))) score += 120;
     else if (baseNoExt.length > 6 && q.includes(baseNoExt)) score += 60;
 
-    if (/header|nav|menu|logo|search|উপরে|মেনু|লোগো/.test(q) && /header|bottomnav|logo|wordmark/.test(p)) score += 32;
-    if (/footer|নিচে|লগইন|login|copyright|ফুটার/.test(q) && /footer|adminauth/.test(p)) score += 34;
-    if (/home|banner|hero|হোম|ব্যানার|ডিজাইন|প্রোমো|promo/.test(q) && /homeview|herostory|welcomepromo|index\.css/.test(p)) score += 30;
-    if (/product|upload|পণ্য|আপলোড|দাম|price|প্রোডাক্ট/.test(q) && /productupload|productai|productdetail|productcard|productmanager|adminproducteditor/.test(p)) score += 30;
-    if (/cart|checkout|order|payment|বিকাশ|নগদ|অর্ডার|পেমেন্ট|কার্ট/.test(q) && /cart|checkout|ordertracking|payments|courier/.test(p)) score += 30;
-    if (/admin|dashboard|setting|অ্যাডমিন|সেটিং|ai|gemini|support|সাপোর্ট/.test(q) && /adminai|admindashboard|aieditorroute/.test(p)) score += 30;
+    if (/header|nav|menu|logo|search|উপরে|মেনু|লোগো|সার্চ/.test(q) && /header|bottomnav|logo|wordmark/.test(p)) score += 32;
+    if (/footer|নিচে|লগইন|login|session|season|copyright|ফুটার|সেশন|ঘণ্টা|ghonta|timer|time/.test(q) && /footer|adminauth|admindashboard|security|storecontext/.test(p)) score += 34;
+    if (/home|banner|hero|হোম|ব্যানার|ডিজাইন|প্রোমো|promo|slider|স্লাইডার/.test(q) && /homeview|herostory|welcomepromo|index\.css/.test(p)) score += 30;
+    if (/product|upload|পণ্য|আপলোড|দাম|dam|price|প্রোডাক্ট|chobi|ছবি/.test(q) && /productupload|productai|productdetail|productcard|productmanager|adminproducteditor/.test(p)) score += 30;
+    if (/cart|checkout|order|payment|form|বিকাশ|নগদ|অর্ডার|পেমেন্ট|কার্ট|ফর্ম|কিনতে|মিনিট|minit|draft/.test(q) && /cart|checkout|ordertracking|payments|courier/.test(p)) score += 32;
+    if (/admin|dashboard|setting|অ্যাডমিন|ড্যাশবোর্ড|সেটিং|ai|gemini|support|সাপোর্ট|push|পুশ|github/.test(q) && /adminai|admindashboard|aieditorroute/.test(p)) score += 34;
+    if (/firebase|firestore|rules|রুলস|সিঙ্ক|sync/.test(q) && /firebase|firestore\.rules|adminai/.test(p)) score += 34;
+    if (/seo|google|robots|sitemap|search console|লোগো|favicon/.test(q) && /index\.html|robots\.txt|sitemap\.xml|server\.ts/.test(p)) score += 34;
     if (/render|build|deploy|package|yarn|npm|typescript|error|এরর|সমস্যা|ডিপ্লয়/.test(q) && /^(package\.json|render\.yaml|vite\.config\.ts|tsconfig\.json|server\.ts)$/.test(p)) score += 34;
-    if (/style|color|font|css|mobile|মোবাইল|রং|সাইজ/.test(q) && /index\.css|app\.tsx/.test(p)) score += 26;
+    if (/style|color|font|css|mobile|মোবাইল|রং|সাইজ|button|baton|বাটন/.test(q) && /index\.css|app\.tsx/.test(p)) score += 26;
     if (/translate|bangla|language|অনুবাদ|বাংলা/.test(q) && /i18n|translate/.test(p)) score += 28;
     if (/app\.tsx|route|পেজ|পৃষ্ঠা/.test(q) && /app\.tsx|storecontext/.test(p)) score += 26;
     if (/install|pwa|apk|অ্যাপ/.test(q) && /pwa|appdownload|homescreeninstall|vite\.config/.test(p)) score += 26;
@@ -633,7 +687,7 @@ async function smartPickFilesWithAi(
 ): Promise<string[]> {
   const heuristic = selectRelevantFilesHeuristic(message, tree);
   const candidates = tree
-    .filter((f) => CODE_EXTENSIONS.has(getFileExt(f.path)) && f.size > 0 && f.size < 350_000)
+    .filter((f) => CODE_EXTENSIONS.has(getFileExt(f.path)) && f.size > 0 && f.size < 500_000)
     .map((f) => f.path);
 
   if (candidates.length === 0) return heuristic;
@@ -702,7 +756,7 @@ async function commitBatchToGithub(
   message: string,
   changes: Array<{ path: string; content: string }>,
   token: string
-): Promise<{ commitSha: string; commitUrl: string }> {
+): Promise<{ commitSha: string; parentCommitSha: string; commitUrl: string }> {
   const refData = await fetchGithubJson<{ object: { sha: string } }>(
     `https://api.github.com/repos/${repo}/git/refs/heads/${encodeURIComponent(branch)}`,
     token
@@ -766,7 +820,53 @@ async function commitBatchToGithub(
 
   return {
     commitSha: newCommit.sha,
+    parentCommitSha: headSha,
     commitUrl: newCommit.html_url || `https://github.com/${repo}/commit/${newCommit.sha}`,
+  };
+}
+
+async function revertGithubToCommit(
+  repo: string,
+  branch: string,
+  targetCommitSha: string,
+  token: string
+): Promise<{ commitSha: string; commitUrl: string }> {
+  const refData = await fetchGithubJson<{ object: { sha: string } }>(
+    `https://api.github.com/repos/${repo}/git/refs/heads/${encodeURIComponent(branch)}`,
+    token
+  );
+  const currentHeadSha = refData.object.sha;
+
+  const targetCommit = await fetchGithubJson<{ tree: { sha: string } }>(
+    `https://api.github.com/repos/${repo}/git/commits/${encodeURIComponent(targetCommitSha)}`,
+    token
+  );
+
+  const revertCommit = await fetchGithubJson<{ sha: string; html_url: string }>(
+    `https://api.github.com/repos/${repo}/git/commits`,
+    token,
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        message: `Undo AI push (restore ${targetCommitSha.slice(0, 7)})`,
+        tree: targetCommit.tree.sha,
+        parents: [currentHeadSha],
+      }),
+    }
+  );
+
+  await fetchGithubJson(
+    `https://api.github.com/repos/${repo}/git/refs/heads/${encodeURIComponent(branch)}`,
+    token,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ sha: revertCommit.sha, force: false }),
+    }
+  );
+
+  return {
+    commitSha: revertCommit.sha,
+    commitUrl: revertCommit.html_url || `https://github.com/${repo}/commit/${revertCommit.sha}`,
   };
 }
 
@@ -1111,7 +1211,7 @@ export function registerAiEditorRoute(
         '4. Only use `action: "update"` with full `content` if replacing a very small config/file entirely.',
         '5. NEVER delete unrelated features, imports, exports, routes, props, or types.',
         '6. Double-check valid TypeScript/TSX/JSX tags, braces, commas, and JSON syntax.',
-        '7. If the admin is only asking a question and no code edit is needed, return `changes: []`.',
+        '7. CRITICAL — ACTION-FIRST AUTO-PUSH RULE: Whenever the admin asks to change, fix, add, update, style, remove, or set ANYTHING (or sends a screenshot showing a bug/design), NEVER answer with instructions-only text. ALWAYS include exact executable `changes` (`action: "patch"` with verbatim `find`/`replace`, or `"create"` for new files) in this VERY FIRST response so the website automatically displays the GitHub Push button without the admin having to ask a second time. Only return `changes: []` for pure greetings or pure informational questions.',
         '8. If a needed file was NOT in INSPECTED FILE CONTENTS, mention its exact filename in your Bangla reply and ask the admin to name it or open it in File Editor.',
       ].join('\n');
 
@@ -1248,6 +1348,12 @@ export function registerAiEditorRoute(
               );
               continue;
             }
+            if (orig.length > 12_000) {
+              attemptBlocked.push(
+                `Blocked full-file rewrite of large file ${cleanPath} (${orig.length} chars). Use action: "patch" with exact surgical find/replace edits so zero existing code is ever lost.`
+              );
+              continue;
+            }
             candidateContent = String(ch.content || '');
             finalFileAction = 'update';
           } else {
@@ -1281,8 +1387,24 @@ export function registerAiEditorRoute(
         safeChanges = attemptSafe;
         blockedNotes = attemptBlocked;
 
-        // If every change passed OR there were no changes at all, we're done!
-        if (attemptBlocked.length === 0 || rawChanges.length === 0) {
+        // If valid safe changes are ready and nothing was blocked, finish immediately!
+        if (attemptBlocked.length === 0 && safeChanges.length > 0) {
+          break;
+        }
+
+        // If the admin asked for a real code update (or attached screenshots) but Gemini returned empty changes,
+        // automatically nudge Gemini once to emit exact surgical patches so the GitHub Push button appears right away!
+        const wantsCodeUpdate = isActionableUpdateRequest(message, attachedVisionCount);
+        if (attempt === 0 && rawChanges.length === 0) {
+          if (wantsCodeUpdate && originalsMap.size > 0) {
+            retryNote =
+              'CRITICAL: The admin asked for a real website update (NOT advice-only text). Return exact executable `changes` using `action: "patch"` (verbatim unique `find`/`replace` from INSPECTED FILE CONTENTS) or `action: "create"` right now so the GitHub Push button appears automatically in this single response.';
+            continue;
+          }
+          break;
+        }
+
+        if (attemptBlocked.length === 0) {
           break;
         }
 
@@ -1439,10 +1561,36 @@ export function registerAiEditorRoute(
         ok: true,
         pushedCount: validated.length,
         commitSha: commit.commitSha,
+        parentCommitSha: commit.parentCommitSha,
         commitUrl: commit.commitUrl,
       });
     } catch (err) {
       return res.status(500).json({ error: err instanceof Error ? err.message : 'GitHub batch push failed.' });
+    }
+  });
+
+  // Safe non-destructive 1-click Undo / Rollback (restores exact previous healthy GitHub tree!)
+  app.post('/api/admin/github/revert', requireAdminMiddleware, async (req: Request, res: Response) => {
+    try {
+      const token = (process.env.GITHUB_TOKEN || '').trim();
+      const repo = normalizeRepo(req.body?.repo);
+      const branch = normalizeBranch(req.body?.branch);
+      const targetCommitSha = String(req.body?.targetCommitSha || '').trim();
+
+      if (!token) return res.status(400).json({ error: 'GITHUB_TOKEN is missing.' });
+      if (!repo) return res.status(400).json({ error: 'GITHUB_REPO is missing or invalid.' });
+      if (!/^[a-f0-9]{7,40}$/i.test(targetCommitSha)) {
+        return res.status(400).json({ error: 'Valid previous commit SHA is required to rollback.' });
+      }
+
+      const reverted = await revertGithubToCommit(repo, branch, targetCommitSha, token);
+      return res.json({
+        ok: true,
+        commitSha: reverted.commitSha,
+        commitUrl: reverted.commitUrl,
+      });
+    } catch (err) {
+      return res.status(500).json({ error: err instanceof Error ? err.message : 'GitHub rollback failed.' });
     }
   });
 
