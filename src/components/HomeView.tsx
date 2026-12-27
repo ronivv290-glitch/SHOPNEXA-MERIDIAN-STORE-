@@ -139,8 +139,8 @@ export function HomeView({ initialSection }: { initialSection?: string }) {
       <section className="bg-gradient-to-b from-white via-[#F8FAFC] to-[#F5F7FA] text-zinc-900 border-b border-zinc-200/80">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-y-6 lg:gap-y-8 lg:gap-x-12 items-center">
           <div className="lg:col-span-12 space-y-2 sm:space-y-3 min-w-0">
-            <div className="inline-flex items-center gap-2.5 px-5 py-2 sm:px-6 sm:py-2.5 rounded-full bg-[#11245C]/12 border border-[#11245C]/20 text-[#11245C] text-base sm:text-xl lg:text-2xl font-extrabold leading-normal shadow-xs">
-              <span aria-hidden="true">✨</span>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-[#11245C]/10 border border-[#11245C]/20 text-[#11245C] text-xs sm:text-sm font-bold leading-normal shadow-xs">
+              <span aria-hidden="true" className="text-xs sm:text-sm">✨</span>
               <span className={language === 'bn' ? 'font-sans tracking-normal' : 'tracking-wider uppercase'}>
                 {taglineText}
               </span>

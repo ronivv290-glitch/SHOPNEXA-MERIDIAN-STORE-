@@ -13,6 +13,37 @@ interface SupportChatMessage {
 }
 
 const SUPPORT_CHAT_STORAGE_KEY = 'shopnexa_support_ai_chat_v1';
+const SUPPORT_BTN_POS_KEY = 'shopnexa_support_btn_pos_v1';
+
+function clampButtonPosition(right: number, bottom: number, width = 48, height = 48): { right: number; bottom: number } {
+  if (typeof window === 'undefined') return { right: 14, bottom: 80 };
+  const maxRight = Math.max(8, window.innerWidth - width - 8);
+  const maxBottom = Math.max(8, window.innerHeight - height - 8);
+  return {
+    right: Math.round(Math.max(8, Math.min(maxRight, right))),
+    bottom: Math.round(Math.max(8, Math.min(maxBottom, bottom))),
+  };
+}
+
+function loadSavedButtonPosition(): { right: number; bottom: number } | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(SUPPORT_BTN_POS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { right?: number; bottom?: number };
+    if (
+      typeof parsed?.right === 'number' &&
+      typeof parsed?.bottom === 'number' &&
+      Number.isFinite(parsed.right) &&
+      Number.isFinite(parsed.bottom)
+    ) {
+      return clampButtonPosition(parsed.right, parsed.bottom);
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 function loadSavedMessages(): SupportChatMessage[] {
   if (typeof window === 'undefined') return [];
@@ -39,10 +70,30 @@ export function FloatingTelegramSupport() {
   const { settings, language, navigate } = useStore();
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'ai' | 'telegram'>('ai');
-  const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
+  const [position, setPosition] = useState<{ right: number; bottom: number } | null>(() => loadSavedButtonPosition());
   const [dragging, setDragging] = useState(false);
-  const dragRef = useRef<{ startX: number; startY: number; initX: number; initY: number }>({ startX: 0, startY: 0, initX: 0, initY: 0 });
+  const dragRef = useRef<{
+    pointerId: number | null;
+    startX: number;
+    startY: number;
+    initRight: number;
+    initBottom: number;
+    width: number;
+    height: number;
+    moved: boolean;
+  }>({
+    pointerId: null,
+    startX: 0,
+    startY: 0,
+    initRight: 0,
+    initBottom: 0,
+    width: 48,
+    height: 48,
+    moved: false,
+  });
+  const suppressClickRef = useRef(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
   const [messages, setMessages] = useState<SupportChatMessage[]>(() => loadSavedMessages());
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
@@ -176,74 +227,93 @@ export function FloatingTelegramSupport() {
   };
 
   useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!dragging) return;
-      const dx = e.clientX - dragRef.current.startX;
-      const dy = e.clientY - dragRef.current.startY;
-      setPosition({
-        x: Math.max(10, Math.min(window.innerWidth - 70, dragRef.current.initX + dx)),
-        y: Math.max(10, Math.min(window.innerHeight - 70, dragRef.current.initY + dy)),
+    const handleResize = () => {
+      setPosition((prev) => {
+        if (!prev) return prev;
+        const rect = buttonRef.current?.getBoundingClientRect();
+        return clampButtonPosition(prev.right, prev.bottom, rect?.width || 48, rect?.height || 48);
       });
     };
-    const handleMouseUp = () => setDragging(false);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
-    const handleTouchMove = (e: TouchEvent) => {
-      if (!dragging || !e.touches[0]) return;
-      const touch = e.touches[0];
-      const dx = touch.clientX - dragRef.current.startX;
-      const dy = touch.clientY - dragRef.current.startY;
-      setPosition({
-        x: Math.max(10, Math.min(window.innerWidth - 70, dragRef.current.initX + dx)),
-        y: Math.max(10, Math.min(window.innerHeight - 70, dragRef.current.initY + dy)),
-      });
-    };
-    const handleTouchEnd = () => setDragging(false);
-
-    if (dragging) {
-      window.addEventListener('mousemove', handleMouseMove);
-      window.addEventListener('mouseup', handleMouseUp);
-      window.addEventListener('touchmove', handleTouchMove);
-      window.addEventListener('touchend', handleTouchEnd);
-    }
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-      window.removeEventListener('touchmove', handleTouchMove);
-      window.removeEventListener('touchend', handleTouchEnd);
-    };
-  }, [dragging]);
-
-  const startDrag = (clientX: number, clientY: number) => {
-    if (!containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
+  const handleButtonPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const rect = e.currentTarget.getBoundingClientRect();
     dragRef.current = {
-      startX: clientX,
-      startY: clientY,
-      initX: position ? position.x : window.innerWidth - rect.right,
-      initY: position ? position.y : window.innerHeight - rect.bottom,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      initRight: window.innerWidth - rect.right,
+      initBottom: window.innerHeight - rect.bottom,
+      width: rect.width || 48,
+      height: rect.height || 48,
+      moved: false,
     };
+    suppressClickRef.current = false;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if pointer capture is unavailable
+    }
     setDragging(true);
   };
 
-  const style = position
-    ? { right: `${position.x}px`, bottom: `${position.y}px` }
-    : {};
+  const handleButtonPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (dragRef.current.pointerId !== e.pointerId) return;
+    const dx = e.clientX - dragRef.current.startX;
+    const dy = e.clientY - dragRef.current.startY;
+    if (!dragRef.current.moved && Math.hypot(dx, dy) > 6) {
+      dragRef.current.moved = true;
+    }
+    if (dragRef.current.moved) {
+      setPosition(
+        clampButtonPosition(
+          dragRef.current.initRight - dx,
+          dragRef.current.initBottom - dy,
+          dragRef.current.width,
+          dragRef.current.height
+        )
+      );
+    }
+  };
+
+  const finishButtonDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (dragRef.current.pointerId !== e.pointerId) return;
+    const wasMoved = dragRef.current.moved;
+    dragRef.current.pointerId = null;
+    dragRef.current.moved = false;
+    setDragging(false);
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // ignore
+    }
+    if (wasMoved) {
+      suppressClickRef.current = true;
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 150);
+      setPosition((current) => {
+        if (current) {
+          try {
+            window.localStorage.setItem(SUPPORT_BTN_POS_KEY, JSON.stringify(current));
+          } catch {
+            // ignore storage errors
+          }
+        }
+        return current;
+      });
+    }
+  };
 
   return (
-    <div
-      ref={containerRef}
-      style={style}
-      className="fixed bottom-20 lg:bottom-5 right-3.5 lg:right-5 z-40 flex flex-col items-end gap-2 cursor-grab active:cursor-grabbing select-none"
-      onMouseDown={(e) => {
-        if ((e.target as HTMLElement).closest('button, input, textarea, a, [role="dialog"]')) return;
-        startDrag(e.clientX, e.clientY);
-      }}
-      onTouchStart={(e) => {
-        if ((e.target as HTMLElement).closest('button, input, textarea, a, [role="dialog"]')) return;
-        if (e.touches[0]) startDrag(e.touches[0].clientX, e.touches[0].clientY);
-      }}
-    >
+    <>
       {open && (
+        <div className="fixed bottom-36 lg:bottom-20 right-3.5 lg:right-5 z-40">
         <div
           role="dialog"
           aria-label={tr(language, '24/7 Customer Support', '২৪/৭ কাস্টমার সাপোর্ট')}
@@ -461,28 +531,50 @@ export function FloatingTelegramSupport() {
             </div>
           )}
         </div>
+        </div>
       )}
 
-      <div className="flex items-center gap-2">
+      <div
+        ref={containerRef}
+        style={position ? { right: `${position.right}px`, bottom: `${position.bottom}px` } : undefined}
+        className={
+          position
+            ? 'fixed z-40 select-none'
+            : 'fixed bottom-20 lg:bottom-5 right-3.5 lg:right-5 z-40 select-none'
+        }
+      >
         <button
+          ref={buttonRef}
           type="button"
-          onClick={() => setOpen((v) => !v)}
+          onPointerDown={handleButtonPointerDown}
+          onPointerMove={handleButtonPointerMove}
+          onPointerUp={finishButtonDrag}
+          onPointerCancel={finishButtonDrag}
+          onClick={(e) => {
+            if (suppressClickRef.current) {
+              e.preventDefault();
+              suppressClickRef.current = false;
+              return;
+            }
+            setOpen((v) => !v);
+          }}
+          style={{ touchAction: 'none' }}
           aria-label={tr(language, '24/7 AI & Telegram Support', '২৪/৭ AI ও টেলিগ্রাম সাপোর্ট')}
-          className="h-12 w-12 sm:w-auto sm:h-11 sm:px-4 rounded-full bg-[#11245C] hover:bg-[#0B1A44] text-white shadow-lg shadow-[#11245C]/30 flex items-center justify-center gap-2 text-xs font-semibold transition-colors relative"
+          className={`h-12 w-12 sm:w-auto sm:h-11 sm:px-4 rounded-full bg-[#11245C] hover:bg-[#0B1A44] text-white shadow-lg shadow-[#11245C]/30 flex items-center justify-center gap-2 text-xs font-semibold relative touch-none select-none cursor-grab active:cursor-grabbing ${dragging ? 'scale-105 shadow-xl' : 'transition-colors'}`}
         >
           {open ? (
-            <X className="w-5 h-5 sm:w-4 sm:h-4 text-white" />
+            <X className="w-5 h-5 sm:w-4 sm:h-4 text-white pointer-events-none" />
           ) : (
-            <MessageCircle className="w-5 h-5 sm:w-4 sm:h-4 text-white" />
+            <MessageCircle className="w-5 h-5 sm:w-4 sm:h-4 text-white pointer-events-none" />
           )}
-          <span className="hidden sm:inline">
+          <span className="hidden sm:inline pointer-events-none">
             {tr(language, '24/7 AI Support', 'AI সাপোর্ট ২৪/৭')}
           </span>
           {!open && (
-            <span className="absolute -top-0.5 -right-0.5 sm:static w-2.5 h-2.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 ring-2 ring-white sm:ring-0" />
+            <span className="absolute -top-0.5 -right-0.5 sm:static w-2.5 h-2.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 ring-2 ring-white sm:ring-0 pointer-events-none" />
           )}
         </button>
       </div>
-    </div>
+    </>
   );
 }
