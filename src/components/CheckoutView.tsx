@@ -475,12 +475,28 @@ export function CheckoutView() {
     if (cart.length === 0) return;
 
     const ownCartItems = cart.filter((i) => i.product.product_type === 'own');
-    if (ownCartItems.length !== cart.length || ownCartItems.length === 0) {
+    const partnerCartItems = cart.filter((i) => i.product.product_type === 'affiliate');
+    if (partnerCartItems.length > 0 && ownCartItems.length === 0) {
+      const firstPartner = partnerCartItems[0].product;
+      if (firstPartner.affiliate_url) {
+        window.open(firstPartner.affiliate_url, '_blank', 'noopener,noreferrer');
+        showToast(
+          tr(
+            language,
+            'Redirecting to verified trusted partner store...', 
+            'যাচাইকৃত বিশ্বস্ত পার্টনার স্টোরে নিয়ে যাওয়া হচ্ছে...'
+          ),
+          'success'
+        );
+      }
+      return;
+    }
+    if (ownCartItems.length === 0) {
       showToast(
         tr(
           language,
-          'Partner products must be purchased via the Buy Now link and cannot use direct cart checkout.',
-          'পার্টনার পণ্য সরাসরি বাই নাও বাটনের মাধ্যমে কিনতে হবে, কার্ট চেকআউটে নয়।'
+          'Your cart is empty or contains only partner items.',
+          'আপনার কার্ট খালি অথবা শুধুমাত্র পার্টনার পণ্য রয়েছে।'
         ),
         'error'
       );
