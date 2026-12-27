@@ -2066,27 +2066,7 @@ export function AdminDashboard() {
         </aside>
 
         <main className="lg:col-span-9 space-y-6">
-          {storageStats && storageStats.storage_persistent === false && (
-            <div className="bg-red-50 border border-red-200 p-4 text-xs space-y-1.5">
-              <div className="flex items-center gap-2 text-red-800 font-semibold">
-                <AlertTriangle className="w-4 h-4 text-red-700 shrink-0" />
-                <span>
-                  {tr(
-                    language,
-                    'IMPORTANT: Render Free Disk Resets on Sleep/Restart — Connect Free Neon/Supabase Cloud DB!',
-                    'জরুরি সতর্কতা: রেন্ডার ফ্রি ডিস্ক রিস্টার্ট হলে মুছে যায় — ফ্রি নিওন বা সুপাবেস ক্লাউড ডাটাবেজ যুক্ত করুন!'
-                  )}
-                </span>
-              </div>
-              <p className="text-red-700 leading-relaxed">
-                {tr(
-                  language,
-                  'To keep every product & photo FOREVER for free even when Render sleeps or restarts: create a free PostgreSQL database on neon.tech or supabase.com, copy the connection string, and add it in Render → Environment as DATABASE_URL. Once set, products & images auto-sync and auto-restore permanently!',
-                  'সার্ভার বন্ধ বা রিস্টার্ট হলেও ফ্রি-তেই সব প্রোডাক্ট ও ছবি আজীবন স্থায়ী রাখতে নিওন বা সুপাবেসে ফ্রি অ্যাকাউন্ট খুলে ক্লাউড ডাটাবেজ লিংক কপি করুন এবং রেন্ডারের এনভায়রনমেন্ট ভ্যারিয়েবল অংশে ডাটাবেজ লিংক হিসেবে সেভ করুন। এরপর থেকে রিস্টার্ট হলেও কোনো প্রোডাক্ট আর মুছবে না।'
-                )}
-              </p>
-            </div>
-          )}
+
 
           {pendingApprovalsCount > 0 && tab !== 'approvals' && (
             <div className="bg-amber-50 border border-amber-300 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">

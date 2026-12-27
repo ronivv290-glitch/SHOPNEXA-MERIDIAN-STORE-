@@ -122,32 +122,7 @@ export function BottomNav({ mobileMenuOpen, onToggleMenu, onCloseMenu }: BottomN
           </span>
         </button>
 
-        <button
-          type="button"
-          onClick={async () => {
-            onCloseMenu();
-            try {
-              const res = await fetch('/api/admin/github-push', {
-                method: 'POST',
-              });
-              const data = await res.json().catch(() => ({}));
-              if (res.ok) {
-                alert(data.message || 'Successfully pushed to GitHub!');
-              } else {
-                alert(data.error || 'GitHub push failed.');
-              }
-            } catch (err: any) {
-              alert('GitHub push error: ' + (err?.message || 'Network error'));
-            }
-          }}
-          className="relative flex flex-col items-center justify-center gap-1 min-h-[44px] text-emerald-700 hover:text-emerald-900 font-bold"
-          title={tr(language, 'GitHub Push', 'গিটহাব পুশ')}
-        >
-          <span className="text-base leading-none">🚀</span>
-          <span className="text-[10px] leading-none truncate max-w-full px-1">
-            {tr(language, 'Push', 'পুশ')}
-          </span>
-        </button>
+
       </div>
     </nav>
   );
