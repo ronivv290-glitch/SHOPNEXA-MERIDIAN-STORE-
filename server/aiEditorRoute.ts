@@ -57,8 +57,10 @@ async function getTypeScriptModule(): Promise<typeof import('typescript') | null
   return cachedTsModule;
 }
 
+const DEFAULT_GITHUB_REPO = 'ronivv290-glitch/SHOPNEXA-MERIDIAN-STORE-';
+
 function normalizeRepo(raw: unknown): string {
-  const value = String(raw || process.env.GITHUB_REPO || '')
+  const value = String(raw || process.env.GITHUB_REPO || DEFAULT_GITHUB_REPO)
     .trim()
     .replace(/^https?:\/\/github\.com\//i, '')
     .replace(/\.git$/i, '')
@@ -1047,6 +1049,7 @@ export function registerAiEditorRoute(
       const originalsMap = new Map<string, string>();
       let fileContextBlock = '';
       let treeSummary = '';
+      let repoError = '';
 
       if (token && repo) {
         try {
@@ -1071,8 +1074,13 @@ export function registerAiEditorRoute(
           }
           fileContextBlock = loadedChunks.join('\n\n');
         } catch (ghErr) {
-          fileContextBlock = `(Could not load GitHub files: ${ghErr instanceof Error ? ghErr.message : 'error'})`;
+          repoError = ghErr instanceof Error ? ghErr.message : 'GitHub repository access failed';
+          fileContextBlock = `(Could not load GitHub files: ${repoError})`;
         }
+      } else if (!token) {
+        repoError = 'GITHUB_TOKEN is missing in Environment Variables.';
+      } else if (!repo) {
+        repoError = 'GITHUB_REPO (owner/repo) is missing or invalid.';
       }
 
       const historyText = history
@@ -1302,6 +1310,13 @@ export function registerAiEditorRoute(
         blockedChanges: blockedNotes,
         attachedVisionCount,
         totalImagesSent: rawImages.length,
+        githubStatus: {
+          tokenConfigured: Boolean(token),
+          repo,
+          branch,
+          repoError,
+          blockedCount: blockedNotes.length,
+        },
       });
     } catch (err) {
       return res.status(500).json({ error: err instanceof Error ? err.message : 'AI chat failed.' });

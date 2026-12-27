@@ -77,6 +77,7 @@ interface ChatMessage {
   pushedUrl?: string;
   durationSec?: number;
   pushDurationSec?: number;
+  githubIssue?: string;
 }
 
 const CHAT_STORAGE_KEY = 'shopnexa_admin_ai_chat_v1';
@@ -488,10 +489,11 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore, onSessionExpire
         }
         setSessionExpired(false);
         setStatus(d as StatusInfo);
-        setRepo(d.defaultRepo || '');
+        const resolvedRepo = d.defaultRepo || 'ronivv290-glitch/SHOPNEXA-MERIDIAN-STORE-';
+        setRepo(resolvedRepo);
         setBranch(d.defaultBranch || 'main');
-        if (d.defaultRepo) {
-          void loadRepo(d.defaultRepo, d.defaultBranch || 'main');
+        if (resolvedRepo && d.githubConfigured) {
+          void loadRepo(resolvedRepo, d.defaultBranch || 'main');
         }
       })
       .catch(() => {
@@ -593,14 +595,31 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore, onSessionExpire
       }
 
       setSessionExpired(false);
+      const proposedChanges: ProposedChange[] = Array.isArray(data.changes) ? data.changes : [];
+      const ghStatus = data.githubStatus as
+        | { tokenConfigured?: boolean; repo?: string; repoError?: string; blockedCount?: number }
+        | undefined;
+      let githubIssue = '';
+      if (proposedChanges.length === 0) {
+        if (ghStatus && !ghStatus.tokenConfigured) {
+          githubIssue =
+            'GitHub Push বাটন চালু করতে Render Environment-এ GITHUB_TOKEN যোগ করুন (repo: ronivv290-glitch/SHOPNEXA-MERIDIAN-STORE-)।';
+        } else if (ghStatus?.repoError) {
+          githubIssue = `GitHub ফাইল পড়া যায়নি: ${ghStatus.repoError}`;
+        } else if (ghStatus && Number(ghStatus.blockedCount || 0) > 0) {
+          githubIssue =
+            'কোড প্যাচটি সেফটি/সিনট্যাক্স চেকে আটকে গেছে—দয়া করে নির্দিষ্ট ফাইলের নাম লিখে আবার চেষ্টা করুন বা ফাইল এডিটর ব্যবহার করুন।';
+        }
+      }
       const aiMsg: ChatMessage = {
         id: `a-${Date.now()}`,
         role: 'assistant',
         text: data.reply || 'সম্পন্ন হয়েছে।',
         inspectedFiles: Array.isArray(data.inspectedFiles) ? data.inspectedFiles : [],
         commitMessage: data.commitMessage || 'Apply safe Gemini AI fix',
-        changes: Array.isArray(data.changes) ? data.changes : [],
+        changes: proposedChanges,
         durationSec: elapsedSec,
+        githubIssue: githubIssue || undefined,
       };
       setMessages((prev) => [...prev, aiMsg]);
       void saveLogToFirebase(
@@ -1204,6 +1223,21 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore, onSessionExpire
                         )}
                       </div>
                     )}
+
+                    {msg.role === 'assistant' &&
+                      (!msg.changes || msg.changes.length === 0) &&
+                      msg.githubIssue && (
+                        <div className="border border-amber-200 bg-amber-50 rounded-lg px-3 py-2 text-[11px] text-amber-900 flex flex-wrap items-center justify-between gap-2">
+                          <span>{msg.githubIssue}</span>
+                          <button
+                            type="button"
+                            onClick={() => setMode('editor')}
+                            className="px-2.5 py-1 bg-amber-700 hover:bg-amber-800 text-white font-medium rounded-md shrink-0"
+                          >
+                            ফাইল এডিটর খুলুন
+                          </button>
+                        </div>
+                      )}
                   </div>
                 </div>
               );
