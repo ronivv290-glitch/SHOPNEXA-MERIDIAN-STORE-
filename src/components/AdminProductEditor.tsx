@@ -226,6 +226,13 @@ export function AdminProductEditor({
       ? `${cloneSource.name} (Copy)`
       : ''
   );
+  const [totalStock, setTotalStock] = useState(
+    seed && seed.total_stock > 0
+      ? String(seed.total_stock)
+      : defaultType === 'affiliate' || (!seed && defaultType === 'affiliate')
+      ? '100'
+      : '20'
+  );
   const [productCode, setProductCode] = useState(initialProduct?.product_code || '');
   const [sku, setSku] = useState(initialProduct?.sku || '');
   const [brand, setBrand] = useState(seed?.brand || '');
@@ -274,9 +281,7 @@ export function AdminProductEditor({
     seed && seed.shipping_cost > 0 ? String(seed.shipping_cost) : ''
   );
   const [taxInfo, setTaxInfo] = useState(seed?.tax_info || '');
-  const [totalStock, setTotalStock] = useState(
-    seed && seed.total_stock > 0 ? String(seed.total_stock) : ''
-  );
+  // Handled above with smart default 100 for partner / 20 for own
   const [lowStockThreshold, setLowStockThreshold] = useState(
     seed && seed.low_stock_threshold > 0 ? String(seed.low_stock_threshold) : ''
   );
@@ -461,10 +466,10 @@ export function AdminProductEditor({
     setAiError('');
 
     try {
+      const added: AiAttachedPhoto[] = [];
       let skippedType = 0;
       let skippedSize = 0;
 
-      const validFiles: File[] = [];
       for (const rawFile of cappedFiles) {
         if (!ALLOWED_IMAGE_MIME.has(rawFile.type)) {
           skippedType += 1;
@@ -474,31 +479,17 @@ export function AdminProductEditor({
           skippedSize += 1;
           continue;
         }
-        validFiles.push(rawFile);
-      }
-
-      const processed = await Promise.all(
-        validFiles.map(async (rawFile) => {
-          const preparedFile = await optimizeProductImage(rawFile, 1024, 1024, 0.78);
-          if (preparedFile.size > 6 * 1024 * 1024) {
-            return null;
-          }
-          const dataUrl = await readFileAsDataUrl(preparedFile);
-          return {
-            id: createRequestId(),
-            name: rawFile.name,
-            dataUrl,
-          } as AiAttachedPhoto;
-        })
-      );
-
-      const added: AiAttachedPhoto[] = [];
-      for (const item of processed) {
-        if (item) {
-          added.push(item);
-        } else {
+        const preparedFile = await optimizeProductImage(rawFile);
+        if (preparedFile.size > 6 * 1024 * 1024) {
           skippedSize += 1;
+          continue;
         }
+        const dataUrl = await readFileAsDataUrl(preparedFile);
+        added.push({
+          id: createRequestId(),
+          name: rawFile.name,
+          dataUrl,
+        });
       }
 
       if (skippedType > 0) {
@@ -569,9 +560,9 @@ export function AdminProductEditor({
           : tr(language, '[Sent product photo]', '[পণ্যের ছবি পাঠানো হয়েছে]')),
       imagePreviews: photosToSend.length > 0 ? photosToSend.map((p) => p.dataUrl) : undefined,
     };
-    const nextHistory = [...aiMessages, userMsg].slice(-6).map((m) => ({
+    const nextHistory = [...aiMessages, userMsg].slice(-12).map((m) => ({
       role: m.role,
-      text: m.text.slice(0, 600),
+      text: m.text,
     }));
 
     setAiMessages((prev) => [...prev, userMsg]);
@@ -595,14 +586,14 @@ export function AdminProductEditor({
           product_type: productType,
           language,
           currentForm: {
-            name: name.slice(0, 180),
-            brand: brand.slice(0, 80),
+            name,
+            brand,
             category_id: categoryId,
-            subcategory: subcategory.slice(0, 80),
-            country_of_origin: countryOfOrigin.slice(0, 80),
-            collection_tag: collectionTag.slice(0, 60),
-            short_description: shortDescription.slice(0, 300),
-            full_description: fullDescription.slice(0, 700),
+            subcategory,
+            country_of_origin: countryOfOrigin,
+            collection_tag: collectionTag,
+            short_description: shortDescription,
+            full_description: fullDescription,
           },
           imageDataUrls: photosToSend.length > 0 ? photosToSend.map((p) => p.dataUrl) : undefined,
           imageDataUrl: photosToSend[0]?.dataUrl || undefined,
@@ -677,6 +668,11 @@ export function AdminProductEditor({
 
   // Restore unsaved draft automatically for brand new uploads (strictly scoped by opened product type)
   useEffect(() => {
+    if (seed) {
+      setTotalStock(seed.total_stock > 0 ? String(seed.total_stock) : productType === 'affiliate' ? '100' : '20');
+    } else {
+      setTotalStock(productType === 'affiliate' ? '100' : '20');
+    }
     if (initialProduct || cloneSource || hasRestoredDraftRef.current) return;
     hasRestoredDraftRef.current = true;
     try {
@@ -1432,7 +1428,7 @@ export function AdminProductEditor({
     setWholesalePrice('');
     setShippingCost('');
     setTaxInfo('');
-    setTotalStock('');
+    setTotalStock(productType === 'affiliate' ? '100' : '20');
     setLowStockThreshold('');
     setPackageContents('');
     setNumberOfPieces('');
