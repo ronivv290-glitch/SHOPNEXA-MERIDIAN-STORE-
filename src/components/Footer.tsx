@@ -107,20 +107,7 @@ export function Footer() {
                 {tr(language, 'Terms & Conditions', 'শর্তাবলী')}
               </button>
             </li>
-            {!isBuyerAppMode && (
-              <>
-                <li>
-                  <button type="button" onClick={() => navigate({ page: 'upload' })} className="text-[#11245C] font-semibold hover:underline">
-                    {tr(language, 'Product Upload', 'প্রোডাক্ট আপলোড')}
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => navigate({ page: 'admin' })} className="text-[#11245C] font-semibold hover:underline">
-                    {tr(language, 'Admin Login', 'অ্যাডমিন লগইন')}
-                  </button>
-                </li>
-              </>
-            )}
+            {/* Admin links removed from buyer footer view as requested */}
           </ul>
         </div>
 
