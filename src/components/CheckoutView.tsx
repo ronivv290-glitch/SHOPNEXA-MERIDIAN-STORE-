@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { ShieldCheck, Printer, CheckCircle2, Tag, MapPin, Lock, Copy, Check, X, UserPlus } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { ShieldCheck, Printer, CheckCircle2, Tag, MapPin, Lock, Copy, Check, X, UserPlus, Clock, RotateCcw } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import type { CustomerAddress, PaymentMethod } from '../types.ts';
 import { SmartImage } from './SmartImage.tsx';
@@ -53,24 +53,67 @@ const EMPTY_ADDRESS: CustomerAddress = {
 };
 
 const CHECKOUT_DRAFT_KEY = 'shopnexa_checkout_draft_v1';
+const CHECKOUT_DRAFT_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
 interface CheckoutDraft {
   address?: Partial<CustomerAddress>;
   paymentMethod?: PaymentMethod;
   transactionId?: string;
   couponCode?: string;
+  appliedDiscount?: { code: string; amount: number } | null;
   orderNotes?: string;
+  saveAddressToAccount?: boolean;
+  showOptionalRegisterBox?: boolean;
+  scrollY?: number;
+  expiresAt?: number;
 }
 
 function loadCheckoutDraft(): CheckoutDraft | null {
   try {
     const raw = localStorage.getItem(CHECKOUT_DRAFT_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? (parsed as CheckoutDraft) : null;
+    const parsed = JSON.parse(raw) as CheckoutDraft;
+    if (!parsed || typeof parsed !== 'object') return null;
+    if (typeof parsed.expiresAt === 'number' && parsed.expiresAt > 0 && Date.now() > parsed.expiresAt) {
+      localStorage.removeItem(CHECKOUT_DRAFT_KEY);
+      return null;
+    }
+    return parsed;
   } catch {
     return null;
   }
+}
+
+function hasMeaningfulDraftData(
+  address: CustomerAddress,
+  transactionId: string,
+  couponCode: string,
+  orderNotes: string
+): boolean {
+  return Boolean(
+    address.full_name?.trim() ||
+      address.mobile?.trim() ||
+      address.alt_phone?.trim() ||
+      address.division?.trim() ||
+      address.district?.trim() ||
+      address.upazila?.trim() ||
+      address.thana?.trim() ||
+      address.area?.trim() ||
+      address.village?.trim() ||
+      address.street_address?.trim() ||
+      address.postal_code?.trim() ||
+      address.landmark?.trim() ||
+      transactionId.trim() ||
+      couponCode.trim() ||
+      orderNotes.trim()
+  );
+}
+
+function formatDraftTimer(remainingMs: number): string {
+  const totalSec = Math.max(0, Math.ceil(remainingMs / 1000));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
 export function CheckoutView() {
@@ -108,11 +151,15 @@ export function CheckoutView() {
     email: '',
     ...(initialDraft?.address || {}),
   }));
-  const [saveAddressToAccount, setSaveAddressToAccount] = useState(true);
+  const [saveAddressToAccount, setSaveAddressToAccount] = useState<boolean>(
+    () => (typeof initialDraft?.saveAddressToAccount === 'boolean' ? initialDraft.saveAddressToAccount : true)
+  );
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(() => initialDraft?.paymentMethod || 'cod');
   const [transactionId, setTransactionId] = useState(() => initialDraft?.transactionId || '');
   const [couponCode, setCouponCode] = useState(() => initialDraft?.couponCode || '');
-  const [appliedDiscount, setAppliedDiscount] = useState<{ code: string; amount: number } | null>(null);
+  const [appliedDiscount, setAppliedDiscount] = useState<{ code: string; amount: number } | null>(
+    () => initialDraft?.appliedDiscount ?? null
+  );
   const [shippingQuote, setShippingQuote] = useState<{
     shipping_charge: number;
     estimated_days: string;
@@ -121,23 +168,156 @@ export function CheckoutView() {
   const [orderNotes, setOrderNotes] = useState(() => initialDraft?.orderNotes || '');
   const [submitting, setSubmitting] = useState(false);
   const [copiedWallet, setCopiedWallet] = useState(false);
-  const [showOptionalRegisterBox, setShowOptionalRegisterBox] = useState(true);
+  const [showOptionalRegisterBox, setShowOptionalRegisterBox] = useState<boolean>(
+    () => (typeof initialDraft?.showOptionalRegisterBox === 'boolean' ? initialDraft.showOptionalRegisterBox : true)
+  );
+  const [draftExpiresAt, setDraftExpiresAt] = useState<number>(() =>
+    typeof initialDraft?.expiresAt === 'number' && initialDraft.expiresAt > Date.now() ? initialDraft.expiresAt : 0
+  );
+  const [draftRemainingMs, setDraftRemainingMs] = useState<number>(() =>
+    typeof initialDraft?.expiresAt === 'number' && initialDraft.expiresAt > Date.now()
+      ? Math.max(0, initialDraft.expiresAt - Date.now())
+      : 0
+  );
+  const scrollYRef = useRef<number>(typeof initialDraft?.scrollY === 'number' ? initialDraft.scrollY : 0);
+  const scrollRestoredRef = useRef(false);
 
-  // Auto-save form draft continuously so customers never lose progress even if they switch apps/tabs to check district/address
+  const clearDraftCompletely = useCallback(
+    (resetFields: boolean) => {
+      try {
+        localStorage.removeItem(CHECKOUT_DRAFT_KEY);
+      } catch {
+        // ignore storage errors
+      }
+      setDraftExpiresAt(0);
+      setDraftRemainingMs(0);
+      scrollYRef.current = 0;
+      if (resetFields) {
+        setAddress({
+          ...EMPTY_ADDRESS,
+          country: defaultCountry,
+          full_name: user?.name || '',
+          mobile: user?.phone || '',
+          email: '',
+        });
+        setPaymentMethod('cod');
+        setTransactionId('');
+        setCouponCode('');
+        setAppliedDiscount(null);
+        setOrderNotes('');
+        setSaveAddressToAccount(true);
+        setShowOptionalRegisterBox(true);
+      }
+    },
+    [defaultCountry, user?.name, user?.phone]
+  );
+
+  // Restore exact scroll position when customer returns to Checkout within 30 minutes
   useEffect(() => {
+    if (scrollRestoredRef.current) return;
+    if (cart.length === 0) return;
+    scrollRestoredRef.current = true;
+    const savedY = initialDraft?.scrollY;
+    if (typeof savedY === 'number' && savedY > 40) {
+      const id = window.setTimeout(() => {
+        window.scrollTo({ top: savedY, behavior: 'auto' });
+      }, 120);
+      return () => window.clearTimeout(id);
+    }
+  }, [cart.length, initialDraft?.scrollY]);
+
+  // Save draft + 30-minute expiration continuously so customers never lose progress across pages/tabs/reloads
+  useEffect(() => {
+    const hasData = hasMeaningfulDraftData(address, transactionId, couponCode, orderNotes);
+    if (!hasData && draftExpiresAt === 0) return;
+    const now = Date.now();
+    let activeExpiry = draftExpiresAt;
+    if (hasData && (activeExpiry === 0 || activeExpiry <= now)) {
+      activeExpiry = now + CHECKOUT_DRAFT_TTL_MS;
+      setDraftExpiresAt(activeExpiry);
+      setDraftRemainingMs(CHECKOUT_DRAFT_TTL_MS);
+    }
+    if (activeExpiry <= now) return;
     try {
       const payload: CheckoutDraft = {
         address,
         paymentMethod,
         transactionId,
         couponCode,
+        appliedDiscount,
         orderNotes,
+        saveAddressToAccount,
+        showOptionalRegisterBox,
+        scrollY: scrollYRef.current,
+        expiresAt: activeExpiry,
       };
       localStorage.setItem(CHECKOUT_DRAFT_KEY, JSON.stringify(payload));
     } catch {
       // ignore storage quota errors
     }
-  }, [address, paymentMethod, transactionId, couponCode, orderNotes]);
+  }, [
+    address,
+    paymentMethod,
+    transactionId,
+    couponCode,
+    appliedDiscount,
+    orderNotes,
+    saveAddressToAccount,
+    showOptionalRegisterBox,
+    draftExpiresAt,
+  ]);
+
+  // Persist customer's scroll spot cleanly while filling the checkout form
+  useEffect(() => {
+    if (draftExpiresAt <= 0 || cart.length === 0) return;
+    let timer: number | null = null;
+    const onScroll = () => {
+      scrollYRef.current = window.scrollY;
+      if (timer !== null) window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        try {
+          const raw = localStorage.getItem(CHECKOUT_DRAFT_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw) as CheckoutDraft;
+          if (parsed && typeof parsed.expiresAt === 'number' && parsed.expiresAt > Date.now()) {
+            parsed.scrollY = scrollYRef.current;
+            localStorage.setItem(CHECKOUT_DRAFT_KEY, JSON.stringify(parsed));
+          }
+        } catch {
+          // ignore
+        }
+      }, 250);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (timer !== null) window.clearTimeout(timer);
+    };
+  }, [draftExpiresAt, cart.length]);
+
+  // Live 30-minute countdown timer; clears saved draft automatically when time expires
+  useEffect(() => {
+    if (draftExpiresAt <= 0) return;
+    const tick = () => {
+      const rem = draftExpiresAt - Date.now();
+      if (rem <= 0) {
+        clearDraftCompletely(true);
+        showToast(
+          tr(
+            language,
+            'Your 30-minute checkout form session expired. Please fill in your details again.',
+            '৩০ মিনিট সময় শেষ হওয়ায় আগের চেকআউট ফর্মের তথ্য পরিষ্কার করা হয়েছে। আবার পূরণ করুন।'
+          ),
+          'info'
+        );
+        return;
+      }
+      setDraftRemainingMs(rem);
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [draftExpiresAt, clearDraftCompletely, showToast, language]);
 
   useEffect(() => {
     if (authToken) {
@@ -319,11 +499,7 @@ export function CheckoutView() {
 
       setLastCompletedOrder(data.order);
       clearCart();
-      try {
-        localStorage.removeItem(CHECKOUT_DRAFT_KEY);
-      } catch {
-        // ignore storage errors
-      }
+      clearDraftCompletely(false);
       await refreshStore(true);
       showToast(
         tr(
@@ -515,13 +691,42 @@ export function CheckoutView() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 text-zinc-800">
-      <div className="border-b border-zinc-200 pb-6 mb-8">
-        <p className="text-xs font-semibold tracking-[0.18em] text-[#11245C]">
-          {tr(language, 'DIRECT CHECKOUT', 'সরাসরি অর্ডার ও চেকআউট')}
-        </p>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold text-zinc-900 mt-1">
-          {tr(language, 'Delivery Address & Payment', 'বিস্তারিত ডেলিভারি ঠিকানা ও পেমেন্ট')}
-        </h1>
+      <div className="border-b border-zinc-200 pb-6 mb-8 space-y-4">
+        <div>
+          <p className="text-xs font-semibold tracking-[0.18em] text-[#11245C]">
+            {tr(language, 'DIRECT CHECKOUT', 'সরাসরি অর্ডার ও চেকআউট')}
+          </p>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-zinc-900 mt-1">
+            {tr(language, 'Delivery Address & Payment', 'বিস্তারিত ডেলিভারি ঠিকানা ও পেমেন্ট')}
+          </h1>
+        </div>
+        {draftExpiresAt > 0 && draftRemainingMs > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#11245C]/20 bg-[#F5F7FA] px-4 py-2.5 text-xs">
+            <div className="flex items-center gap-2 text-[#11245C]">
+              <Clock className="w-4 h-4 shrink-0" />
+              <span>
+                {tr(
+                  language,
+                  'Your checkout form progress is auto-saved for 30 minutes—return anytime right where you left off.',
+                  'আপনার পূরণ করা তথ্য ৩০ মিনিট পর্যন্ত সেভ থাকবে—যেখানেই যান, ফিরে এলে ঠিক এই অবস্থাতেই পাবেন।'
+                )}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="font-mono font-bold text-[#11245C] bg-white border border-[#11245C]/25 px-2.5 py-1 rounded">
+                {formatDraftTimer(draftRemainingMs)}
+              </span>
+              <button
+                type="button"
+                onClick={() => clearDraftCompletely(true)}
+                className="inline-flex items-center gap-1 text-zinc-600 hover:text-red-700 font-medium px-2 py-1 border border-zinc-300 bg-white rounded"
+              >
+                <RotateCcw className="w-3 h-3" />
+                {tr(language, 'Clear Form', 'ফর্ম খালি করুন')}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-10">
