@@ -134,26 +134,26 @@ export function HomeView({ initialSection }: { initialSection?: string }) {
   );
 
   return (
-    <div className="bg-[#F5F7FA] text-zinc-800 overflow-x-clip w-full pb-10 sm:pb-16">
+    <div className="bg-[#F5F7FA] text-zinc-800 overflow-x-clip w-full pb-6 sm:pb-10">
       {/* 1. HERO SECTION — Modern Clean Grid with Enhanced Mobile Aesthetics */}
       <section className="bg-gradient-to-b from-white via-[#F8FAFC] to-[#F5F7FA] text-zinc-900 border-b border-zinc-200/80">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-y-6 lg:gap-y-8 lg:gap-x-12 items-center">
-          <div className="lg:col-span-12 space-y-2 sm:space-y-3 min-w-0">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-[#11245C]/10 border border-[#11245C]/20 text-[#11245C] text-xs sm:text-sm font-bold leading-normal shadow-xs">
-              <span aria-hidden="true" className="text-xs sm:text-sm">✨</span>
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 lg:py-10 grid grid-cols-1 lg:grid-cols-12 gap-y-4 lg:gap-y-6 lg:gap-x-10 items-center">
+          <div className="lg:col-span-12 space-y-1.5 sm:space-y-2 min-w-0">
+            <div className="inline-flex items-center gap-1 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-[#11245C]/10 border border-[#11245C]/20 text-[#11245C] text-[11px] sm:text-xs font-bold leading-normal shadow-xs">
+              <span aria-hidden="true" className="text-xs">✨</span>
               <span className={language === 'bn' ? 'font-sans tracking-normal' : 'tracking-wider uppercase'}>
                 {taglineText}
               </span>
             </div>
-            <p className="font-brand text-[clamp(22px,6vw,42px)] sm:text-[36px] lg:text-[46px] font-black tracking-[0.02em] text-[#11245C] leading-[1.2] pb-0.5 break-words">
+            <p className="font-brand text-[clamp(20px,5vw,34px)] sm:text-[28px] lg:text-[36px] font-black tracking-[0.02em] text-[#11245C] leading-[1.15] pb-0 break-words">
               <BrandWordmark text={settings?.brand_name || 'SHOPNEXA MERIDIAN STORE'} />
             </p>
             <p
               className={`${
                 language === 'bn'
-                  ? 'font-sans font-extrabold tracking-normal leading-[1.65]'
-                  : 'font-brand font-black tracking-[0.08em] leading-[1.35]'
-              } text-[clamp(18px,5vw,28px)] sm:text-[24px] lg:text-[30px] text-[#E11D48] pb-1.5`}
+                  ? 'font-sans font-bold tracking-normal leading-[1.4]'
+                  : 'font-brand font-bold tracking-[0.06em] leading-[1.25]'
+              } text-[clamp(15px,4vw,22px)] sm:text-[20px] lg:text-[24px] text-[#E11D48] pb-0.5`}
             >
               <BrandWordmark text={sloganText} />
             </p>
@@ -226,8 +226,8 @@ export function HomeView({ initialSection }: { initialSection?: string }) {
       </section>
 
       {/* 2. DEPARTMENTS ENTRY BAR — Clean 1-click portal into all categories without cluttering the homepage */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-7 border-b border-zinc-200">
-        <div className="bg-white border border-zinc-200 rounded-2xl px-5 py-5 sm:px-7 sm:py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 border-b border-zinc-200">
+        <div className="bg-white border border-zinc-200 rounded-2xl px-4 py-4 sm:px-6 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
           <div className="space-y-1">
             <p className="text-[11px] font-semibold tracking-[0.18em] text-[#11245C]">
               {tr(language, 'CURATED DEPARTMENTS', 'বিভাগ ও ক্যাটাগরি')}
@@ -256,7 +256,7 @@ export function HomeView({ initialSection }: { initialSection?: string }) {
       </section>
 
       {/* 3. CURATED SHOWCASE — Defaults to Latest Uploads so any newly uploaded product appears #1 right away */}
-      <section id="showcase-section" className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-10 sm:py-16 border-b border-zinc-200">
+      <section id="showcase-section" className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 border-b border-zinc-200">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6 sm:mb-8">
           <div>
             <p className="text-[11px] sm:text-xs font-bold tracking-[0.18em] text-[#11245C] uppercase">
@@ -317,7 +317,7 @@ export function HomeView({ initialSection }: { initialSection?: string }) {
 
       {/* 4. OWN PRODUCTS SECTION */}
       {(ownProducts.length > 0 || products.length === 0) && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 border-b border-zinc-200">
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 border-b border-zinc-200">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
             <div>
               <p className="text-xs font-semibold tracking-[0.16em] text-[#11245C]">
@@ -367,7 +367,7 @@ export function HomeView({ initialSection }: { initialSection?: string }) {
 
       {/* 4B. PARTNER COLLECTION */}
       {affiliateProducts.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 border-b border-zinc-200">
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 border-b border-zinc-200">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
             <div>
               <p className="text-xs font-semibold tracking-[0.16em] text-[#11245C]">
@@ -407,7 +407,7 @@ export function HomeView({ initialSection }: { initialSection?: string }) {
       <AppDownloadSection />
 
       {/* 6. RECOMMENDED PRODUCTS & SHOPPING BENEFITS */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 border-b border-zinc-200">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 border-b border-zinc-200">
         {recommendedProducts.length > 0 && (
           <>
             <div className="mb-7">
@@ -485,7 +485,7 @@ export function HomeView({ initialSection }: { initialSection?: string }) {
       </section>
 
       {/* 8. REAL CUSTOMER REVIEWS */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-b border-zinc-200">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 border-b border-zinc-200">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
             <p className="text-xs font-semibold tracking-[0.18em] text-[#11245C]">
