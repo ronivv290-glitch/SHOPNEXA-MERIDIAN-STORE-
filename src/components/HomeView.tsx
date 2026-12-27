@@ -139,14 +139,14 @@ export function HomeView({ initialSection }: { initialSection?: string }) {
       <section className="bg-gradient-to-b from-white via-[#F8FAFC] to-[#F5F7FA] text-zinc-900 border-b border-zinc-200/80">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-y-6 lg:gap-y-8 lg:gap-x-12 items-center">
           <div className="lg:col-span-12 space-y-1.5 sm:space-y-2.5 min-w-0">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#11245C]/10 text-[#11245C] text-[11px] sm:text-xs font-bold tracking-wider uppercase mb-1">
+            <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[#11245C]/15 text-[#11245C] text-xs sm:text-sm font-extrabold tracking-widest uppercase mb-2 shadow-xs">
               <span>✨</span>
               <span>{taglineText}</span>
             </div>
-            <p className="font-brand text-[clamp(18px,5vw,32px)] sm:text-[30px] lg:text-[38px] font-black tracking-[0.01em] text-[#11245C] truncate leading-tight">
+            <p className="font-brand text-[clamp(22px,6vw,42px)] sm:text-[36px] lg:text-[46px] font-black tracking-[0.02em] text-[#11245C] truncate leading-tight">
               <BrandWordmark text={settings?.brand_name || 'SHOPNEXA MERIDIAN STORE'} />
             </p>
-            <p className="font-brand text-[clamp(12px,3.2vw,18px)] sm:text-[18px] lg:text-[22px] font-extrabold tracking-[0.06em] text-[#E11D48] truncate leading-none">
+            <p className="font-brand text-[clamp(15px,4vw,24px)] sm:text-[22px] lg:text-[28px] font-black tracking-[0.08em] text-[#E11D48] truncate leading-none">
               <BrandWordmark text={sloganText} />
             </p>
           </div>
