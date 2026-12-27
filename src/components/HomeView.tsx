@@ -134,15 +134,19 @@ export function HomeView({ initialSection }: { initialSection?: string }) {
   );
 
   return (
-    <div className="bg-[#F5F7FA] text-zinc-800 overflow-x-clip w-full">
-      {/* 1. HERO SECTION — Clean White, Navy & Brand Red */}
-      <section className="bg-white text-zinc-900 border-b border-zinc-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-y-5 lg:gap-y-6 lg:gap-x-12 items-stretch">
-          <div className="lg:col-span-12 space-y-2 min-w-0">
-            <p className="font-brand text-[clamp(15px,4vw,23px)] sm:text-[28px] lg:text-[36px] font-black tracking-[0.01em] text-[#00228F] whitespace-nowrap leading-none">
-              <BrandWordmark text={settings?.brand_name || 'SHOPNEXA MERIDIAN STORE'} /> – {taglineText}
+    <div className="bg-[#F5F7FA] text-zinc-800 overflow-x-clip w-full pb-10 sm:pb-16">
+      {/* 1. HERO SECTION — Modern Clean Grid with Enhanced Mobile Aesthetics */}
+      <section className="bg-gradient-to-b from-white via-[#F8FAFC] to-[#F5F7FA] text-zinc-900 border-b border-zinc-200/80">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-y-6 lg:gap-y-8 lg:gap-x-12 items-center">
+          <div className="lg:col-span-12 space-y-1.5 sm:space-y-2.5 min-w-0">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#11245C]/10 text-[#11245C] text-[11px] sm:text-xs font-bold tracking-wider uppercase mb-1">
+              <span>✨</span>
+              <span>{taglineText}</span>
+            </div>
+            <p className="font-brand text-[clamp(18px,5vw,32px)] sm:text-[30px] lg:text-[38px] font-black tracking-[0.01em] text-[#11245C] truncate leading-tight">
+              <BrandWordmark text={settings?.brand_name || 'SHOPNEXA MERIDIAN STORE'} />
             </p>
-            <p className="font-brand text-[clamp(14px,3.5vw,19px)] sm:text-[20px] lg:text-[23px] font-extrabold tracking-[0.08em] sm:tracking-[0.12em] text-[#00228F] whitespace-nowrap leading-none">
+            <p className="font-brand text-[clamp(12px,3.2vw,18px)] sm:text-[18px] lg:text-[22px] font-extrabold tracking-[0.06em] text-[#E11D48] truncate leading-none">
               <BrandWordmark text={sloganText} />
             </p>
           </div>
@@ -244,14 +248,14 @@ export function HomeView({ initialSection }: { initialSection?: string }) {
       </section>
 
       {/* 3. CURATED SHOWCASE — Defaults to Latest Uploads so any newly uploaded product appears #1 right away */}
-      <section id="showcase-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 border-b border-zinc-200">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-7">
+      <section id="showcase-section" className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-10 sm:py-16 border-b border-zinc-200">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6 sm:mb-8">
           <div>
-            <p className="text-xs font-semibold tracking-[0.16em] text-[#11245C]">
+            <p className="text-[11px] sm:text-xs font-bold tracking-[0.18em] text-[#11245C] uppercase">
               {tr(language, 'LIVE STOREFRONT SHOWCASE', 'লাইভ স্টোর শোকেস')}
             </p>
-            <h2 className="font-sans text-2xl sm:text-3xl font-bold text-zinc-900 mt-1 flex items-center gap-2.5">
-              <span aria-hidden="true" className="w-1 h-7 bg-[#11245C] rounded-full shrink-0" />
+            <h2 className="font-sans text-xl sm:text-3xl font-bold text-zinc-900 mt-1 flex items-center gap-2">
+              <span aria-hidden="true" className="w-1.5 h-6 sm:h-7 bg-[#11245C] rounded-full shrink-0" />
               <span>{tr(language, 'Curated Marketplace Highlights', 'সর্বশেষ আপলোড ও জনপ্রিয় কালেকশন')}</span>
             </h2>
           </div>
