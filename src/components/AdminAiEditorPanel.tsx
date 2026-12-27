@@ -1197,7 +1197,7 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore, onSessionExpire
                         {msg.pushedUrl ? (
                           <div className="flex flex-wrap items-center gap-3 text-emerald-700 font-medium pt-1">
                             <span>
-                              GitHub-এ নিরাপদে পুশ সম্পন্ন হয়েছে
+                              GitHub-এ নিরাপদে পুশ সফলভাবে সম্পন্ন হয়েছে
                               {typeof msg.pushDurationSec === 'number' ? ` (${formatElapsedSec(msg.pushDurationSec)})` : ''}!
                             </span>
                             <a href={msg.pushedUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">
