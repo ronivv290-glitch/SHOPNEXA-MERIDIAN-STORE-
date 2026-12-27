@@ -401,9 +401,33 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
             <Truck className="w-4 h-4" />
           </button>
 
-          {/* Product Upload & Admin Shield (Desktop) */}
+          {/* GitHub Push & Product Upload & Admin Shield (Desktop) */}
           {!isBuyerAppMode && (
             <>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const res = await fetch('/api/admin/github-push', {
+                      method: 'POST',
+                      headers: { Authorization: `Bearer ${adminToken || ''}` },
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok) {
+                      alert(data.message || 'Successfully pushed to GitHub!');
+                    } else {
+                      alert(data.error || 'GitHub push failed. Make sure ADMIN_TOKEN or GitHub token is configured.');
+                    }
+                  } catch (err: any) {
+                    alert('GitHub push error: ' + (err?.message || 'Network error'));
+                  }
+                }}
+                className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-emerald-600 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white text-xs font-bold transition-colors shrink-0 shadow-sm"
+                title={tr(language, 'Push Code to GitHub', 'গিটহাবে কোড পুশ করুন')}
+              >
+                <span>🚀</span>
+                <span>{tr(language, 'GitHub Push', 'গিটহাব পুশ')}</span>
+              </button>
               <button
                 type="button"
                 onClick={() => navigate({ page: 'upload' })}
