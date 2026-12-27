@@ -60,6 +60,7 @@ interface StoreContextType {
   navigate: (r: AppRoute) => void;
   authToken: string | null;
   adminToken: string | null;
+  adminSessionChecking: boolean;
   user: User | null;
   setCustomerSession: (token: string, userData: User) => void;
   setAdminSession: (token: string) => void;
@@ -244,7 +245,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [detectedCountry, setDetectedCountry] = useState('BD');
   const [route, setRoute] = useState<AppRoute>(() => parseRouteFromUrl());
   const [authToken, setAuthToken] = useState<string | null>(null);
-  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [adminToken, setAdminToken] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem('shopnexa_admin_token') || null;
+    } catch {
+      return null;
+    }
+  });
+  const [adminSessionChecking, setAdminSessionChecking] = useState<boolean>(() => {
+    try {
+      return !localStorage.getItem('shopnexa_admin_token');
+    } catch {
+      return true;
+    }
+  });
   const [user, setUser] = useState<User | null>(null);
   const [pendingAfterAuthRoute, setPendingAfterAuthRoute] = useState<AppRoute | null>(null);
   const [requireCustomerForPurchase] = useState(false);
@@ -371,6 +385,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const setAdminSession = useCallback((token: string) => {
     setAdminToken(token);
+    setAdminSessionChecking(false);
     try {
       localStorage.setItem('shopnexa_admin_token', token);
     } catch {}
@@ -649,6 +664,47 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const syncAdminSession = useCallback(async () => {
+    let stored = '';
+    try {
+      stored = localStorage.getItem('shopnexa_admin_token') || '';
+    } catch {}
+    try {
+      const res = await fetch('/api/admin/auth/session', {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          ...(stored ? { Authorization: `Bearer ${stored}` } : {}),
+        },
+      });
+      if (!res.ok) return;
+      const data = (await res.json().catch(() => null)) as
+        | { authenticated?: boolean; token?: string }
+        | null;
+      if (!data || typeof data.authenticated !== 'boolean') return;
+      if (data.authenticated && data.token) {
+        if (data.token !== stored) {
+          try {
+            localStorage.setItem('shopnexa_admin_token', data.token);
+          } catch {}
+        }
+        setAdminToken(data.token);
+      } else {
+        if (stored) {
+          try {
+            localStorage.removeItem('shopnexa_admin_token');
+          } catch {}
+        }
+        setAdminToken(null);
+      }
+    } catch {
+      // Keep existing local token on transient offline/network error so PWA doesn't log out falsely
+    } finally {
+      setAdminSessionChecking(false);
+    }
+  }, []);
+
   useEffect(() => {
     void refreshStore(false);
     try {
@@ -658,10 +714,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setAuthToken(savedCustToken);
         setUser(JSON.parse(savedCustUser));
       }
-      const savedAdminToken = localStorage.getItem('shopnexa_admin_token');
-      if (savedAdminToken) {
-        setAdminToken(savedAdminToken);
-      }
       const savedWishlist = localStorage.getItem('shopnexa_wishlist');
       if (savedWishlist) {
         const parsed = JSON.parse(savedWishlist);
@@ -670,7 +722,28 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         }
       }
     } catch {}
-  }, [refreshStore]);
+    void syncAdminSession();
+  }, [refreshStore, syncAdminSession]);
+
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'shopnexa_admin_token') {
+        setAdminToken(e.newValue || null);
+      }
+    };
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'hidden') return;
+      void syncAdminSession();
+    };
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+    };
+  }, [syncAdminSession]);
 
   return (
     <StoreContext.Provider
@@ -694,6 +767,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         navigate,
         authToken,
         adminToken,
+        adminSessionChecking,
         user,
         setCustomerSession,
         setAdminSession,

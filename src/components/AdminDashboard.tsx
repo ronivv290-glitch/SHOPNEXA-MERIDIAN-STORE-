@@ -167,6 +167,7 @@ function savePendingAdminFlow(flow: PendingAdminLoginFlow): void {
 export function AdminDashboard() {
   const {
     adminToken,
+    adminSessionChecking,
     setAdminSession,
     logoutAdmin,
     categories,
@@ -1103,6 +1104,17 @@ export function AdminDashboard() {
     }
   };
 
+  if (!adminToken && adminSessionChecking) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center px-4 py-14 bg-[#F5F7FA]">
+        <div className="flex items-center gap-3 border border-[#11245C]/20 bg-white px-5 py-4 text-sm font-semibold text-[#11245C] shadow-sm">
+          <RefreshCw className="w-4 h-4 animate-spin" />
+          <span>{tr(language, 'Checking active admin session...', 'চলমান অ্যাডমিন সেশন যাচাই হচ্ছে...')}</span>
+        </div>
+      </div>
+    );
+  }
+
   if (!adminToken) {
     return (
       <div className="min-h-[80vh] flex items-center justify-center px-3 sm:px-4 py-8 sm:py-14 bg-[#F5F7FA]">
@@ -1678,7 +1690,12 @@ export function AdminDashboard() {
     try {
       const ticketRes = await fetch('/api/admin/download-ticket', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+          Authorization: `Bearer ${adminToken}`,
+        },
         body: JSON.stringify({ type: 'backup' }),
       });
       if (ticketRes.status === 401 || ticketRes.status === 403) {
@@ -1708,7 +1725,12 @@ export function AdminDashboard() {
     try {
       const ticketRes = await fetch('/api/admin/download-ticket', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+          Authorization: `Bearer ${adminToken}`,
+        },
         body: JSON.stringify({ type: 'zip' }),
       });
       if (ticketRes.status === 401 || ticketRes.status === 403) {
@@ -1743,7 +1765,12 @@ export function AdminDashboard() {
     try {
       const ticketRes = await fetch('/api/admin/download-ticket', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+          Authorization: `Bearer ${adminToken}`,
+        },
         body: JSON.stringify({ type: 'github-zip' }),
       });
       if (ticketRes.status === 401 || ticketRes.status === 403) {
@@ -1792,7 +1819,11 @@ export function AdminDashboard() {
       formData.append('database', restoreFile);
       const res = await fetch('/api/admin/restore-backup', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${adminToken}` },
+        credentials: 'include',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          Authorization: `Bearer ${adminToken}`,
+        },
         body: formData,
       });
       if (res.status === 401 || res.status === 403) {
@@ -1844,7 +1875,11 @@ export function AdminDashboard() {
       formData.append('apk', file);
       const res = await fetch('/api/admin/upload-apk', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${adminToken}` },
+        credentials: 'include',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          Authorization: `Bearer ${adminToken}`,
+        },
         body: formData,
       });
       if (res.status === 401 || res.status === 403) {
