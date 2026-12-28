@@ -66,12 +66,12 @@ export function CartDrawer() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-[2px]">
-      <div className="w-full max-w-md bg-[#F5F7FA] text-zinc-800 h-full flex flex-col shadow-2xl border-l border-zinc-200">
-        <div className="px-6 py-4 bg-white text-zinc-800 flex items-center justify-between border-b border-zinc-200">
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/65 backdrop-blur-[2px]">
+      <div className="w-full max-w-md bg-[#182948] text-white h-full flex flex-col shadow-2xl border-l border-white/15">
+        <div className="px-6 py-4 bg-[#152440] text-white flex items-center justify-between border-b border-white/15">
           <div className="flex items-center gap-2.5">
-            <ShoppingBag className="w-4 h-4 text-[#11245C]" />
-            <h2 className="font-display text-xl font-semibold tracking-wide text-zinc-900">
+            <ShoppingBag className="w-4 h-4 text-[#FFD230]" />
+            <h2 className="font-display text-xl font-semibold tracking-wide text-white">
               {tr(language, 'Shopping Bag', 'শপিং ব্যাগ')}
             </h2>
           </div>
@@ -79,7 +79,7 @@ export function CartDrawer() {
             type="button"
             onClick={() => setCartOpen(false)}
             aria-label={tr(language, 'Close Cart', 'কার্ট বন্ধ করুন')}
-            className="p-1.5 text-zinc-500 hover:text-zinc-900"
+            className="p-1.5 text-[#E4EAF5] hover:text-white"
           >
             <X className="w-5 h-5" />
           </button>
@@ -88,9 +88,10 @@ export function CartDrawer() {
         <div className="flex-1 overflow-y-auto p-6 space-y-5">
           {cart.length === 0 ? (
             <div className="text-center py-16 space-y-4">
-              <ShoppingBag className="w-10 h-10 mx-auto text-zinc-500" />
-              <p className="text-sm text-zinc-600">
+              <ShoppingBag className="w-10 h-10 mx-auto text-[#B0BED6]" />
+              <p className="text-sm text-[#E4EAF5]">
                 <BrandWordmark
+                  surface="dark"
                   text={tr(
                     language,
                     'Your SHOPNEXA MERIDIAN STORE bag is currently empty.',
@@ -104,7 +105,7 @@ export function CartDrawer() {
                   setCartOpen(false);
                   navigate({ page: 'shop', filter: 'own' });
                 }}
-                className="px-5 py-2.5 bg-[#11245C] hover:bg-[#0B1A44] text-white text-xs font-semibold transition-colors"
+                className="px-5 py-2.5 rounded-xl bg-white hover:bg-[#EEF2FB] text-[#132441] text-xs font-bold transition-colors"
               >
                 {tr(language, 'Browse Direct Products', 'সরাসরি পণ্য দেখুন')}
               </button>
@@ -119,24 +120,24 @@ export function CartDrawer() {
 
               const localizedTitle = getLocalizedProductContent(item.product, language).name;
               return (
-                <div key={item.id} className="flex gap-4 pb-5 border-b border-zinc-200">
-                  <div className="w-20 h-20 bg-white border border-zinc-200 shrink-0 overflow-hidden">
+                <div key={item.id} className="flex gap-4 pb-5 border-b border-white/15">
+                  <div className="w-20 h-20 rounded-lg bg-[#162544] border border-white/15 shrink-0 overflow-hidden">
                     <SmartImage src={img} alt={localizedTitle} className="w-full h-full object-cover" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-sm font-semibold text-zinc-900 line-clamp-2">{localizedTitle}</h3>
+                      <h3 className="text-sm font-semibold text-white line-clamp-2">{localizedTitle}</h3>
                       <button
                         type="button"
                         onClick={() => removeFromCart(item.id)}
                         aria-label={tr(language, 'Remove item', 'আইটেম সরান')}
-                        className="text-zinc-600 hover:text-red-800 shrink-0"
+                        className="text-[#B0BED6] hover:text-[#FF6B86] shrink-0"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
 
-                    <div className="mt-1 text-xs text-zinc-700 space-x-2">
+                    <div className="mt-1 text-xs text-[#E4EAF5] space-x-2">
                       {item.selected_color && (
                         <span>{tr(language, 'Color', 'রঙ')}: {translateColorName(item.selected_color.name, language)}</span>
                       )}
@@ -147,12 +148,12 @@ export function CartDrawer() {
                     </div>
 
                     <div className="mt-3 flex items-center justify-between">
-                      <div className="flex items-center border border-zinc-300 bg-white text-zinc-900">
+                      <div className="flex items-center rounded-lg border border-white/25 bg-[#203255] text-white">
                         <button
                           type="button"
                           onClick={() => updateCartQuantity(item.id, item.quantity - 1)}
                           aria-label={tr(language, 'Decrease quantity', 'পরিমাণ কমান')}
-                          className="p-1.5 hover:bg-zinc-100"
+                          className="p-1.5 hover:bg-white/10"
                         >
                           <Minus className="w-3 h-3" />
                         </button>
@@ -161,12 +162,12 @@ export function CartDrawer() {
                           type="button"
                           onClick={() => updateCartQuantity(item.id, item.quantity + 1)}
                           aria-label={tr(language, 'Increase quantity', 'পরিমাণ বাড়ান')}
-                          className="p-1.5 hover:bg-zinc-100"
+                          className="p-1.5 hover:bg-white/10"
                         >
                           <Plus className="w-3 h-3" />
                         </button>
                       </div>
-                      <span className="text-sm font-semibold font-mono tabular-nums text-[#11245C]">
+                      <span className="text-sm font-semibold font-mono tabular-nums text-white">
                         {formatPrice(unitPrice * item.quantity, item.product.currency || 'USD')}
                       </span>
                     </div>
@@ -178,48 +179,48 @@ export function CartDrawer() {
         </div>
 
         {cart.length > 0 && (
-          <div className="p-6 bg-white border-t border-zinc-200 space-y-4">
+          <div className="p-6 bg-[#152440] border-t border-white/15 space-y-4">
             <form onSubmit={handleApplyCoupon} className="flex gap-2">
               <div className="relative flex-1">
-                <Tag className="w-3.5 h-3.5 text-zinc-600 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Tag className="w-3.5 h-3.5 text-[#B0BED6] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={couponInput}
                   onChange={(e) => setCouponInput(e.target.value)}
                   placeholder={tr(language, 'Promo / Coupon code', 'প্রোমো / কুপন কোড')}
-                  className="w-full bg-[#F5F7FA] border border-zinc-300 text-zinc-900 placeholder:text-zinc-400 pl-8 pr-3 py-2 text-xs focus:border-[#11245C] focus:outline-none"
+                  className="w-full rounded-lg bg-[#203255] border border-white/25 text-white placeholder:text-[#B0BED6] pl-8 pr-3 py-2 text-xs focus:border-white/50 focus:outline-none"
                 />
               </div>
               <button
                 type="submit"
-                className="px-4 py-2 bg-[#F5F7FA] border border-zinc-300 hover:border-[#11245C] text-zinc-900 text-xs font-semibold transition-colors"
+                className="px-4 py-2 rounded-lg bg-[#343D5A]/75 border border-white/25 hover:bg-white hover:text-[#132441] text-white text-xs font-semibold transition-colors"
               >
                 {tr(language, 'Apply', 'প্রয়োগ করুন')}
               </button>
             </form>
-            {couponError && <p className="text-xs text-red-700">{couponError}</p>}
+            {couponError && <p className="text-xs text-rose-300">{couponError}</p>}
             {appliedDiscount && (
-              <p className="text-xs text-emerald-700 font-medium">
+              <p className="text-xs text-emerald-300 font-medium">
                 {tr(language, 'Coupon', 'কুপন')} {appliedDiscount.code} {tr(language, 'applied', 'প্রয়োগ হয়েছে')} (-{formatPrice(appliedDiscount.amount)})
               </p>
             )}
 
             <div className="space-y-1.5 text-xs">
-              <div className="flex justify-between text-zinc-600">
+              <div className="flex justify-between text-[#E4EAF5]">
                 <span>{tr(language, 'Subtotal', 'উপ-মোট')}</span>
                 <span className="font-mono tabular-nums">{formatPrice(subtotal)}</span>
               </div>
               {discountAmount > 0 && (
-                <div className="flex justify-between text-emerald-700">
+                <div className="flex justify-between text-emerald-300">
                   <span>{tr(language, 'Discount', 'ছাড়')}</span>
                   <span className="font-mono tabular-nums">-{formatPrice(discountAmount)}</span>
                 </div>
               )}
-              <div className="flex justify-between text-sm font-semibold text-zinc-900 pt-2 border-t border-zinc-200">
+              <div className="flex justify-between text-sm font-semibold text-white pt-2 border-t border-white/15">
                 <span>{tr(language, 'Estimated Total', 'আনুমানিক মোট')}</span>
-                <span className="font-mono tabular-nums text-[#11245C]">{formatPrice(estimatedTotal)}</span>
+                <span className="font-mono tabular-nums text-white">{formatPrice(estimatedTotal)}</span>
               </div>
-              <p className="text-xs text-zinc-700">
+              <p className="text-xs text-[#CFD9EC]">
                 {tr(language, 'Shipping calculated by country & district at checkout.', 'চেকআউটে দেশ ও জেলা অনুযায়ী ডেলিভারি চার্জ যুক্ত হবে।')}
               </p>
             </div>
@@ -230,7 +231,7 @@ export function CartDrawer() {
                 setCartOpen(false);
                 navigate({ page: 'checkout' });
               }}
-              className="w-full py-3 rounded-xl bg-[#11245C] hover:bg-[#0B1A44] text-white text-xs font-semibold tracking-wide flex items-center justify-center gap-2 transition-colors"
+              className="w-full py-3 rounded-xl bg-white hover:bg-[#EEF2FB] text-[#132441] text-xs font-bold tracking-wide flex items-center justify-center gap-2 transition-colors shadow-lg"
             >
               <span>{tr(language, 'Proceed to Checkout', 'চেকআউট করুন')}</span>
               <ArrowRight className="w-4 h-4" />

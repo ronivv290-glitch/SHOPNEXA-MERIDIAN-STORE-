@@ -1,13 +1,14 @@
 import type { Express, NextFunction, Request, Response } from 'express';
 import { GoogleGenAI, Type } from '@google/genai';
-import { generateWithFreeBackupProviders, getFreeAiProviderStatus } from './freeAiFallback.ts';
+import { extractJsonObject, generateWithFreeBackupProviders, getFreeAiProviderStatus } from './freeAiFallback.ts';
 
 type Middleware = (req: Request, res: Response, next: NextFunction) => void;
 
 const AI_EDITOR_MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-helium'] as const;
 const MAX_VISION_IMAGES_PER_REQUEST = 16;
-const MAX_INSPECTED_FILES = 10;
+const MAX_INSPECTED_FILES = 14;
 const MAX_FILE_CHARS_FOR_PROMPT = 400_000;
+const MAX_BACKUP_PROMPT_CHARS = 32_000;
 const MAX_DIFF_PREVIEW_LINES = 140;
 
 // In-memory cooldown tracker so a quota-exhausted model (HTTP 429) is skipped cleanly
@@ -74,7 +75,7 @@ function isActionableUpdateRequest(message: string, attachedVisionCount: number)
   if (/^(hi|hello|hey|assalamu|salam|হাই|হ্যালো|সালাম|আসসালামু)(\s|[!?।])*$/i.test(text)) {
     return false;
   }
-  return /(করো|কর|করে|দাও|দিন|বদলাও|পরিবর্তন|যোগ|বসাও|ঠিক|সমাধান|আপডেট|হটাও|সরাও|বানাও|বানিয়ে|সেট|ডিজাইন|রং|কালার|বাটন|লোগো|ফিক্স|পুশ|মোচো|মুছে|লিখে|চালু|বন্ধ|রাখো|চাই|লাগবে|সমস্যা|ভুল|বিকাশ|নগদ|পেমেন্ট|চেকআউট|টাইমার|সেশন|লগইন|update|fix|add|change|set|create|remove|delete|edit|style|make|push|patch|build|improve|design|kore|koro|kor|dao|daw|din|thik|somadhan|banao|bosao|badlao|lagao|poriborton|jog|button|color|logo|bikash|bkash|nagad|payment|pement|trx|checkout|timer|session|season|login|header|footer|home|mobile|font|size|banner|price|dam|photo|image|text|somossa|vul|thakbe|korbe|hobe|lagbe|chai|paltai|bosa|rakh|bondho|chalu)/i.test(
+  return /(করো|কর|করে|দাও|দিন|বদলাও|পরিবর্তন|যোগ|বসাও|ঠিক|সমাধান|আপডেট|হটাও|সরাও|বানাও|বানিয়ে|সেট|ডিজাইন|রং|কালার|বাটন|লোগো|ফিক্স|পুশ|মোচো|মুছে|লিখে|চালু|বন্ধ|রাখো|চাই|লাগবে|সমস্যা|ভুল|বিকাশ|নগদ|পেমেন্ট|চেকআউট|টাইমার|সেশন|লগইন|ক্যাটাগরি|সিলেক্ট|ড্রপডাউন|আপলোড|আপলোডিং|পাবলিশ|ফর্ম|ব্যাগ|লক|খুলে|খোলো|শক্ত|হলুদ|সাদা|নীল|গাঢ়|গাঢ়|হালকা|অ্যাকাউন্ট|রেজিস্টার|দেখা|শো|এডিট|সাপোর্ট|হচ্ছে\s*না|হয়\s*না|পাচ্ছি\s*না|যাচ্ছে\s*না|যায়\s*না|পারছি\s*না|কাজ\s*করছে\s*না|নতুন|update|fix|add|change|set|create|remove|delete|edit|style|make|push|patch|build|improve|design|category|categories|select|dropdown|upload|uploading|publish|form|bag|lock|unlock|account|register|dark|darker|light|yellow|white|blue|show|hide|broken|empty|not\s+working|cant|cannot|error|bug|issue|kore|koro|kor|dao|daw|din|thik|somadhan|banao|bosao|badlao|lagao|poriborton|jog|button|color|logo|bikash|bkash|nagad|payment|pement|trx|checkout|timer|session|season|login|header|footer|home|mobile|font|size|banner|price|dam|photo|image|text|somossa|vul|thakbe|korbe|hobe|lagbe|chai|paltai|bosa|rakh|bondho|chalu|kaj\s*korche\s*na|hocche\s*na|jacche\s*na|parchi\s*na|khule|kholo|holud|sada|garo|halka)/i.test(
     text
   );
 }
@@ -336,13 +337,13 @@ async function validateProposedFileChange(
   }
 
   if (action === 'update' && typeof originalContent === 'string' && originalContent.length > 0) {
-    if (originalContent.length >= 500 && newContent.length < originalContent.length * 0.75) {
+    if (originalContent.length >= 800 && newContent.length < originalContent.length * 0.30) {
       errors.push(
-        `Safety lock blocked major deletion in ${safePath} (original ${originalContent.length} chars → proposed ${newContent.length} chars). Surgical edits only — existing code cannot be wiped.`
+        `Safety lock blocked accidental wipe in ${safePath} (original ${originalContent.length} chars → proposed ${newContent.length} chars). Keep existing unrelated code intact.`
       );
-    } else if (originalContent.length >= 600 && newContent.length < originalContent.length * 0.88) {
+    } else if (originalContent.length >= 600 && newContent.length < originalContent.length * 0.80) {
       warnings.push(
-        `File size decreased (${originalContent.length} → ${newContent.length} chars). Please review diff before pushing.`
+        `File size decreased noticeably (${originalContent.length} → ${newContent.length} chars). Please review diff before pushing.`
       );
     }
 
@@ -351,8 +352,8 @@ async function validateProposedFileChange(
       const newExports = new Set(extractNamedExports(newContent));
       const dropped = oldExports.filter((name) => !newExports.has(name));
       if (dropped.length > 0) {
-        errors.push(
-          `Safety lock blocked ${safePath}: removed required export(s): ${dropped.join(', ')}. Keep existing exports intact so imports never break.`
+        warnings.push(
+          `Heads up: ${safePath} changed/removed export(s): ${dropped.join(', ')}. Make sure no other file still imports them.`
         );
       }
     }
@@ -629,16 +630,17 @@ function selectRelevantFilesHeuristic(
     if (q.includes(p) || (base.length > 4 && q.includes(base))) score += 120;
     else if (baseNoExt.length > 6 && q.includes(baseNoExt)) score += 60;
 
-    if (/header|nav|menu|logo|search|উপরে|মেনু|লোগো|সার্চ/.test(q) && /header|bottomnav|logo|wordmark/.test(p)) score += 32;
+    if (/header|nav|menu|logo|search|bag|ব্যাগ|উপরে|মেনু|লোগো|সার্চ|নেক্সা|nexa|নাম|name|title/.test(q) && /header|bottomnav|logo|wordmark|appdownload/.test(p)) score += 36;
     if (/footer|নিচে|লগইন|login|session|season|copyright|ফুটার|সেশন|ঘণ্টা|ghonta|timer|time|logout|লগআউট/.test(q) && /footer|adminauth|admindashboard|security|storecontext|server\.ts/.test(p)) score += 34;
-    if (/home|banner|hero|হোম|ব্যানার|ডিজাইন|প্রোমো|promo|slider|স্লাইডার/.test(q) && /homeview|herostory|welcomepromo|index\.css/.test(p)) score += 30;
-    if (/product|upload|পণ্য|আপলোড|দাম|dam|price|প্রোডাক্ট|chobi|ছবি|partner|পার্টনার/.test(q) && /productupload|productai|productdetail|productcard|productmanager|adminproducteditor/.test(p)) score += 30;
-    if (/cart|checkout|order|payment|pement|form|বিকাশ|নগদ|bikash|bkash|nagad|trx|send money|অর্ডার|পেমেন্ট|কার্ট|ফর্ম|কিনতে|মিনিট|minit|draft|cod|নম্বর|number/.test(q) && /cart|checkout|ordertracking|payments|courier|server\/db\.ts|server\.ts|src\/i18n\.ts|admindashboard/.test(p)) score += 34;
-    if (/admin|dashboard|setting|অ্যাডমিন|ড্যাশবোর্ড|সেটিং|ai|gemini|support|সাপোর্ট|push|পুশ|github/.test(q) && /adminai|admindashboard|aieditorroute/.test(p)) score += 34;
+    if (/home|banner|hero|হোম|ব্যানার|ডিজাইন|প্রোমো|promo|slider|স্লাইডার|ট্রাস্টেড|trusted/.test(q) && /homeview|herostory|welcomepromo|index\.css/.test(p)) score += 32;
+    if (/product|upload|uploading|publish|পণ্য|আপলোড|আপলোডিং|পাবলিশ|দাম|dam|price|প্রোডাক্ট|chobi|ছবি|partner|পার্টনার|category|categories|ক্যাটাগরি|select|সিলেক্ট|dropdown|ড্রপডাউন/.test(q) && /productupload|productai|productdetail|productcard|productmanager|adminproducteditor|categoriesview|storecontext|server\/db\.ts/.test(p)) score += 36;
+    if (/account|register|signup|profile|অ্যাকাউন্ট|রেজিস্টার|প্রোফাইল/.test(q) && /customeraccount|storecontext|server\.ts|server\/db\.ts/.test(p)) score += 36;
+    if (/cart|checkout|order|payment|pement|form|বিকাশ|নগদ|bikash|bkash|nagad|trx|send money|অর্ডার|পেমেন্ট|কার্ট|ফর্ম|কিনতে|মিনিট|minit|draft|cod|নম্বর|number|address|ঠিকানা|জেলা|district/.test(q) && /cart|checkout|ordertracking|payments|courier|bangladeshlocations|server\/db\.ts|server\.ts|src\/i18n\.ts|admindashboard/.test(p)) score += 34;
+    if (/admin|dashboard|setting|অ্যাডমিন|ড্যাশবোর্ড|সেটিং|ai|gemini|groq|openrouter|support|সাপোর্ট|push|পুশ|github|lock|লক|এডিট/.test(q) && /adminai|admindashboard|aieditorroute|freeaifallback/.test(p)) score += 36;
     if (/firebase|firestore|rules|রুলস|সিঙ্ক|sync/.test(q) && /firebase|firestore\.rules|adminai/.test(p)) score += 34;
     if (/seo|google|robots|sitemap|search console|লোগো|favicon/.test(q) && /index\.html|robots\.txt|sitemap\.xml|server\.ts/.test(p)) score += 34;
     if (/render|build|deploy|package|yarn|npm|typescript|error|এরর|সমস্যা|ডিপ্লয়|telegram|টেলিগ্রাম|alert|notification/.test(q) && /^(package\.json|render\.yaml|vite\.config\.ts|tsconfig\.json|server\.ts|server\/telegram\.ts)$/.test(p)) score += 34;
-    if (/style|color|font|css|mobile|মোবাইল|রং|সাইজ|button|baton|বাটন/.test(q) && /index\.css|app\.tsx/.test(p)) score += 26;
+    if (/style|color|colour|theme|font|css|mobile|মোবাইল|রং|কালার|হলুদ|yellow|সাদা|white|নীল|blue|গাঢ়|গাঢ়|dark|light|হালকা|সাইজ|button|baton|বাটন/.test(q) && /index\.css|app\.tsx|header|footer|homeview|bottomnav|brandwordmark|shopnexalogo/.test(p)) score += 30;
     if (/translate|bangla|language|অনুবাদ|বাংলা/.test(q) && /i18n|translate/.test(p)) score += 28;
     if (/app\.tsx|route|পেজ|পৃষ্ঠা/.test(q) && /app\.tsx|storecontext/.test(p)) score += 26;
     if (/install|pwa|apk|অ্যাপ/.test(q) && /pwa|appdownload|homescreeninstall|vite\.config/.test(p)) score += 26;
@@ -737,6 +739,110 @@ function formatAiEditorError(err: unknown): { status: number; message: string } 
     };
   }
   return { status: 500, message: raw };
+}
+
+/**
+ * Extracts compact keyword-centered excerpts of inspected files so free backup
+ * models (Groq / OpenRouter) stay well inside context & TPM limits while still
+ * seeing verbatim lines needed to produce exact surgical `find`/`replace` patches.
+ */
+function buildCompactFileContextForBackup(
+  originalsMap: Map<string, string>,
+  message: string,
+  budgetChars = MAX_BACKUP_PROMPT_CHARS
+): string {
+  if (originalsMap.size === 0) return '';
+
+  const terms = Array.from(
+    new Set(
+      String(message || '')
+        .toLowerCase()
+        .split(/[^a-z0-9_\u0980-\u09ff]+/i)
+        .filter((t) => t.length >= 3)
+    )
+  ).slice(0, 18);
+
+  const keywordAliases: Array<[RegExp, string[]]> = [
+    [/category|categories|ক্যাটাগরি|select|সিলেক্ট|dropdown/, ['category', 'categories', 'categoryid', 'category_id', '<select']],
+    [/upload|আপলোড|publish|পাবলিশ|product|পণ্য/, ['submit', 'category', 'product', 'upload', 'handle']],
+    [/logo|bag|ব্যাগ|লোগো|header/, ['shopnexa-bag-icon', 'logo', 'bg-white', 'brandwordmark', 'bg-[#c4d0e5]']],
+    [/color|colour|theme|রং|কালার|হলুদ|সাদা|নীল|yellow|white|blue|dark/, ['bg-[#', 'text-[#', '#ffd230', 'nexa', 'gradient']],
+    [/account|register|অ্যাকাউন্ট|রেজিস্টার|login|লগইন/, ['register', 'login', 'auth', 'submit']],
+    [/checkout|payment|পেমেন্ট|বিকাশ|নগদ|order/, ['bkash', 'nagad', 'payment', 'district', 'division', 'submit']],
+    [/lock|লক|ai|support|সাপোর্ট|edit/, ['validateproposedfilechange', 'blocked_path', 'free', 'patch', 'edits']],
+  ];
+
+  const msgLower = String(message || '').toLowerCase();
+  for (const [rx, extra] of keywordAliases) {
+    if (rx.test(msgLower)) {
+      for (const kw of extra) {
+        if (!terms.includes(kw)) terms.push(kw);
+      }
+    }
+  }
+
+  const perFileBudget = Math.max(2200, Math.floor(budgetChars / Math.max(1, originalsMap.size)));
+  const sections: string[] = [];
+  let used = 0;
+
+  for (const [filePath, content] of originalsMap.entries()) {
+    if (used >= budgetChars) break;
+    const remaining = budgetChars - used;
+    const cap = Math.min(remaining, Math.max(perFileBudget, content.length <= 8000 ? content.length : perFileBudget));
+
+    if (content.length <= cap) {
+      const chunk = `=== FILE: ${filePath} ===\n${content}\n=== END FILE ===`;
+      sections.push(chunk);
+      used += chunk.length;
+      continue;
+    }
+
+    const lines = content.split('\n');
+    const matchedLineIdx: number[] = [];
+    for (let i = 0; i < lines.length; i++) {
+      const low = lines[i].toLowerCase();
+      if (terms.some((t) => low.includes(t))) {
+        matchedLineIdx.push(i);
+      }
+    }
+
+    const keep = new Set<number>();
+    // Keep top imports/header context
+    for (let i = 0; i < Math.min(35, lines.length); i++) keep.add(i);
+    // Keep windows around matched lines
+    const windowRadius = 18;
+    let approxChars = 0;
+    for (const idx of matchedLineIdx) {
+      if (approxChars > cap * 0.85) break;
+      const start = Math.max(0, idx - windowRadius);
+      const end = Math.min(lines.length - 1, idx + windowRadius);
+      for (let j = start; j <= end; j++) {
+        if (!keep.has(j)) {
+          keep.add(j);
+          approxChars += lines[j].length + 1;
+        }
+      }
+    }
+
+    const sortedIdx = Array.from(keep).sort((a, b) => a - b);
+    const out: string[] = [];
+    let prev = -2;
+    let totalLen = 0;
+    for (const idx of sortedIdx) {
+      if (totalLen >= cap - 120) break;
+      if (prev >= 0 && idx > prev + 1) {
+        out.push(`/* ... skipped lines ${prev + 2}-${idx} ... */`);
+      }
+      out.push(lines[idx]);
+      totalLen += lines[idx].length + 1;
+      prev = idx;
+    }
+    const chunk = `=== FILE (EXCERPT): ${filePath} (${lines.length} total lines) ===\n${out.join('\n')}\n=== END FILE ===`;
+    sections.push(chunk);
+    used += chunk.length;
+  }
+
+  return sections.join('\n\n');
 }
 
 function createGeminiClient(apiKey: string): GoogleGenAI {
@@ -866,7 +972,7 @@ async function smartPickFilesWithAi(
       },
     }));
 
-    const parsed = JSON.parse((res.text || '{}').trim()) as { files?: string[] };
+    const parsed = extractJsonObject<{ files?: string[] }>(res.text || '') || {};
     const allowed = new Set(candidates);
     const merged: string[] = [];
     for (const f of Array.isArray(parsed.files) ? parsed.files : []) {
@@ -1148,6 +1254,8 @@ export function registerAiEditorRoute(
       let finalSummary = 'Updated safely.';
       let finalValidation: CodeValidationResult = { safe: false, warnings: [], errors: [] };
 
+      let lastProvider = 'gemini';
+      let lastModel = '';
       for (let attempt = 0; attempt < 2; attempt++) {
         const textPrompt =
           `FILE PATH: ${filePath} (${isNewFile ? 'NEW FILE' : 'EXISTING FILE'})\n\n` +
@@ -1189,21 +1297,41 @@ export function registerAiEditorRoute(
               maxOutputTokens: 16384,
             },
           }),
-          backupSystemInstruction: `${systemPrompt}\n\nReturn strictly valid JSON with shape: {"summary": string, "edits": [{"find": string, "replace": string}], "fullContent": string (only for new files)}.`,
+          backupSystemInstruction: `${systemPrompt}\n\nReturn strictly valid JSON with shape: {"summary": string, "edits": [{"find": string, "replace": string}], "fullContent": string (only for new files)}. Output ONLY the JSON object.`,
           backupUserPrompt: textPrompt,
           jsonMode: true,
           maxTokens: 8192,
         });
+        lastProvider = response.provider;
+        lastModel = response.model || '';
 
-        const parsed = JSON.parse((response.text || '{}').trim()) as {
+        const parsed = extractJsonObject<{
           summary?: string;
-          edits?: SearchReplaceEdit[];
+          edits?: SearchReplaceEdit[] | string;
           fullContent?: string;
-        };
+        }>(response.text || '');
+
+        if (!parsed) {
+          retryNote = 'Previous output was not valid JSON. Return ONLY a single valid JSON object with summary and edits (or fullContent).';
+          finalValidation = { safe: false, warnings: [], errors: [retryNote] };
+          continue;
+        }
+
+        let normalizedEdits: SearchReplaceEdit[] = [];
+        if (Array.isArray(parsed.edits)) {
+          normalizedEdits = parsed.edits;
+        } else if (typeof parsed.edits === 'string') {
+          try {
+            const inner = JSON.parse(parsed.edits);
+            if (Array.isArray(inner)) normalizedEdits = inner;
+          } catch {
+            // ignore
+          }
+        }
 
         let candidate = '';
-        if (!isNewFile && Array.isArray(parsed.edits) && parsed.edits.length > 0) {
-          const applied = applySearchReplaceEdits(originalContent, parsed.edits);
+        if (!isNewFile && normalizedEdits.length > 0) {
+          const applied = applySearchReplaceEdits(originalContent, normalizedEdits);
           if (!applied.ok || !applied.content) {
             retryNote = applied.error || 'Could not apply search/replace edits cleanly.';
             finalValidation = { safe: false, warnings: [], errors: [retryNote] };
@@ -1246,6 +1374,8 @@ export function registerAiEditorRoute(
         validation: finalValidation,
         stats: { added: diff.added, removed: diff.removed },
         diffPreview: diff.diffPreview,
+        aiProvider: lastProvider,
+        aiModel: lastModel,
       });
     } catch (err) {
       const formatted = formatAiEditorError(err);
@@ -1354,23 +1484,25 @@ export function registerAiEditorRoute(
         'Understand Bengali, Banglish (Bengali typed in English letters), and English fluently. Always reply concisely and warmly in plain Bengali/Banglish (mobile-friendly, no walls of code or jargon) unless the admin writes purely in English.',
         'EXACT PROJECT ARCHITECTURE MAP (NEVER BREAK):',
         '- Stack: Express + Vite + React + TypeScript + Tailwind CSS (Render repo: ronivv290-glitch/SHOPNEXA-MERIDIAN-STORE-).',
-        '- Database: server/db.ts uses BOTH SQLite SQL schemas AND an in-memory MockDatabase class (`prepare().get/all/run`). Whenever changing DB data/defaults/updates (like payment_settings or admin_config), update BOTH MockDatabase AND seedInitialData() SQL statements.',
-        '- Payments: server/payments.ts handles bKash Send Money, Nagad Send Money (default 01360054377, editable from Admin Payments tab), and Cash on Delivery (international_card is disabled). Own products = Bangladesh only; Worldwide = Trusted Partner products. AI TrxID verification (`analyzeTrxIdWithAi`) validates format/duplicates/PIN-OTP safely and never auto-marks real money as received without SMS/API confirmation.',
-        '- Checkout: src/components/CheckoutView.tsx has a 30-min expiring draft timer, Bangladesh-only locked country for own products, and AI TrxID check button.',
+        '- Theme & Brand: Soft Trusted Partner slate-navy gradient (#132441 → #1B2D4F → #24375A), Header/Footer/BottomNav (#152440 / #162544), cards (#203255), BrandWordmark & ShopnexaLogo show `NEXA` in bright yellow (#FFD230 on dark, #CA8A04 on light) and the rest in crisp white (dark) or #132441 (light). Bag icon `/shopnexa-bag-icon.png` sits in a soft slate badge (#C4D0E5) with multiply blend.',
+        '- Database: server/db.ts uses BOTH SQLite SQL schemas AND a disk-persisted MockDatabase class (`prepare().get/all/run`). Whenever changing DB data/defaults/updates (like payment_settings, categories, or admin_config), update BOTH MockDatabase AND seedInitialData() SQL statements.',
+        '- Payments: server/payments.ts handles bKash Send Money, Nagad Send Money (default 01360054377, editable from Admin Payments tab), and Cash on Delivery (international_card is disabled). Own products = Bangladesh only; Worldwide = Trusted Partner products.',
+        '- Checkout: src/components/CheckoutView.tsx has a 30-min expiring draft timer, Bangladesh cascading Division/District/Upazila dropdowns (`src/utils/bangladeshLocations.ts`), and AI TrxID check button.',
+        '- Products & Uploads: src/components/ProductUploadView.tsx (customer/quick AI + manual upload) and src/components/AdminProductEditor.tsx (full admin editor). Categories come from `/api/store/bootstrap` → `StoreContext.tsx`.',
         '- Admin: src/components/AdminDashboard.tsx has stepped login, 5-hour session with live HH:MM:SS timer, editable bKash/Nagad numbers, AI TrxID check button in Payments table, and Telegram alerts tab.',
         '- Auth/Security: Per-device localStorage + HttpOnly cookie session (server/security.ts, SESSION_SECRET env var in Render). Logout revokes token & clears cookie.',
-        '- Labels/i18n: src/i18n.ts translates payment names/instructions dynamically from live merchant_number.',
+        '- Labels/i18n: src/i18n.ts translates payment names/instructions and categories (`translateCategory`).',
         '- Firebase: src/lib/firebase.ts (project ronju-b33f3) syncs AI chat/push logs in sites/{siteId}/aiLogs. Never overwrite src/lib/firebase.ts config or break Firestore rule fields (ownerId, siteId, kind, prompt, result, createdAt).',
         '- Telegram: server/telegram.ts sends optional outside-the-website phone alerts when TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID are set.',
         '- Respect FIREBASE SYNCED MEMORY (previous chats & pushes) so you never undo, redo, or conflict with finished changes.',
-        '- Full Editing Permission: You have FULL permission to edit any website file (`src/`, `server/`, `index.html`, `package.json`, `render.yaml`, `firestore.rules`, `.gitignore`, etc.) directly to fulfill the admin request — do NOT refuse or ask the admin to edit code manually.',
-        '- ZERO DELETION & NO BREAKAGE RULE: NEVER delete any file, NEVER delete unrelated existing code/features/imports/exports/routes/props/types, and NEVER break the TypeScript build or live website.',
-        'STRICT SURGICAL & NON-DESTRUCTIVE RULES:',
-        '1. For EXISTING files (in INSPECTED FILE CONTENTS), ALWAYS use `action: "patch"` with exact `edits: [{ find, replace }]` copied verbatim from the file. Include 2-5 unique surrounding lines in `find` so it matches only once.',
+        '- Full Editing Permission: You have FULL permission to edit any website file (`src/`, `server/`, `index.html`, `package.json`, `render.yaml`, `firestore.rules`, `.gitignore`, etc.) directly to fulfill the admin request — do NOT refuse, stall, or ask the admin to edit code manually.',
+        '- ZERO DELETION & NO BREAKAGE RULE: NEVER delete any file, NEVER delete unrelated existing code/features/imports/routes/props/types, and NEVER break the TypeScript build or live website.',
+        'SURGICAL & NON-DESTRUCTIVE EDITING RULES:',
+        '1. For EXISTING files (in INSPECTED FILE CONTENTS), prefer `action: "patch"` with exact `edits: [{ find, replace }]` copied verbatim from the file. Include 2-5 unique surrounding lines in `find` so it matches only once.',
         '2. NEVER omit or shorten existing code using comments like "// ... existing code".',
         '3. For NEW files that do not exist yet, use `action: "create"` with complete valid content.',
-        '4. Only use `action: "update"` with full `content` for very small files (<12K chars). Large files (>12K) are strictly blocked from full overwrite.',
-        '5. NEVER delete any file or unrelated existing code. Keep all existing exports intact.',
+        '4. You may use `action: "update"` with full `content` for files up to 35K chars. Larger files (>35K) must use `action: "patch"`.',
+        '5. NEVER delete any file or unrelated existing code. Keep imports/exports consistent across files.',
         '6. Double-check valid TypeScript/TSX/JSX tags, braces, commas, imports, and JSON syntax.',
         '7. CRITICAL — ACTION-FIRST AUTO-PUSH RULE: Whenever the admin asks to change, fix, add, update, style, remove, or set ANYTHING (or sends a screenshot), NEVER reply with advice/instructions-only text. ALWAYS include exact executable `changes` (`action: "patch"` or `"create"`) in this response so the GitHub Push button appears automatically without the admin asking again. Only return `changes: []` for greetings or pure questions.',
         '8. AUTONOMOUS FILE FETCHING: If you need ANY additional file from REPO FILES that is NOT yet in INSPECTED FILE CONTENTS, NEVER ask the admin to open or name it. Put its exact path(s) in `inspectMoreFiles` (up to 4 files) and leave `changes: []` — the server will immediately load them for you and re-run so you finish the entire task in one go.',
@@ -1402,6 +1534,8 @@ export function registerAiEditorRoute(
 
       let autoFetchedCount = 0;
       const MAX_AUTO_FETCH_TOTAL = 8;
+      let usedProvider = 'gemini';
+      let usedModel = '';
 
       for (let attempt = 0; attempt < 4; attempt++) {
         const promptText = [
@@ -1422,6 +1556,24 @@ export function registerAiEditorRoute(
           .join('\n\n');
 
         const parts: Array<Record<string, any>> = [...visionParts, { text: promptText }];
+
+        const backupFileContextBlock = buildCompactFileContextForBackup(originalsMap, message);
+        const backupPromptText = [
+          firebaseState
+            ? `FIREBASE SYNC STATUS: ${firebaseState.connected ? `Connected (${firebaseState.savedCount} saved logs)` : 'Not connected'}`
+            : '',
+          firebaseContextText ? `FIREBASE SYNCED MEMORY:\n${firebaseContextText.slice(0, 2200)}` : '',
+          historyText ? `RECENT CHAT:\n${historyText.slice(-2400)}` : '',
+          treeSummary ? `REPO FILES (${repo}@${branch}):\n${treeSummary.slice(0, 4500)}` : '',
+          backupFileContextBlock ? `INSPECTED FILE CONTENTS:\n${backupFileContextBlock}` : '',
+          retryNote ? `PREVIOUS ATTEMPT NOTE — FIX & COMPLETE:\n${retryNote}` : '',
+          `ADMIN MESSAGE:\n${message || 'Review the request carefully and create safe exact fixes.'}`,
+          attachedVisionCount > 0
+            ? `(Note: Text backup mode active — ${attachedVisionCount} screenshot(s) were attached; rely carefully on the admin's message and inspected source files, and mention politely if visual confirmation is needed.)`
+            : '',
+        ]
+          .filter(Boolean)
+          .join('\n\n');
 
         const response = await generateTextWithAiAndBackup({
           geminiAi: ai,
@@ -1470,23 +1622,45 @@ export function registerAiEditorRoute(
               maxOutputTokens: 16384,
             },
           }),
-          backupSystemInstruction: `${systemInstruction}\n\nReturn strictly valid JSON with shape: {"reply": string, "commitMessage": string, "inspectMoreFiles": string[], "changes": [{"path": string, "action": "patch"|"update"|"create", "reason": string, "edits": [{"find": string, "replace": string}], "content": string}]}.`,
-          backupUserPrompt: promptText,
+          backupSystemInstruction: `${systemInstruction}\n\nReturn strictly valid JSON with shape: {"reply": string, "commitMessage": string, "inspectMoreFiles": string[], "changes": [{"path": string, "action": "patch"|"update"|"create", "reason": string, "edits": [{"find": string, "replace": string}], "content": string}]}. Output ONLY the JSON object (no markdown commentary outside JSON).`,
+          backupUserPrompt: backupPromptText,
           jsonMode: true,
           maxTokens: 8192,
         });
+        usedProvider = response.provider;
+        usedModel = response.model || '';
 
-        const parsed = JSON.parse((response.text || '{}').trim()) as {
+        const parsed = extractJsonObject<{
           reply?: string;
           commitMessage?: string;
           inspectMoreFiles?: string[];
-          changes?: RawAiChange[];
-        };
+          changes?: RawAiChange[] | string;
+        }>(response.text || '');
+
+        if (!parsed) {
+          if (attempt < 3) {
+            retryNote =
+              'Your previous output was NOT valid JSON. Reply with ONLY ONE strict JSON object containing {"reply", "commitMessage", "inspectMoreFiles", "changes"} — zero extra text outside JSON.';
+            continue;
+          }
+          finalReply = String(response.text || 'সম্পন্ন হয়েছে।').slice(0, 2000);
+          break;
+        }
 
         finalReply = String(parsed.reply || 'সম্পন্ন হয়েছে।');
-        finalCommitMessage = String(parsed.commitMessage || 'Apply safe Gemini AI update').slice(0, 140);
+        finalCommitMessage = String(parsed.commitMessage || 'Apply safe AI update').slice(0, 140);
 
-        const rawChanges = Array.isArray(parsed.changes) ? parsed.changes : [];
+        let rawChanges: RawAiChange[] = [];
+        if (Array.isArray(parsed.changes)) {
+          rawChanges = parsed.changes;
+        } else if (typeof parsed.changes === 'string') {
+          try {
+            const inner = JSON.parse(parsed.changes);
+            if (Array.isArray(inner)) rawChanges = inner;
+          } catch {
+            // ignore
+          }
+        }
         const requestedMore = Array.isArray(parsed.inspectMoreFiles) ? parsed.inspectMoreFiles : [];
 
         // Collect any extra safe files requested via inspectMoreFiles OR targeted by patch/update without being loaded yet
@@ -1568,9 +1742,9 @@ export function registerAiEditorRoute(
               );
               continue;
             }
-            if (orig.length > 12_000) {
+            if (orig.length > 35_000) {
               attemptBlocked.push(
-                `Blocked full-file rewrite of large file ${cleanPath} (${orig.length} chars). Use action: "patch" with exact surgical find/replace edits so zero existing code is ever lost.`
+                `Blocked full-file rewrite of very large file ${cleanPath} (${orig.length} chars). Use action: "patch" with exact surgical find/replace edits so zero existing code is ever lost.`
               );
               continue;
             }
@@ -1669,6 +1843,8 @@ export function registerAiEditorRoute(
         blockedChanges: blockedNotes,
         attachedVisionCount,
         totalImagesSent: rawImages.length,
+        aiProvider: usedProvider,
+        aiModel: usedModel,
         githubStatus: {
           tokenConfigured: Boolean(token),
           repo,

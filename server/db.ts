@@ -574,34 +574,71 @@ class MockDatabase {
       if (lower.includes('from admin_config')) {
         return [{ ...this.adminConfig, session_secret: this.adminSessionSecret }];
       }
-      if (lower.includes('from payment_settings')) {
-        const whereM = normalized.match(/\bWHERE\s+(.+)$/i);
-        if (whereM) {
-          const { predicate } = this.compileWhere(whereM[1], params);
-          return this.paymentSettingsData.filter(predicate);
+      const extractOuterWhere = (sqlStr: string): string | null => {
+        // Scan at parenthesis depth 0 to find the outer FROM clause, then any outer WHERE clause after it
+        let depth = 0;
+        let inSingle = false;
+        let afterOuterFrom = -1;
+        for (let i = 0; i < sqlStr.length; i++) {
+          const ch = sqlStr[i];
+          if (inSingle) {
+            if (ch === "'") inSingle = false;
+            continue;
+          }
+          if (ch === "'") {
+            inSingle = true;
+            continue;
+          }
+          if (ch === '(') {
+            depth += 1;
+            continue;
+          }
+          if (ch === ')') {
+            depth = Math.max(0, depth - 1);
+            continue;
+          }
+          if (depth !== 0) continue;
+          if (afterOuterFrom === -1) {
+            if (/^FROM\s+/i.test(sqlStr.slice(i)) && (i === 0 || /\s/.test(sqlStr[i - 1]))) {
+              afterOuterFrom = i;
+            }
+          } else if (/^WHERE\s+/i.test(sqlStr.slice(i)) && /\s/.test(sqlStr[i - 1])) {
+            const match = sqlStr.slice(i).match(/^WHERE\s+(.+)$/i);
+            return match ? match[1] : null;
+          }
         }
-        return [...this.paymentSettingsData];
+        return null;
+      };
+
+      if (lower.includes('from payment_settings')) {
+        const whereClause = extractOuterWhere(normalized);
+        const rows = whereClause
+          ? this.paymentSettingsData.filter(this.compileWhere(whereClause, params).predicate)
+          : [...this.paymentSettingsData];
+        return this.sortAndLimit(rows, normalized);
       }
       if (lower.includes('from shipping_zones')) {
         if (lower.includes("district = 'rangpur'")) return [{ id: 1 }];
-        return [...this.shippingZonesData];
+        const whereClause = extractOuterWhere(normalized);
+        const rows = whereClause
+          ? this.shippingZonesData.filter(this.compileWhere(whereClause, params).predicate)
+          : [...this.shippingZonesData];
+        return this.sortAndLimit(rows, normalized);
       }
       if (lower.includes('from couriers')) {
-        const whereM = normalized.match(/\bWHERE\s+(.+)$/i);
-        if (whereM) {
-          const { predicate } = this.compileWhere(whereM[1], params);
-          return this.couriersData.filter(predicate);
-        }
-        return [...this.couriersData];
+        const whereClause = extractOuterWhere(normalized);
+        const rows = whereClause
+          ? this.couriersData.filter(this.compileWhere(whereClause, params).predicate)
+          : [...this.couriersData];
+        return this.sortAndLimit(rows, normalized);
       }
       if (lower.includes('from categories') && !lower.includes('left join categories')) {
         const cats = this.hydrateCategoriesWithCounts();
-        const whereM = normalized.match(/\bWHERE\s+(.+)$/i);
-        if (whereM) {
-          const { predicate } = this.compileWhere(whereM[1], params);
-          return cats.filter(predicate);
-        }
-        return cats;
+        const whereClause = extractOuterWhere(normalized);
+        const filteredCats = whereClause
+          ? cats.filter(this.compileWhere(whereClause, params).predicate)
+          : cats;
+        return this.sortAndLimit(filteredCats, normalized);
       }
 
       const fromM = normalized.match(/\bFROM\s+([a-z0-9_]+)(?:\s+(?:AS\s+)?[a-z0-9_]+)?/i);
@@ -612,8 +649,8 @@ class MockDatabase {
 
       // Special COUNT(*) / AVG(rating) queries
       if (lower.includes('select count(*)') && lower.includes('avg(rating)')) {
-        const whereM = normalized.match(/\bWHERE\s+(.+)$/i);
-        const filtered = whereM ? rows.filter(this.compileWhere(whereM[1], params).predicate) : rows;
+        const whereClause = extractOuterWhere(normalized);
+        const filtered = whereClause ? rows.filter(this.compileWhere(whereClause, params).predicate) : rows;
         const avg =
           filtered.length > 0
             ? filtered.reduce((acc, r) => acc + Number(r.rating || 0), 0) / filtered.length
@@ -621,13 +658,13 @@ class MockDatabase {
         return [{ cnt: filtered.length, avg_rating: avg }];
       }
       if (/^select\s+count\s*\(\s*\*\s*\)/i.test(lower)) {
-        const whereM = normalized.match(/\bWHERE\s+(.+)$/i);
-        const filtered = whereM ? rows.filter(this.compileWhere(whereM[1], params).predicate) : rows;
+        const whereClause = extractOuterWhere(normalized);
+        const filtered = whereClause ? rows.filter(this.compileWhere(whereClause, params).predicate) : rows;
         return [{ cnt: filtered.length, count: filtered.length, total: filtered.length }];
       }
 
-      const whereM = normalized.match(/\bWHERE\s+(.+)$/i);
-      let filtered = whereM ? rows.filter(this.compileWhere(whereM[1], params).predicate) : [...rows];
+      const whereClause = extractOuterWhere(normalized);
+      let filtered = whereClause ? rows.filter(this.compileWhere(whereClause, params).predicate) : [...rows];
       filtered = this.sortAndLimit(filtered, normalized);
 
       if (tableName === 'products' && lower.includes('left join categories')) {

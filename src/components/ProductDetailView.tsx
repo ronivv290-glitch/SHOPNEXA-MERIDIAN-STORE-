@@ -404,7 +404,7 @@ export function ProductDetailView({ productId }: { productId: number }) {
             <ArrowLeft className="w-4 h-4" />
             <Store className="w-3.5 h-3.5" />
             <span>
-              <BrandWordmark text={tr(language, 'View All SHOPNEXA MERIDIAN STORE Products', 'SHOPNEXA MERIDIAN STORE-এর সব পণ্য দেখুন')} />
+              <BrandWordmark surface="light" text={tr(language, 'View All SHOPNEXA MERIDIAN STORE Products', 'SHOPNEXA MERIDIAN STORE-এর সব পণ্য দেখুন')} />
             </span>
           </button>
           <button
@@ -485,7 +485,7 @@ export function ProductDetailView({ productId }: { productId: number }) {
               {product.brand && (
                 <>
                   <span className="font-semibold uppercase tracking-wider text-[#11245C]">
-                    <BrandWordmark text={product.brand} />
+                    <BrandWordmark surface="light" text={product.brand} />
                   </span>
                   <span aria-hidden="true">·</span>
                 </>
@@ -537,7 +537,7 @@ export function ProductDetailView({ productId }: { productId: number }) {
               <span className="text-xs font-semibold text-[#11245C]">
                 {product.product_type === 'affiliate'
                   ? tr(language, 'Verified Partner Product', 'যাচাইকৃত পার্টনার পণ্য')
-                  : <BrandWordmark text={tr(language, 'SHOPNEXA MERIDIAN STORE Direct Vault', 'SHOPNEXA MERIDIAN STORE নিজস্ব পণ্য')} />}
+                  : <BrandWordmark surface="light" text={tr(language, 'SHOPNEXA MERIDIAN STORE Direct Vault', 'SHOPNEXA MERIDIAN STORE নিজস্ব পণ্য')} />}
               </span>
             </div>
 
@@ -942,6 +942,7 @@ export function ProductDetailView({ productId }: { productId: number }) {
               <p className="text-xs font-semibold text-[#11245C] flex items-center gap-1.5">
                 <Store className="w-4 h-4 shrink-0" />
                 <BrandWordmark
+                  surface="light"
                   text={tr(
                     language,
                     'Explore Full SHOPNEXA MERIDIAN STORE Store',
@@ -951,6 +952,7 @@ export function ProductDetailView({ productId }: { productId: number }) {
               </p>
               <p className="text-xs text-zinc-600 leading-relaxed">
                 <BrandWordmark
+                  surface="light"
                   text={tr(
                     language,
                     'Want to browse more products? Explore the entire SHOPNEXA MERIDIAN STORE collection anytime.',
@@ -965,7 +967,7 @@ export function ProductDetailView({ productId }: { productId: number }) {
                 onClick={() => navigate({ page: 'shop', filter: 'all' })}
                 className="flex-1 min-w-[160px] py-2.5 px-4 bg-[#11245C] hover:bg-[#0B1A44] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
               >
-                <BrandWordmark text={tr(language, 'Browse All Products', 'সব পণ্য দেখুন')} />
+                <BrandWordmark surface="dark" text={tr(language, 'Browse All Products', 'সব পণ্য দেখুন')} />
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
               <button
@@ -1338,7 +1340,7 @@ export function ProductDetailView({ productId }: { productId: number }) {
                   {rev.answer && (
                     <div className="bg-[#F5F7FA] border border-zinc-200 p-3 text-xs text-zinc-600">
                       <span className="font-semibold text-[#11245C]">
-                        <BrandWordmark text={tr(language, 'SHOPNEXA MERIDIAN STORE Response:', 'SHOPNEXA MERIDIAN STORE উত্তর:')} />{' '}
+                        <BrandWordmark surface="light" text={tr(language, 'SHOPNEXA MERIDIAN STORE Response:', 'SHOPNEXA MERIDIAN STORE উত্তর:')} />{' '}
                       </span>
                       {rev.answer}
                     </div>
@@ -1363,6 +1365,7 @@ export function ProductDetailView({ productId }: { productId: number }) {
           <div>
             <h2 className="font-display text-3xl font-bold text-zinc-900">
               <BrandWordmark
+                surface="light"
                 text={tr(
                   language,
                   'More Products from SHOPNEXA MERIDIAN STORE',
@@ -1372,6 +1375,7 @@ export function ProductDetailView({ productId }: { productId: number }) {
             </h2>
             <p className="text-xs sm:text-sm text-zinc-700 mt-1">
               <BrandWordmark
+                surface="light"
                 text={tr(
                   language,
                   'Discover curated products across every category in our store.',

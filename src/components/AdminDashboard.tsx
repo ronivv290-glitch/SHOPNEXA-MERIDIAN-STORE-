@@ -1132,7 +1132,7 @@ export function AdminDashboard() {
               )}
               <div>
                 <p className="text-[11px] font-semibold tracking-[0.2em] text-[#11245C]">
-                  <BrandWordmark text={tr(language, 'SHOPNEXA MERIDIAN STORE CONSOLE', 'SHOPNEXA MERIDIAN STORE অ্যাডমিন প্যানেল')} />
+                  <BrandWordmark surface="light" text={tr(language, 'SHOPNEXA MERIDIAN STORE CONSOLE', 'SHOPNEXA MERIDIAN STORE অ্যাডমিন প্যানেল')} />
                 </p>
                 <h1 className="font-display text-2xl sm:text-3xl font-semibold text-zinc-900">
                   {authStatus?.needsInitialSetup
@@ -1946,7 +1946,7 @@ export function AdminDashboard() {
       <div className="bg-white text-zinc-900 border-b border-zinc-200 px-4 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-[11px] font-semibold tracking-[0.2em] text-[#11245C]">
-            <BrandWordmark text={tr(language, 'SHOPNEXA MERIDIAN STORE CONTROL CENTER', 'SHOPNEXA MERIDIAN STORE কন্ট্রোল সেন্টার')} />
+            <BrandWordmark surface="light" text={tr(language, 'SHOPNEXA MERIDIAN STORE CONTROL CENTER', 'SHOPNEXA MERIDIAN STORE কন্ট্রোল সেন্টার')} />
           </p>
           <h1 className="font-display text-2xl font-semibold text-zinc-900">
             {tr(language, 'Administrator Dashboard', 'অ্যাডমিনিস্ট্রেটর ড্যাশবোর্ড')}
@@ -2762,7 +2762,7 @@ export function AdminDashboard() {
                             <td className="px-3 py-2.5">
                               <div className="font-semibold text-zinc-900">{getLocalizedProductContent(p, language).name}</div>
                               <div className="text-[10px] text-zinc-500">
-                                <BrandWordmark text={p.brand || 'SHOPNEXA MERIDIAN STORE'} /> · {translateCategory(p.category_name, language)}
+                                <BrandWordmark surface="light" text={p.brand || 'SHOPNEXA MERIDIAN STORE'} /> · {translateCategory(p.category_name, language)}
                               </div>
                               <div className="mt-1 flex items-center gap-1.5 text-[10px] font-mono text-[#11245C]">
                                 <Link2 className="w-3 h-3 shrink-0" />
@@ -2827,7 +2827,7 @@ export function AdminDashboard() {
                                   ) : p.product_type === 'affiliate' ? (
                                     tr(language, 'Live · Buy Now -> AliExpress ✓', 'লাইভ · এখনই কিনুন -> আলিএক্সপ্রেস ✓')
                                   ) : (
-                                    <BrandWordmark text={tr(language, 'Live · SHOPNEXA MERIDIAN STORE Checkout ✓', 'লাইভ · নিজস্ব চেকআউট ✓')} />
+                                    <BrandWordmark surface="light" text={tr(language, 'Live · SHOPNEXA MERIDIAN STORE Checkout ✓', 'লাইভ · নিজস্ব চেকআউট ✓')} />
                                   )
                                 ) : (
                                   tr(language, 'Draft (Hidden from Main Page)', 'খসড়া — মেইন পেজে নেই')
@@ -3153,6 +3153,7 @@ export function AdminDashboard() {
                   </h2>
                   <p className="text-zinc-600 mt-0.5">
                     <BrandWordmark
+                      surface="light"
                       text={tr(
                         language,
                         'Active Trusted Partner products appear live on SHOPNEXA MERIDIAN STORE. Clicking Buy Now redirects shoppers directly to your partner link.',
@@ -4525,6 +4526,7 @@ export function AdminDashboard() {
                   </h2>
                   <p className="text-zinc-600 mt-1">
                     <BrandWordmark
+                      surface="light"
                       text={tr(
                         language,
                         'Update all five official SHOPNEXA MERIDIAN STORE social and customer support URLs shown in the website footer, homepage, and floating support widget.',
@@ -5299,10 +5301,11 @@ export function AdminDashboard() {
                         {tr(language, 'COMPLETE MOBILE & DESKTOP APP (WITH ADMIN)', 'পরিপূর্ণ মোবাইল ও ডেস্কটপ অ্যাপ (অ্যাডমিনসহ)')}
                       </p>
                       <h3 className="font-display text-xl font-semibold text-zinc-900 mt-0.5">
-                        <BrandWordmark text={tr(language, 'SHOPNEXA MERIDIAN STORE Full App', 'SHOPNEXA MERIDIAN STORE পরিপূর্ণ অ্যাপ')} />
+                        <BrandWordmark surface="light" text={tr(language, 'SHOPNEXA MERIDIAN STORE Full App', 'SHOPNEXA MERIDIAN STORE পরিপূর্ণ অ্যাপ')} />
                       </h3>
                       <p className="text-zinc-700 mt-0.5 leading-relaxed">
                         <BrandWordmark
+                          surface="light"
                           text={tr(
                             language,
                             'Install SHOPNEXA MERIDIAN STORE as a standalone full-screen app on Android, iPhone, or Desktop. Includes full Storefront + Admin Dashboard menu & app-icon Admin shortcut.',
@@ -5454,6 +5457,7 @@ export function AdminDashboard() {
                     </h3>
                     <p className="text-zinc-600 mt-0.5">
                       <BrandWordmark
+                        surface="light"
                         text={tr(
                           language,
                           'Download the complete SHOPNEXA MERIDIAN STORE website package (.zip), export your standalone SQLite database (.db), or restore a previously saved .zip (products + images) or .db backup so all your settings, products, images & orders stay intact after redeploying.',

@@ -392,6 +392,13 @@ export function AdminProductEditor({
     }
   }, [aiMessages, aiGenerating]);
 
+  useEffect(() => {
+    if (categories.length === 0) return;
+    if (!categories.some((c) => Number(c.id) === Number(categoryId))) {
+      setCategoryId(Number(categories[0].id));
+    }
+  }, [categories, categoryId]);
+
   const applyAiDraftToForm = (d: AiDraftFields, showNotice = true) => {
     if (d.name) setName(d.name);
     if (d.brand) setBrand(d.brand);
@@ -2212,6 +2219,7 @@ export function AdminProductEditor({
                 </div>
                 <p className="text-[11px] text-zinc-600 leading-relaxed">
                   <BrandWordmark
+                    surface="light"
                     text={tr(
                       language,
                       'Use this link in Facebook, Google, WhatsApp, or Telegram ads. Anyone clicking it opens straight to this product and can explore all SHOPNEXA MERIDIAN STORE products.',
@@ -2665,6 +2673,7 @@ export function AdminProductEditor({
                 <ExternalLink className="w-4 h-4 text-[#11245C] shrink-0" />
                 <span>
                   <BrandWordmark
+                    surface="light"
                     text={tr(
                       language,
                       'Trusted Partner Mode: Live on Website. Clicking Buy Now redirects customers directly to your partner link (never SHOPNEXA MERIDIAN STORE checkout).',
@@ -2678,6 +2687,7 @@ export function AdminProductEditor({
                 <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
                 <span>
                   <BrandWordmark
+                    surface="light"
                     text={tr(
                       language,
                       'Own SHOPNEXA MERIDIAN STORE Product: Live on Website. Customers purchase via direct checkout, and you can set optional validity (months/years or permanent).',
@@ -2762,7 +2772,7 @@ export function AdminProductEditor({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-xs sm:text-sm">
-                      <BrandWordmark text={tr(language, 'My Own SHOPNEXA MERIDIAN STORE Product', 'নিজস্ব SHOPNEXA MERIDIAN STORE পণ্য')} />
+                      <BrandWordmark surface="light" text={tr(language, 'My Own SHOPNEXA MERIDIAN STORE Product', 'নিজস্ব SHOPNEXA MERIDIAN STORE পণ্য')} />
                     </span>
                     <span
                       className={`text-[10px] font-mono uppercase px-1.5 py-0.5 border ${
@@ -2776,6 +2786,7 @@ export function AdminProductEditor({
                   </div>
                   <p className="text-[11px] text-zinc-500 mt-1">
                     <BrandWordmark
+                      surface="light"
                       text={tr(
                         language,
                         'Opens SHOPNEXA MERIDIAN STORE checkout, collects delivery address & saves orders in Admin.',
@@ -3085,15 +3096,21 @@ export function AdminProductEditor({
                     {tr(language, 'Category *', 'ক্যাটাগরি *')}
                   </label>
                   <select
-                    value={categoryId}
+                    value={String(categoryId)}
                     onChange={(e) => setCategoryId(Number(e.target.value))}
                     className="w-full border border-zinc-300 px-3 py-2 bg-white text-zinc-900 focus:border-[#11245C] focus:outline-none"
                   >
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id} className="bg-white text-zinc-900">
-                        {translateCategory(c.name, language)}
+                    {categories.length === 0 ? (
+                      <option value={String(categoryId || 1)} className="bg-white text-zinc-900">
+                        {tr(language, 'Loading categories...', 'ক্যাটাগরি লোড হচ্ছে...')}
                       </option>
-                    ))}
+                    ) : (
+                      categories.map((c) => (
+                        <option key={c.id} value={String(c.id)} className="bg-white text-zinc-900">
+                          {translateCategory(c.name, language)}
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
 

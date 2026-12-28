@@ -36,10 +36,10 @@ export const ProductCard = React.memo(function ProductCard({ product }: ProductC
     'SHOPNEXA MERIDIAN STORE';
 
   return (
-    <article className="group bg-white text-zinc-900 rounded-2xl border border-zinc-200 hover:border-[#11245C]/35 shadow-[0_1px_3px_rgba(17,36,92,0.04)] hover:shadow-md transition-all duration-200 flex flex-col min-w-0">
+    <article className="group bg-[#203255] text-white rounded-2xl border border-white/18 hover:border-white/40 shadow-[0_6px_22px_rgba(9,16,32,0.24)] hover:shadow-[0_10px_28px_rgba(9,16,32,0.34)] transition-all duration-200 flex flex-col min-w-0">
       {/* Padded Rounded Product Image */}
       <div className="p-2.5 sm:p-3 pb-0">
-        <div className="relative aspect-square bg-[#F5F7FA] rounded-xl overflow-hidden">
+        <div className="relative aspect-square bg-[#162544] rounded-xl overflow-hidden border border-white/12">
           <button
             type="button"
             onClick={() => navigate({ page: 'product', productId: product.id })}
@@ -52,16 +52,16 @@ export const ProductCard = React.memo(function ProductCard({ product }: ProductC
             />
           </button>
 
-          {/* Top-left Discount & New Badges matching reference card */}
+          {/* Top-left Discount & New Badges */}
           {(hasDiscount || product.is_new_arrival) && (
             <div className="absolute top-2 left-2 flex flex-col items-start gap-1 pointer-events-none">
               {hasDiscount && (
-                <span className="inline-flex items-center justify-center rounded-full bg-[#11245C] text-white text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 leading-tight tabular-nums shadow-sm">
+                <span className="inline-flex items-center justify-center rounded-full bg-[#E11D48] text-white text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 leading-tight tabular-nums shadow-sm">
                   -{discountPercentLabel}%
                 </span>
               )}
               {product.is_new_arrival && (
-                <span className="inline-flex items-center justify-center rounded-full bg-[#22C55E] text-white text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 leading-tight uppercase shadow-sm">
+                <span className="inline-flex items-center justify-center rounded-full bg-emerald-500 text-white text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 leading-tight uppercase shadow-sm">
                   {tr(language, 'NEW', 'নতুন')}
                 </span>
               )}
@@ -77,15 +77,15 @@ export const ProductCard = React.memo(function ProductCard({ product }: ProductC
                 ? tr(language, 'Remove from wishlist', 'পছন্দের তালিকা থেকে সরান')
                 : tr(language, 'Save to wishlist', 'পছন্দের তালিকায় রাখুন')
             }
-            className={`absolute top-2 right-2 w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center bg-white shadow-md border border-zinc-100 transition-colors ${
-              isWishlisted ? 'text-[#E11D48]' : 'text-zinc-700 hover:text-[#11245C]'
+            className={`absolute top-2 right-2 w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center bg-[#162544]/85 backdrop-blur-sm shadow-md border border-white/25 transition-colors ${
+              isWishlisted ? 'text-[#FF6B86]' : 'text-white hover:text-[#FFD230]'
             }`}
           >
-            <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#E11D48]' : ''}`} strokeWidth={1.9} />
+            <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#FF6B86]' : ''}`} strokeWidth={1.9} />
           </button>
 
           {product.status === 'out_of_stock' && (
-            <div className="absolute bottom-0 inset-x-0 bg-zinc-900/80 text-white text-[11px] font-semibold py-1.5 px-2 text-center">
+            <div className="absolute bottom-0 inset-x-0 bg-[#162544]/90 text-white text-[11px] font-semibold py-1.5 px-2 text-center">
               {tr(language, 'Out of Stock', 'স্টক শেষ')}
             </div>
           )}
@@ -93,17 +93,17 @@ export const ProductCard = React.memo(function ProductCard({ product }: ProductC
       </div>
 
       {/* Content & Pricing */}
-      <div className="p-2.5 sm:p-4 pt-3 flex-1 flex flex-col justify-between gap-3 min-w-0">
+      <div className="p-3 sm:p-4 pt-3 flex-1 flex flex-col justify-between gap-3 min-w-0">
         <div className="space-y-1.5 min-w-0">
-          <p className="text-[10px] sm:text-[11px] font-semibold tracking-[0.06em] uppercase text-zinc-500 truncate">
+          <p className={`text-[11px] sm:text-xs font-medium text-[#CFD9EC] truncate ${language === 'bn' ? 'tracking-normal' : 'tracking-[0.06em] uppercase'}`}>
             {kickerLabel}
           </p>
 
-          <h3 className="text-[13px] sm:text-[15px] font-semibold text-zinc-900 leading-snug line-clamp-2 min-w-0">
+          <h3 className="text-[14px] sm:text-[15.5px] font-bold text-white leading-[1.45] line-clamp-2 min-w-0">
             <button
               type="button"
               onClick={() => navigate({ page: 'product', productId: product.id })}
-              className="text-left hover:text-[#11245C] transition-colors w-full break-words"
+              className="text-left hover:text-[#E4EAF5] transition-colors w-full break-words"
             >
               {localized.name}
             </button>
@@ -111,16 +111,16 @@ export const ProductCard = React.memo(function ProductCard({ product }: ProductC
 
           <div className="pt-1 space-y-0.5">
             {hasDiscount && (
-              <p className="text-xs sm:text-sm text-zinc-400 line-through tabular-nums leading-tight">
+              <p className="text-xs sm:text-sm text-[#B0BED6] line-through tabular-nums leading-tight">
                 {formatPrice(comparePrice, product.currency || 'USD')}
               </p>
             )}
             <div className="flex flex-wrap items-baseline gap-x-1.5">
-              <span className="text-[15px] sm:text-lg font-extrabold text-zinc-950 tabular-nums leading-tight">
+              <span className="text-[16px] sm:text-lg font-extrabold text-white tabular-nums leading-tight">
                 {formatPrice(currentPrice, product.currency || 'USD')}
               </span>
               {(product.currency || 'USD') === 'BDT' && currency !== 'BDT' && (language === 'bn' || detectedCountry === 'Bangladesh') && (
-                <span className="text-[10px] sm:text-xs font-mono tabular-nums text-zinc-500">
+                <span className="text-[11px] sm:text-xs font-mono tabular-nums text-[#E4EAF5]">
                   (৳{Math.round(currentPrice).toLocaleString()})
                 </span>
               )}
@@ -128,11 +128,11 @@ export const ProductCard = React.memo(function ProductCard({ product }: ProductC
           </div>
         </div>
 
-        {/* Full-width Navy Action CTA — always opens Product Details first */}
+        {/* Full-width White Primary CTA matching Trusted Partner ad button */}
         <button
           type="button"
           onClick={() => navigate({ page: 'product', productId: product.id })}
-          className="w-full py-2.5 sm:py-3 px-3 rounded-xl bg-[#11245C] hover:bg-[#0B1A44] active:scale-[0.99] text-white text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap text-center"
+          className={`w-full py-2.5 sm:py-3 px-3 rounded-xl bg-white hover:bg-[#EEF2FB] active:scale-[0.99] text-[#132441] text-xs sm:text-[13px] font-bold transition-all whitespace-nowrap text-center shadow-sm ${language === 'bn' ? 'tracking-normal' : 'uppercase tracking-wider'}`}
         >
           {tr(language, 'SELECT OPTIONS', 'অপশন দেখুন')}
         </button>

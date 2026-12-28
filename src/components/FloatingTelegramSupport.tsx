@@ -508,6 +508,7 @@ export function FloatingTelegramSupport() {
               <div>
                 <p className="text-xs font-bold text-[#11245C]">
                   <BrandWordmark
+                    surface="light"
                     text={tr(
                       language,
                       'Direct Human Support (Telegram)',

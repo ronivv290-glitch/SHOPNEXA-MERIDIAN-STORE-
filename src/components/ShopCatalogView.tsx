@@ -107,16 +107,16 @@ export function ShopCatalogView({
       : filterTabs.find((f) => f.id === filter)?.label || t(language, 'allProducts');
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 text-zinc-800">
-      <div className="border-b border-zinc-200 pb-6 mb-8 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 text-white">
+      <div className="border-b border-white/15 pb-6 mb-8 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-          <p className="text-xs sm:text-sm font-semibold tracking-[0.18em] text-[#11245C]">
-            <BrandWordmark text={tr(language, 'SHOPNEXA MERIDIAN STORE CATALOG', 'SHOPNEXA MERIDIAN STORE পণ্যের ক্যাটালগ')} />
+          <p className={`text-xs sm:text-sm font-semibold text-white/95 ${language === 'bn' ? 'tracking-normal' : 'tracking-[0.16em] uppercase'}`}>
+            <BrandWordmark text={tr(language, 'SHOPNEXA MERIDIAN STORE CATALOG', 'SHOPNEXA MERIDIAN STORE পণ্যের ক্যাটালগ')} surface="dark" />
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-zinc-900 mt-1">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-white mt-1">
             {activeCategoryName}
           </h1>
-          <p className="text-xs sm:text-[13px] text-zinc-700 mt-1 font-mono tabular-nums">
+          <p className="text-xs sm:text-[13px] text-[#E4EAF5] mt-1 font-mono tabular-nums">
             {filtered.length === 0
               ? tr(language, 'Showing 0 products', '০টি পণ্য পাওয়া গেছে')
               : tr(
@@ -129,26 +129,26 @@ export function ShopCatalogView({
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative">
-            <Search className="w-4 h-4 text-zinc-600 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#CFD9EC] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={tr(language, 'Filter by keyword, brand, SKU...', 'নাম, ব্র্যান্ড বা পণ্য কোড দিয়ে খুঁজুন...')}
-              className="rounded-xl bg-white border border-zinc-300 text-zinc-900 placeholder:text-zinc-400 pl-9 pr-3 py-2 text-xs w-60 focus:border-[#11245C] focus:outline-none"
+              className="rounded-xl bg-[#203255] border border-white/25 text-white placeholder:text-[#B0BED6] pl-9 pr-3 py-2 text-xs w-60 focus:border-white/50 focus:outline-none"
             />
           </div>
 
           <select
             value={categoryId === 'all' ? 'all' : String(categoryId)}
             onChange={(e) => setCategoryId(e.target.value === 'all' ? 'all' : Number(e.target.value))}
-            className="rounded-xl border border-zinc-300 px-3 py-2 text-xs bg-white text-zinc-900 focus:border-[#11245C] focus:outline-none"
+            className="rounded-xl border border-white/25 px-3 py-2 text-xs bg-[#203255] text-white focus:border-white/50 focus:outline-none"
           >
-            <option value="all" className="bg-white text-zinc-900">
+            <option value="all" className="bg-[#182948] text-white">
               {tr(language, `All Categories (${categories.length})`, `সকল ক্যাটাগরি (${categories.length})`)}
             </option>
             {categories.map((c) => (
-              <option key={c.id} value={c.id} className="bg-white text-zinc-900">
+              <option key={c.id} value={c.id} className="bg-[#182948] text-white">
                 {translateCategory(c.name, language)}
               </option>
             ))}
@@ -157,29 +157,29 @@ export function ShopCatalogView({
           <button
             type="button"
             onClick={() => navigate({ page: 'categories' })}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#11245C]/45 bg-white px-3 py-2 text-xs font-semibold text-[#11245C] hover:bg-[#11245C] hover:text-white transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-[#343D5A]/75 px-3 py-2 text-xs font-semibold text-white hover:bg-white hover:text-[#132441] transition-colors whitespace-nowrap shrink-0"
           >
             <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
             <span>{tr(language, `${categories.length} Categories`, `${categories.length}টি ক্যাটাগরি`)}</span>
           </button>
 
-          <div className="flex items-center gap-1.5 rounded-xl border border-zinc-300 px-3 py-2 bg-white">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#11245C]" />
+          <div className="flex items-center gap-1.5 rounded-xl border border-white/25 px-3 py-2 bg-[#203255]">
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#FFD230]" />
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="text-xs bg-transparent text-zinc-900 focus:outline-none"
+              className="text-xs bg-transparent text-white focus:outline-none"
             >
-              <option value="newest" className="bg-white text-zinc-900">
+              <option value="newest" className="bg-[#182948] text-white">
                 {tr(language, 'Newest First', 'সর্বশেষ আপলোড আগে')}
               </option>
-              <option value="price-asc" className="bg-white text-zinc-900">
+              <option value="price-asc" className="bg-[#182948] text-white">
                 {tr(language, 'Price: Low to High', 'দাম: কম থেকে বেশি')}
               </option>
-              <option value="price-desc" className="bg-white text-zinc-900">
+              <option value="price-desc" className="bg-[#182948] text-white">
                 {tr(language, 'Price: High to Low', 'দাম: বেশি থেকে কম')}
               </option>
-              <option value="discount" className="bg-white text-zinc-900">
+              <option value="discount" className="bg-[#182948] text-white">
                 {tr(language, 'Highest Discount', 'সর্বোচ্চ ছাড়')}
               </option>
             </select>
@@ -196,8 +196,8 @@ export function ShopCatalogView({
             onClick={() => setFilter(tab.id)}
             className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors whitespace-nowrap ${
               filter === tab.id
-                ? 'bg-[#11245C] text-white'
-                : 'bg-white border border-zinc-200 text-zinc-600 hover:border-[#11245C] hover:text-[#11245C]'
+                ? 'bg-white text-[#132441]'
+                : 'bg-[#203255] border border-white/18 text-[#E4EAF5] hover:border-white/40 hover:text-white'
             }`}
           >
             {tab.label}
@@ -212,7 +212,7 @@ export function ShopCatalogView({
               setSearch('');
               setFilter('all');
             }}
-            className="px-3 py-2 text-xs font-medium text-zinc-500 hover:text-[#0B1A44] flex items-center gap-1"
+            className="px-3 py-2 text-xs font-medium text-[#E4EAF5] hover:text-white flex items-center gap-1"
           >
             <X className="w-3.5 h-3.5" />
             <span>{tr(language, 'Reset Filters', 'ফিল্টার রিসেট করুন')}</span>
@@ -221,11 +221,11 @@ export function ShopCatalogView({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="border border-zinc-200 bg-white rounded-2xl p-12 text-center space-y-3">
-          <p className="text-sm sm:text-base font-semibold text-zinc-900">
+        <div className="border border-white/18 bg-[#203255] rounded-2xl p-12 text-center space-y-3">
+          <p className="text-sm sm:text-base font-semibold text-white">
             {tr(language, 'No matching products found', 'কোনো মিল থাকা পণ্য পাওয়া যায়নি')}
           </p>
-          <p className="text-xs sm:text-sm text-zinc-600">
+          <p className="text-xs sm:text-sm text-[#E4EAF5]">
             {tr(language, 'Try clearing your search query or switching to All Categories.', 'সার্চ বক্স খালি করুন বা সকল ক্যাটাগরি নির্বাচন করুন।')}
           </p>
         </div>
@@ -238,8 +238,8 @@ export function ShopCatalogView({
           </div>
 
           {totalPages > 1 && (
-            <div className="mt-10 pt-6 border-t border-zinc-200 flex flex-wrap items-center justify-between gap-4 text-xs">
-              <span className="text-zinc-500 font-mono tabular-nums">
+            <div className="mt-10 pt-6 border-t border-white/15 flex flex-wrap items-center justify-between gap-4 text-xs">
+              <span className="text-[#E4EAF5] font-mono tabular-nums">
                 {tr(language, `Page ${safePage} of ${totalPages}`, `পৃষ্ঠা ${safePage} / ${totalPages}`)}
               </span>
 
@@ -248,7 +248,7 @@ export function ShopCatalogView({
                   type="button"
                   disabled={safePage <= 1}
                   onClick={() => changePage(safePage - 1)}
-                  className="px-3 py-2 border border-zinc-300 bg-white text-zinc-700 hover:border-[#11245C] disabled:opacity-40 inline-flex items-center gap-1 transition-colors"
+                  className="px-3 py-2 rounded-lg border border-white/25 bg-[#203255] text-white hover:border-white/50 disabled:opacity-40 inline-flex items-center gap-1 transition-colors"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                   <span>{tr(language, 'Prev', 'আগে')}</span>
@@ -263,7 +263,7 @@ export function ShopCatalogView({
                   }, [])
                   .map((item, idx) =>
                     item === 'dots' ? (
-                      <span key={`dots-${idx}`} className="px-2 text-zinc-500">
+                      <span key={`dots-${idx}`} className="px-2 text-[#CFD9EC]">
                         …
                       </span>
                     ) : (
@@ -271,10 +271,10 @@ export function ShopCatalogView({
                         key={item}
                         type="button"
                         onClick={() => changePage(item)}
-                        className={`px-3 py-2 font-mono tabular-nums border transition-colors ${
+                        className={`px-3 py-2 rounded-lg font-mono tabular-nums border transition-colors ${
                           item === safePage
-                            ? 'bg-[#11245C] border-[#11245C] text-white font-semibold'
-                            : 'bg-white border-zinc-200 text-zinc-600 hover:border-[#11245C]'
+                            ? 'bg-white border-white text-[#132441] font-bold'
+                            : 'bg-[#203255] border-white/20 text-[#E4EAF5] hover:border-white/50'
                         }`}
                       >
                         {item}
@@ -286,7 +286,7 @@ export function ShopCatalogView({
                   type="button"
                   disabled={safePage >= totalPages}
                   onClick={() => changePage(safePage + 1)}
-                  className="px-3 py-2 border border-zinc-300 bg-white text-zinc-700 hover:border-[#11245C] disabled:opacity-40 inline-flex items-center gap-1 transition-colors"
+                  className="px-3 py-2 rounded-lg border border-white/25 bg-[#203255] text-white hover:border-white/50 disabled:opacity-40 inline-flex items-center gap-1 transition-colors"
                 >
                   <span>{tr(language, 'Next', 'পরের')}</span>
                   <ChevronRight className="w-3.5 h-3.5" />

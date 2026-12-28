@@ -10,7 +10,7 @@ interface BrandWordmarkProps {
 export function BrandWordmark({
   text,
   className = '',
-  surface = 'light',
+  surface = 'dark',
   variant = 'inline',
 }: BrandWordmarkProps) {
   if (!text) return null;
@@ -21,8 +21,9 @@ export function BrandWordmark({
       ? 'font-brand font-black uppercase tracking-[0.01em] leading-none'
       : 'font-extrabold uppercase tracking-[0.01em]';
 
-  const redClass = surface === 'dark' ? 'text-[#FB3768]' : 'text-[#D80000]';
-  const blueClass = surface === 'dark' ? 'text-[#60A5FA]' : 'text-[#002BB8]';
+  const isLight = surface === 'light';
+  const nexaClass = isLight ? 'text-[#CA8A04]' : 'text-[#FFD230]';
+  const restClass = isLight ? 'text-[#132441]' : 'text-white';
 
   return (
     <span className={className}>
@@ -30,9 +31,9 @@ export function BrandWordmark({
         if (/^(?:Shopnexa\s+Meridian\s+Store|SHOPNEXA\s+ROBI\s+HUB)$/i.test(part)) {
           return (
             <span key={idx} className={weightClass}>
-              <span className={blueClass}>SHOP</span>
-              <span className={redClass}>NEXA</span>
-              <span className={blueClass}> MERIDIAN STORE</span>
+              <span className={restClass}>SHOP</span>
+              <span className={nexaClass}>NEXA</span>
+              <span className={restClass}> MERIDIAN STORE</span>
             </span>
           );
         }
@@ -40,8 +41,8 @@ export function BrandWordmark({
         if (/^SHOPNEXA$/i.test(part)) {
           return (
             <span key={idx} className={weightClass}>
-              <span className={blueClass}>SHOP</span>
-              <span className={redClass}>NEXA</span>
+              <span className={restClass}>SHOP</span>
+              <span className={nexaClass}>NEXA</span>
             </span>
           );
         }

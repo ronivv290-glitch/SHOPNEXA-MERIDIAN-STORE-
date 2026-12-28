@@ -57,7 +57,7 @@ export const HomeScreenInstallModal: React.FC = () => {
             />
             <div>
               <p className="text-[11px] font-semibold tracking-[0.18em] text-[#11245C]">
-                <BrandWordmark text={brandName} />
+                <BrandWordmark surface="light" text={brandName} />
               </p>
               <h2 id="homescreen-install-heading" className="font-display text-2xl font-bold text-zinc-900 leading-tight">
                 {tr(

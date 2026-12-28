@@ -45,24 +45,24 @@ export function CategoriesView() {
   }, [enrichedCategories, onlyWithProducts, searchQuery]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 text-zinc-800">
-      <div className="border-b border-zinc-200 pb-6 mb-8 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 text-white">
+      <div className="border-b border-white/15 pb-6 mb-8 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
         <div className="space-y-1.5">
           <button
             type="button"
             onClick={() => navigate({ page: 'home' })}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 hover:text-[#0B1A44] transition-colors mb-1"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#E4EAF5] hover:text-white transition-colors mb-1"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>{tr(language, 'Back to Home', 'হোমপেজে ফিরুন')}</span>
           </button>
-          <p className="text-xs font-semibold tracking-[0.18em] text-[#11245C]">
-            <BrandWordmark text={tr(language, 'CURATED DEPARTMENTS DIRECTORY', 'সকল বিভাগ ও ক্যাটাগরি ডিরেক্টরি')} />
+          <p className={`text-xs sm:text-sm font-semibold text-white/95 ${language === 'bn' ? 'tracking-normal' : 'tracking-[0.16em] uppercase'}`}>
+            <BrandWordmark text={tr(language, 'CURATED DEPARTMENTS DIRECTORY', 'সকল বিভাগ ও ক্যাটাগরি ডিরেক্টরি')} surface="dark" />
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-zinc-900 text-balance">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-white text-balance">
             {tr(language, `All ${categories.length} Categories`, `সকল ${categories.length}টি ক্যাটাগরি`)}
           </h1>
-          <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#E4EAF5] leading-relaxed">
             {tr(
               language,
               'Select any category below to view all matching products.',
@@ -73,20 +73,20 @@ export function CategoriesView() {
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex-1 sm:flex-initial">
-            <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#CFD9EC] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={tr(language, 'Search categories...', 'ক্যাটাগরি খুঁজুন...')}
-              className="w-full sm:w-56 bg-white border border-zinc-300 text-zinc-900 placeholder:text-zinc-400 pl-9 pr-3 py-2 text-xs focus:border-[#11245C] focus:outline-none"
+              className="w-full sm:w-56 rounded-xl bg-[#203255] border border-white/25 text-white placeholder:text-[#B0BED6] pl-9 pr-3 py-2 text-xs focus:border-white/50 focus:outline-none"
             />
           </div>
 
           <button
             type="button"
             onClick={() => navigate({ page: 'shop', filter: 'all' })}
-            className="px-4 py-2 bg-[#11245C] hover:bg-[#0B1A44] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+            className="px-4 py-2 rounded-xl bg-white hover:bg-[#EEF2FB] text-[#132441] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
           >
             <span>{t(language, 'allProducts')}</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -96,12 +96,12 @@ export function CategoriesView() {
 
       {/* Interactive Filter Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-7">
-        <div className="flex items-center gap-1 bg-white border border-zinc-200 p-1">
+        <div className="flex items-center gap-1 bg-[#203255] border border-white/18 rounded-xl p-1">
           <button
             type="button"
             onClick={() => setOnlyWithProducts(false)}
-            className={`px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-              !onlyWithProducts ? 'bg-[#11245C] text-white' : 'text-zinc-600 hover:text-zinc-900'
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              !onlyWithProducts ? 'bg-white text-[#132441]' : 'text-[#E4EAF5] hover:text-white'
             }`}
           >
             {tr(language, `All Categories (${categories.length})`, `সবগুলো ক্যাটাগরি (${categories.length})`)}
@@ -109,15 +109,15 @@ export function CategoriesView() {
           <button
             type="button"
             onClick={() => setOnlyWithProducts(true)}
-            className={`px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-              onlyWithProducts ? 'bg-[#11245C] text-white' : 'text-zinc-600 hover:text-zinc-900'
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              onlyWithProducts ? 'bg-white text-[#132441]' : 'text-[#E4EAF5] hover:text-white'
             }`}
           >
             {tr(language, `With Products (${withProductsCount})`, `পণ্য আছে (${withProductsCount})`)}
           </button>
         </div>
 
-        <span className="text-xs font-mono tabular-nums text-zinc-500">
+        <span className="text-xs font-mono tabular-nums text-[#E4EAF5]">
           {tr(
             language,
             `Showing ${filteredCategories.length} of ${categories.length}`,
@@ -127,9 +127,9 @@ export function CategoriesView() {
       </div>
 
       {filteredCategories.length === 0 ? (
-        <div className="border border-zinc-200 bg-white p-10 text-center space-y-3">
-          <LayoutGrid className="w-7 h-7 text-[#11245C]/75 mx-auto" />
-          <p className="text-sm sm:text-base font-semibold text-zinc-900">
+        <div className="border border-white/18 bg-[#203255] rounded-2xl p-10 text-center space-y-3">
+          <LayoutGrid className="w-7 h-7 text-[#FFD230] mx-auto" />
+          <p className="text-sm sm:text-base font-semibold text-white">
             {tr(language, 'No matching categories found', 'কোনো মিল থাকা ক্যাটাগরি পাওয়া যায়নি')}
           </p>
           <button
@@ -138,7 +138,7 @@ export function CategoriesView() {
               setSearchQuery('');
               setOnlyWithProducts(false);
             }}
-            className="px-4 py-2 border border-[#11245C] text-[#11245C] hover:bg-[#11245C] hover:text-white text-xs font-semibold transition-colors"
+            className="px-4 py-2 rounded-xl bg-white hover:bg-[#EEF2FB] text-[#132441] text-xs font-bold transition-colors"
           >
             {tr(language, 'Show All Categories', 'সব ক্যাটাগরি দেখুন')}
           </button>
@@ -150,10 +150,10 @@ export function CategoriesView() {
               key={cat.id}
               type="button"
               onClick={() => navigate({ page: 'shop', categoryId: cat.id, filter: 'all' })}
-              className="group text-left border border-zinc-200 hover:border-[#11245C] bg-white transition-all duration-200 hover:-translate-y-0.5 flex flex-col overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#11245C]"
+              className="group text-left rounded-2xl border border-white/18 hover:border-white/40 bg-[#203255] transition-all duration-200 hover:-translate-y-0.5 flex flex-col overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 shadow-lg shadow-black/20"
             >
               {cat.tileImg ? (
-                <div className="aspect-[4/3] bg-white overflow-hidden">
+                <div className="aspect-[4/3] bg-[#162544] overflow-hidden">
                   <SmartImage
                     src={cat.tileImg}
                     alt={cat.translatedName}
@@ -161,23 +161,23 @@ export function CategoriesView() {
                   />
                 </div>
               ) : (
-                <div className="aspect-[4/3] bg-[#F5F7FA] border-b border-zinc-200 flex items-center justify-center">
-                  <Tag className="w-7 h-7 text-[#11245C]/80 group-hover:text-[#11245C] transition-colors" />
+                <div className="aspect-[4/3] bg-[#162544] border-b border-white/12 flex items-center justify-center">
+                  <Tag className="w-7 h-7 text-[#FFD230]/85 group-hover:text-[#FFD230] transition-colors" />
                 </div>
               )}
 
               <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between gap-2">
                 <div>
-                  <h2 className="text-sm sm:text-[15px] font-semibold text-zinc-900 group-hover:text-[#11245C] transition-colors line-clamp-2">
+                  <h2 className="text-sm sm:text-[15px] font-semibold text-white group-hover:text-[#EEF2FB] transition-colors line-clamp-2">
                     {cat.translatedName}
                   </h2>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-200 text-xs">
-                  <span className="font-mono tabular-nums text-zinc-600">
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/12 text-xs">
+                  <span className="font-mono tabular-nums text-[#E4EAF5]">
                     {cat.displayCount} {tr(language, 'items', 'টি পণ্য')}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[#11245C] font-semibold whitespace-nowrap shrink-0">
+                  <span className="inline-flex items-center gap-1 text-white font-semibold whitespace-nowrap shrink-0">
                     <span>{tr(language, 'Open', 'দেখুন')}</span>
                     <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
                   </span>

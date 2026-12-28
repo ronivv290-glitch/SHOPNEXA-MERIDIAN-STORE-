@@ -1,29 +1,34 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Plus Jakarta Sans", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
-  --font-brand: "Barlow Condensed", "Noto Sans Bengali", "Plus Jakarta Sans", sans-serif;
-  --font-sans: "Plus Jakarta Sans", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Hind Siliguri", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
+  --font-brand: "Barlow Condensed", "Hind Siliguri", "Noto Sans Bengali", "Plus Jakarta Sans", sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Hind Siliguri", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  --color-obsidian: #09090b;
-  --color-charcoal: #141417;
-  --color-navy: #11245c;
-  --color-navy-dark: #0b1a44;
-  --color-brand-red: #d9043d;
-  --color-surface: #f5f7fa;
-  --color-gold: #11245c;
-  --color-gold-light: #1e3a8a;
-  --color-gold-dark: #0b1a44;
-  --color-ivory: #faf9f6;
+  --color-obsidian: #101e36;
+  --color-charcoal: #132441;
+  --color-navy: #182948;
+  --color-navy-mid: #223558;
+  --color-navy-dark: #132441;
+  --color-brand-red: #ffd230;
+  --color-surface: #182948;
+  --color-surface-border: rgba(255, 255, 255, 0.18);
+  --color-ink: #ffffff;
+  --color-ink-muted: #e4eaf5;
+  --color-gold: #ffd230;
+  --color-gold-light: #ffe066;
+  --color-gold-dark: #eab308;
+  --color-ivory: #f8fafc;
 }
 
 @layer base {
   html, body {
     font-family: var(--font-sans);
-    background-color: #f5f7fa;
-    color: #09090b;
-    line-height: 1.55;
+    background: linear-gradient(180deg, #132441 0%, #1b2d4f 52%, #24375a 100%);
+    background-attachment: fixed;
+    color: #ffffff;
+    line-height: 1.56;
     scroll-behavior: smooth;
     overflow-x: clip;
     max-width: 100%;
@@ -34,6 +39,7 @@
 
   h1, h2, .font-display {
     font-family: var(--font-display);
+    text-wrap: balance;
   }
 
   .tabular-nums {
@@ -42,13 +48,13 @@
 }
 
 .gold-gradient-text {
-  background: linear-gradient(135deg, #d9043d 0%, #11245c 100%);
+  background: linear-gradient(135deg, #ffe066 0%, #ffffff 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .gold-shimmer-border {
-  border-color: rgba(17, 36, 92, 0.2);
+  border-color: rgba(255, 210, 48, 0.4);
 }
 
 @media (prefers-reduced-motion: reduce) {

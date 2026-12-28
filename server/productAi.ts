@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { GoogleGenAI } from '@google/genai';
+import { extractJsonObject, generateWithFreeBackupProviders, getFreeAiProviderStatus } from './freeAiFallback.ts';
 
 export const MAX_AI_PHOTOS = 10;
 const MAX_TOTAL_IMAGE_BASE64_BYTES = 24 * 1024 * 1024;
@@ -169,11 +170,12 @@ function collectImagePayloads(input: {
 
 export async function generateProductDraftWithGemini(input: ProductAiDraftInput): Promise<ProductAiDraftResult> {
   const apiKey = getGeminiApiKey();
-  if (!apiKey) {
+  const backupStatus = getFreeAiProviderStatus();
+  if (!apiKey && !backupStatus.groqConfigured && !backupStatus.openRouterConfigured) {
     throw new ProductAiError(
       503,
       'GEMINI_NOT_CONFIGURED',
-      'GEMINI_API_KEY is not configured on the server yet. Add it in Render Environment Variables or Settings > Secrets.'
+      'GEMINI_API_KEY (or free backup GROQ_API_KEY / OPENROUTER_API_KEY) is not configured on the server yet.'
     );
   }
 
@@ -188,10 +190,12 @@ export async function generateProductDraftWithGemini(input: ProductAiDraftInput)
     );
   }
 
-  const ai = new GoogleGenAI({
-    apiKey,
-    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-  });
+  const ai = apiKey
+    ? new GoogleGenAI({
+        apiKey,
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      })
+    : null;
 
   const validCategoryIds = new Set(input.categories.map((c) => c.id));
   const fallbackCategoryId = input.categories[0]?.id || 1;
@@ -235,89 +239,110 @@ export async function generateProductDraftWithGemini(input: ProductAiDraftInput)
 
   let rawJsonText = '';
   let lastErr: unknown = null;
-  for (const model of ['gemini-3.5-flash-lite', 'gemini-helium'] as const) {
-    try {
-      const interaction = await ai.interactions.create({
-        model,
-        system_instruction:
-          'You are an expert e-commerce catalog editor for SHOPNEXA MERIDIAN STORE. Output clean, conversion-ready product copy with accurate or realistically estimated pricing matching the exact JSON schema.',
-        input: contentBlocks,
-        store: false,
-        response_format: {
-          type: 'text',
-          mime_type: 'application/json',
-          schema: {
-            type: 'object',
-            properties: {
-              name: { type: 'string', description: 'Concise, searchable product title.' },
-              brand: { type: 'string', description: 'Brand name if visible/known, otherwise empty string.' },
-              category_id: { type: 'integer', description: 'Matching numeric ID from the provided category list.' },
-              subcategory: { type: 'string', description: 'Specific subcategory label.' },
-              country_of_origin: { type: 'string', description: 'Country if stated or typical origin.' },
-              collection_tag: { type: 'string', description: 'Short 1-3 word merchandising tag.' },
-              original_price: { type: 'number', description: 'Estimated regular/market compare-at price (always >= selling_price).' },
-              selling_price: { type: 'number', description: 'Main/selling price extracted from prompt or realistically estimated.' },
-              currency: { type: 'string', description: '3-letter currency code, default BDT.' },
-              total_stock: { type: 'integer', description: 'Stock count from prompt, or default 20.' },
-              package_weight: { type: 'string', description: 'Estimated package weight like "0.5 kg".' },
-              estimated_delivery: { type: 'string', description: 'Estimated delivery window like "2-4 days".' },
-              short_description: { type: 'string', description: '1-2 sentence summary for product cards.' },
-              full_description: { type: 'string', description: 'Structured, clear product description.' },
-              highlights: {
-                type: 'array',
-                items: { type: 'string' },
-                description: '4 to 6 concise key bullet points.',
-              },
-              specs: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  properties: {
-                    key: { type: 'string' },
-                    value: { type: 'string' },
-                  },
-                  required: ['key', 'value'],
+  if (ai) {
+    for (const model of ['gemini-3.5-flash-lite', 'gemini-helium'] as const) {
+      try {
+        const interaction = await ai.interactions.create({
+          model,
+          system_instruction:
+            'You are an expert e-commerce catalog editor for SHOPNEXA MERIDIAN STORE. Output clean, conversion-ready product copy with accurate or realistically estimated pricing matching the exact JSON schema.',
+          input: contentBlocks,
+          store: false,
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: {
+              type: 'object',
+              properties: {
+                name: { type: 'string', description: 'Concise, searchable product title.' },
+                brand: { type: 'string', description: 'Brand name if visible/known, otherwise empty string.' },
+                category_id: { type: 'integer', description: 'Matching numeric ID from the provided category list.' },
+                subcategory: { type: 'string', description: 'Specific subcategory label.' },
+                country_of_origin: { type: 'string', description: 'Country if stated or typical origin.' },
+                collection_tag: { type: 'string', description: 'Short 1-3 word merchandising tag.' },
+                original_price: { type: 'number', description: 'Estimated regular/market compare-at price (always >= selling_price).' },
+                selling_price: { type: 'number', description: 'Main/selling price extracted from prompt or realistically estimated.' },
+                currency: { type: 'string', description: '3-letter currency code, default BDT.' },
+                total_stock: { type: 'integer', description: 'Stock count from prompt, or default 20.' },
+                package_weight: { type: 'string', description: 'Estimated package weight like "0.5 kg".' },
+                estimated_delivery: { type: 'string', description: 'Estimated delivery window like "2-4 days".' },
+                short_description: { type: 'string', description: '1-2 sentence summary for product cards.' },
+                full_description: { type: 'string', description: 'Structured, clear product description.' },
+                highlights: {
+                  type: 'array',
+                  items: { type: 'string' },
+                  description: '4 to 6 concise key bullet points.',
                 },
-                description: 'Up to 6 factual specification key/value pairs.',
+                specs: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      key: { type: 'string' },
+                      value: { type: 'string' },
+                    },
+                    required: ['key', 'value'],
+                  },
+                  description: 'Up to 6 factual specification key/value pairs.',
+                },
               },
+              required: [
+                'name',
+                'brand',
+                'category_id',
+                'subcategory',
+                'country_of_origin',
+                'collection_tag',
+                'original_price',
+                'selling_price',
+                'currency',
+                'total_stock',
+                'short_description',
+                'full_description',
+                'highlights',
+                'specs',
+              ],
             },
-            required: [
-              'name',
-              'brand',
-              'category_id',
-              'subcategory',
-              'country_of_origin',
-              'collection_tag',
-              'original_price',
-              'selling_price',
-              'currency',
-              'total_stock',
-              'short_description',
-              'full_description',
-              'highlights',
-              'specs',
-            ],
           },
-        },
-      });
-      rawJsonText = interaction.output_text?.trim() || '';
-      if (rawJsonText) break;
-    } catch (err) {
-      lastErr = err;
+        });
+        rawJsonText = interaction.output_text?.trim() || '';
+        if (rawJsonText) break;
+      } catch (err) {
+        lastErr = err;
+      }
     }
   }
+
+  if (!rawJsonText && (backupStatus.groqConfigured || backupStatus.openRouterConfigured)) {
+    const textPrompt = [
+      `Generate complete e-commerce listing JSON for this ${input.productType === 'affiliate' ? 'trusted partner' : 'direct-selling'} product on SHOPNEXA MERIDIAN STORE.`,
+      trimmedPrompt ? `Seller note:\n${trimmedPrompt}` : 'Create a clean starter draft matching the category list.',
+      `Write all text fields naturally in ${langLabel}.`,
+      `Pick the single best matching category_id from:\n${categoriesList}`,
+      'Return ONLY a valid JSON object with keys: name, brand, category_id (integer), subcategory, country_of_origin, collection_tag, original_price (number >= selling_price), selling_price (number > 0), currency ("BDT"), total_stock (integer), package_weight, estimated_delivery, short_description, full_description, highlights (array of strings), specs (array of {key, value}).',
+    ].join('\n\n');
+    const backup = await generateWithFreeBackupProviders({
+      systemInstruction:
+        'You are an expert e-commerce catalog editor for SHOPNEXA MERIDIAN STORE. Return strictly valid JSON only.',
+      userPrompt: textPrompt,
+      jsonMode: true,
+      maxTokens: 2048,
+    });
+    if (backup?.text) {
+      rawJsonText = backup.text;
+    }
+  }
+
   if (!rawJsonText && lastErr) {
     throw extractGeminiError(lastErr);
   }
 
   if (!rawJsonText) {
-    throw new ProductAiError(502, 'GEMINI_EMPTY_RESPONSE', 'Gemini returned an empty response. Please try again.');
+    throw new ProductAiError(502, 'GEMINI_EMPTY_RESPONSE', 'AI returned an empty response. Please try again.');
   }
 
-  let parsed: Record<string, unknown>;
-  try {
-    parsed = JSON.parse(rawJsonText) as Record<string, unknown>;
-  } catch {
+  const parsed = extractJsonObject<Record<string, unknown>>(rawJsonText);
+  if (!parsed) {
     throw new ProductAiError(502, 'GEMINI_INVALID_JSON', 'Could not parse AI response. Please try again.');
   }
 

@@ -2,27 +2,41 @@ import React from 'react';
 
 interface ShopnexaLogoProps {
   size?: 'header' | 'splash';
+  surface?: 'dark' | 'light';
 }
 
-export function ShopnexaLogo({ size = 'header' }: ShopnexaLogoProps) {
+export function ShopnexaLogo({ size = 'header', surface = 'dark' }: ShopnexaLogoProps) {
   const isSplash = size === 'splash';
+  const isDark = surface === 'dark';
 
   return (
     <span
       className={`inline-flex items-center select-none shrink-0 ${
-        isSplash ? 'gap-3 sm:gap-4' : 'gap-1.5 sm:gap-2'
+        isSplash ? 'gap-3 sm:gap-4' : 'gap-1.5 sm:gap-2.5'
       }`}
       aria-label="SHOPNEXA MERIDIAN STORE"
     >
-      <img
-        src="/shopnexa-bag-icon.png"
-        alt="SHOPNEXA MERIDIAN STORE Shopping Bag Logo"
-        className={
-          isSplash
-            ? 'h-16 w-16 sm:h-24 sm:w-24 object-contain shrink-0 mix-blend-multiply'
-            : 'h-9 w-9 sm:h-12 sm:w-12 object-contain shrink-0 mix-blend-multiply'
-        }
-      />
+      <span
+        className={`inline-flex items-center justify-center shrink-0 ${
+          isDark
+            ? 'bg-[#C4D0E5] border border-white/25 rounded-xl p-1 shadow-md shadow-black/30'
+            : ''
+        }`}
+      >
+        <img
+          src="/shopnexa-bag-icon.png"
+          alt="SHOPNEXA MERIDIAN STORE Shopping Bag Logo"
+          className={
+            isSplash
+              ? `h-14 w-14 sm:h-20 sm:w-20 object-contain shrink-0 ${
+                  isDark ? 'mix-blend-multiply brightness-[0.95] contrast-[1.06]' : ''
+                }`
+              : `h-7 w-7 sm:h-9 sm:w-9 object-contain shrink-0 ${
+                  isDark ? 'mix-blend-multiply brightness-[0.95] contrast-[1.06]' : ''
+                }`
+          }
+        />
+      </span>
 
       <span className="flex flex-col items-center justify-center leading-none shrink-0">
         <span
@@ -30,23 +44,23 @@ export function ShopnexaLogo({ size = 'header' }: ShopnexaLogoProps) {
             isSplash ? 'text-[34px] sm:text-[52px]' : 'text-[16px] sm:text-[23px] lg:text-[25px]'
           }`}
         >
-          <span className="text-[#002BB8]">SHOP</span>
-          <span className="text-[#D80000]">NEXA</span>
+          <span className={isDark ? 'text-white' : 'text-[#132441]'}>SHOP</span>
+          <span className={isDark ? 'text-[#FFD230]' : 'text-[#CA8A04]'}>NEXA</span>
         </span>
 
         <span
           className={`flex items-center justify-center w-full whitespace-nowrap ${
-            isSplash ? 'gap-2 mt-1' : 'gap-1 sm:gap-1.5 mt-[1px]'
+            isSplash ? 'gap-2 mt-1' : 'gap-1 sm:gap-1.5 mt-[2px]'
           }`}
         >
           <span
             aria-hidden="true"
-            className={`bg-[#00228F] rounded-full shrink-0 ${
+            className={`${isDark ? 'bg-white/90' : 'bg-[#132441]'} rounded-full shrink-0 ${
               isSplash ? 'h-[3px] w-6 sm:w-8' : 'h-[2px] w-2 sm:w-3.5'
             }`}
           />
           <span
-            className={`font-brand font-black uppercase text-[#00228F] leading-none tracking-[0.04em] sm:tracking-[0.05em] ${
+            className={`font-brand font-black uppercase ${isDark ? 'text-white' : 'text-[#132441]'} leading-none tracking-[0.04em] sm:tracking-[0.05em] ${
               isSplash ? 'text-[22px] sm:text-[32px]' : 'text-[12px] sm:text-[16px] lg:text-[17.5px]'
             }`}
           >
@@ -54,7 +68,7 @@ export function ShopnexaLogo({ size = 'header' }: ShopnexaLogoProps) {
           </span>
           <span
             aria-hidden="true"
-            className={`bg-[#00228F] rounded-full shrink-0 ${
+            className={`${isDark ? 'bg-white/90' : 'bg-[#132441]'} rounded-full shrink-0 ${
               isSplash ? 'h-[3px] w-6 sm:w-8' : 'h-[2px] w-2 sm:w-3.5'
             }`}
           />
@@ -67,11 +81,11 @@ export function ShopnexaLogo({ size = 'header' }: ShopnexaLogoProps) {
         >
           <path
             d="M2 12 C62 1, 152 0, 210 6 C150 3, 66 5, 2 12 Z"
-            fill="#00228F"
+            fill={isDark ? '#FFFFFF' : '#132441'}
           />
           <path
             d="M36 13 C88 4, 158 4, 218 9 C158 7, 92 8, 36 13 Z"
-            fill="#D80000"
+            fill={isDark ? '#FFD230' : '#CA8A04'}
           />
         </svg>
       </span>

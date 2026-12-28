@@ -68,7 +68,7 @@ export function OrderTrackingView({ initialOrderNumber = '' }: { initialOrderNum
           {tr(language, 'LOGISTICS & FULFILLMENT', 'ডেলিভারি ও অর্ডার ট্র্যাকিং')}
         </p>
         <h1 className="font-display text-3xl sm:text-4xl font-bold text-zinc-900">
-          <BrandWordmark text={tr(language, 'Track Your SHOPNEXA MERIDIAN STORE Order', 'আপনার অর্ডার লাইভ ট্র্যাক করুন')} />
+          <BrandWordmark surface="light" text={tr(language, 'Track Your SHOPNEXA MERIDIAN STORE Order', 'আপনার অর্ডার লাইভ ট্র্যাক করুন')} />
         </h1>
         <p className="text-xs sm:text-sm text-zinc-700 leading-relaxed">
           {tr(
@@ -267,6 +267,7 @@ export function OrderTrackingView({ initialOrderNumber = '' }: { initialOrderNum
               </p>
               <p className="text-zinc-600 mt-0.5">
                 <BrandWordmark
+                  surface="light"
                   text={tr(
                     language,
                     'Install the SHOPNEXA MERIDIAN STORE Buyer App for products and live tracking.',

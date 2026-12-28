@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
-import { tr } from '../i18n.ts';
+import { tr, translateCategory } from '../i18n.ts';
 import { optimizeProductImage } from '../utils/imageOptimizer.ts';
 import { formatElapsedSec, useElapsedTimer } from '../hooks/useElapsedTimer.ts';
 
@@ -84,6 +84,17 @@ export function ProductUploadView() {
   const aiUploadTimer = useElapsedTimer(aiBusy);
   const reviewSaveTimer = useElapsedTimer(reviewSaving);
   const manualSubmitTimer = useElapsedTimer(submitting);
+
+  useEffect(() => {
+    if (categories.length === 0) {
+      void refreshStore(true);
+      return;
+    }
+    const valid = categories.some((c) => String(c.id) === String(categoryId));
+    if (!valid) {
+      setCategoryId(String(categories[0].id));
+    }
+  }, [categories, categoryId, refreshStore]);
 
   const handleSelectAiFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(e.target.files || []);
@@ -541,15 +552,21 @@ export function ProductUploadView() {
                     <select
                       value={String(reviewDraft.category_id)}
                       onChange={(e) =>
-                        setReviewDraft({ ...reviewDraft, category_id: Number(e.target.value) || 1 })
+                        setReviewDraft({ ...reviewDraft, category_id: Number(e.target.value) || (categories[0]?.id ?? 1) })
                       }
-                      className="w-full px-3 py-2 border border-zinc-300 bg-white rounded"
+                      className="w-full px-3 py-2 border border-zinc-300 bg-white text-zinc-900 rounded focus:border-[#11245C] focus:outline-none"
                     >
-                      {categories.map((c) => (
-                        <option key={c.id} value={String(c.id)}>
-                          {c.name}
+                      {categories.length === 0 ? (
+                        <option value={String(reviewDraft.category_id || 1)} className="bg-white text-zinc-900">
+                          {tr(language, 'Loading categories...', 'ক্যাটাগরি লোড হচ্ছে...')}
                         </option>
-                      ))}
+                      ) : (
+                        categories.map((c) => (
+                          <option key={c.id} value={String(c.id)} className="bg-white text-zinc-900">
+                            {translateCategory(c.name, language)}
+                          </option>
+                        ))
+                      )}
                     </select>
                   </label>
                   <label className="block space-y-1">
@@ -699,13 +716,19 @@ export function ProductUploadView() {
                 <select
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-zinc-300 bg-white focus:outline-none focus:border-[#11245C]"
+                  className="w-full px-3 py-2 text-sm border border-zinc-300 bg-white text-zinc-900 focus:outline-none focus:border-[#11245C]"
                 >
-                  {categories.map((c) => (
-                    <option key={c.id} value={String(c.id)}>
-                      {c.name}
+                  {categories.length === 0 ? (
+                    <option value={categoryId || '1'} className="bg-white text-zinc-900">
+                      {tr(language, 'Loading categories...', 'ক্যাটাগরি লোড হচ্ছে...')}
                     </option>
-                  ))}
+                  ) : (
+                    categories.map((c) => (
+                      <option key={c.id} value={String(c.id)} className="bg-white text-zinc-900">
+                        {translateCategory(c.name, language)}
+                      </option>
+                    ))
+                  )}
                 </select>
               </label>
             </div>

@@ -106,13 +106,13 @@ export function PolicyView({ policyKey }: { policyKey: string }) {
       </button>
       <div className="border border-zinc-200 p-8 bg-white space-y-4 shadow-xl">
         <p className="text-xs font-semibold tracking-[0.18em] text-[#11245C]">
-          <BrandWordmark text={tr(language, 'SHOPNEXA MERIDIAN STORE POLICY', 'SHOPNEXA MERIDIAN STORE নীতিমালা')} />
+          <BrandWordmark surface="light" text={tr(language, 'SHOPNEXA MERIDIAN STORE POLICY', 'SHOPNEXA MERIDIAN STORE নীতিমালা')} />
         </p>
         <h1 className="font-display text-3xl sm:text-4xl font-bold text-zinc-900">
-          <BrandWordmark text={entry.title} />
+          <BrandWordmark surface="light" text={entry.title} />
         </h1>
         <p className="text-sm sm:text-[15px] text-zinc-700 leading-relaxed whitespace-pre-line">
-          <BrandWordmark text={entry.body} />
+          <BrandWordmark surface="light" text={entry.body} />
         </p>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import type { PaymentMethod } from '../src/types.ts';
+import { extractJsonObject, generateWithFreeBackupProviders, getFreeAiProviderStatus } from './freeAiFallback.ts';
 
 export function isGatewayEnvConfigured(gateway: PaymentMethod): boolean {
   if (gateway === 'bkash') {
@@ -245,7 +246,8 @@ export async function analyzeTrxIdWithAi(params: {
     : `${gwLabelEn} TrxID format looks valid and is not a duplicate.`;
 
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  if (!apiKey) {
+  const backupStatus = getFreeAiProviderStatus();
+  if (!apiKey && !backupStatus.groqConfigured && !backupStatus.openRouterConfigured) {
     return {
       transactionId: cleanTrx,
       gateway,
@@ -255,7 +257,7 @@ export async function analyzeTrxIdWithAi(params: {
       isDuplicate: false,
       looksLikePinOrOtp: false,
       aiUsed: false,
-      aiError: 'GEMINI_API_KEY is missing in environment variables.',
+      aiError: 'GEMINI_API_KEY (or free backup GROQ_API_KEY / OPENROUTER_API_KEY) is missing in environment variables.',
       reasonBn,
       reasonEn,
       manualNoteBn,
@@ -265,69 +267,88 @@ export async function analyzeTrxIdWithAi(params: {
   }
 
   try {
-    const { GoogleGenAI } = await import('@google/genai');
-    const ai = new GoogleGenAI({
-      apiKey,
-      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    const trxSystemInstruction =
+      'You are a careful Bangladesh mobile-money (bKash Send Money / Nagad Send Money) TrxID format and fraud-pattern checker. ' +
+      'You CANNOT confirm whether actual money was received in the wallet—never claim money arrived or payment is settled. ' +
+      'Only assess whether the TrxID format looks realistic (bKash is usually 10 uppercase alphanumeric chars mixing letters & digits; Nagad is usually 8 uppercase alphanumeric chars) or suspicious/invalid. ' +
+      'Keep reasonBn (short natural Bengali) and reasonEn (short English) to 1 clear sentence each.';
+    const trxInputJson = JSON.stringify({
+      gateway: gwLabelEn,
+      trxId: cleanTrx,
+      amountUsd: typeof params.amount === 'number' && Number.isFinite(params.amount) ? Number(params.amount.toFixed(2)) : null,
+      length: cleanTrx.length,
+      formatValid,
+      hasLettersAndDigits: /[A-Z]/.test(cleanTrx) && /\d/.test(cleanTrx),
+      repeatedChars,
+      obviousFake,
+      isDuplicate: false,
     });
 
-    let interaction: any = null;
+    let rawJson = '';
     let lastAiErr: unknown = null;
-    for (const model of ['gemini-3.5-flash-lite', 'gemini-helium'] as const) {
-      try {
-        interaction = await ai.interactions.create({
-          model,
-          store: false,
-          system_instruction:
-            'You are a careful Bangladesh mobile-money (bKash Send Money / Nagad Send Money) TrxID format and fraud-pattern checker. ' +
-            'You CANNOT confirm whether actual money was received in the wallet—never claim money arrived or payment is settled. ' +
-            'Only assess whether the TrxID format looks realistic (bKash is usually 10 uppercase alphanumeric chars mixing letters & digits; Nagad is usually 8 uppercase alphanumeric chars) or suspicious/invalid. ' +
-            'Keep reasonBn (short natural Bengali) and reasonEn (short English) to 1 clear sentence each.',
-          input: JSON.stringify({
-            gateway: gwLabelEn,
-            trxId: cleanTrx,
-            amountUsd: typeof params.amount === 'number' && Number.isFinite(params.amount) ? Number(params.amount.toFixed(2)) : null,
-            length: cleanTrx.length,
-            formatValid,
-            hasLettersAndDigits: /[A-Z]/.test(cleanTrx) && /\d/.test(cleanTrx),
-            repeatedChars,
-            obviousFake,
-            isDuplicate: false,
-          }),
-          response_format: {
-            type: 'text',
-            mime_type: 'application/json',
-            schema: {
-              type: 'object',
-              properties: {
-                verdict: { type: 'string', enum: ['likely_valid', 'suspicious', 'invalid'] },
-                riskLevel: { type: 'string', enum: ['low', 'medium', 'high'] },
-                reasonBn: { type: 'string' },
-                reasonEn: { type: 'string' },
+
+    if (apiKey) {
+      const { GoogleGenAI } = await import('@google/genai');
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      });
+
+      for (const model of ['gemini-3.5-flash-lite', 'gemini-helium'] as const) {
+        try {
+          const interaction = await ai.interactions.create({
+            model,
+            store: false,
+            system_instruction: trxSystemInstruction,
+            input: trxInputJson,
+            response_format: {
+              type: 'text',
+              mime_type: 'application/json',
+              schema: {
+                type: 'object',
+                properties: {
+                  verdict: { type: 'string', enum: ['likely_valid', 'suspicious', 'invalid'] },
+                  riskLevel: { type: 'string', enum: ['low', 'medium', 'high'] },
+                  reasonBn: { type: 'string' },
+                  reasonEn: { type: 'string' },
+                },
+                required: ['verdict', 'riskLevel', 'reasonBn', 'reasonEn'],
               },
-              required: ['verdict', 'riskLevel', 'reasonBn', 'reasonEn'],
             },
-          },
-          generation_config: {
-            thinking_level: 'low',
-          },
-        });
-        if (interaction?.output_text?.trim()) break;
-      } catch (e) {
-        lastAiErr = e;
+            generation_config: {
+              thinking_level: 'low',
+            },
+          });
+          rawJson = interaction?.output_text?.trim() || '';
+          if (rawJson) break;
+        } catch (e) {
+          lastAiErr = e;
+        }
       }
     }
 
-    const rawJson = interaction?.output_text?.trim();
+    if (!rawJson && (backupStatus.groqConfigured || backupStatus.openRouterConfigured)) {
+      const backup = await generateWithFreeBackupProviders({
+        systemInstruction: `${trxSystemInstruction}\nReturn strictly valid JSON: {"verdict":"likely_valid"|"suspicious"|"invalid","riskLevel":"low"|"medium"|"high","reasonBn":string,"reasonEn":string}.`,
+        userPrompt: trxInputJson,
+        jsonMode: true,
+        maxTokens: 300,
+      });
+      if (backup?.text) rawJson = backup.text;
+    }
+
     if (!rawJson) {
       throw lastAiErr || new Error('Empty AI verification response');
     }
-    const parsed = JSON.parse(rawJson) as {
+    const parsed = extractJsonObject<{
       verdict?: string;
       riskLevel?: string;
       reasonBn?: string;
       reasonEn?: string;
-    };
+    }>(rawJson);
+    if (!parsed) {
+      throw new Error('Invalid JSON from AI verification');
+    }
 
     // Keep strict deterministic floor (AI cannot downgrade invalid/suspicious patterns to safe)
     const aiVerdict: TrxAiAnalysisResult['verdict'] =

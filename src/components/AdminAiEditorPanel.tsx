@@ -41,6 +41,8 @@ interface FirebaseLogEntry {
 
 interface StatusInfo {
   geminiConfigured: boolean;
+  groqConfigured?: boolean;
+  openRouterConfigured?: boolean;
   githubConfigured: boolean;
   databaseConfigured: boolean;
   firebaseConfigured?: boolean;
@@ -81,6 +83,7 @@ interface ChatMessage {
   durationSec?: number;
   pushDurationSec?: number;
   githubIssue?: string;
+  aiProvider?: string;
 }
 
 const CHAT_STORAGE_KEY = 'shopnexa_admin_ai_chat_v1';
@@ -682,6 +685,7 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore, onSessionExpire
         changes: proposedChanges,
         durationSec: elapsedSec,
         githubIssue: githubIssue || undefined,
+        aiProvider: typeof data.aiProvider === 'string' ? data.aiProvider : undefined,
       };
       setMessages((prev) => [...prev, aiMsg]);
       void saveLogToFirebase(
@@ -992,6 +996,14 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore, onSessionExpire
                 Gemini AI
               </span>
               <span className="inline-flex items-center gap-1">
+                <CheckCircle2 className={`w-3.5 h-3.5 ${status?.groqConfigured ? 'text-emerald-600' : 'text-zinc-400'}`} />
+                Groq Free
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <CheckCircle2 className={`w-3.5 h-3.5 ${status?.openRouterConfigured ? 'text-emerald-600' : 'text-zinc-400'}`} />
+                OpenRouter Free
+              </span>
+              <span className="inline-flex items-center gap-1">
                 <CheckCircle2 className={`w-3.5 h-3.5 ${status?.githubConfigured ? 'text-emerald-600' : 'text-zinc-400'}`} />
                 GitHub Push
               </span>
@@ -1221,9 +1233,14 @@ export function AdminAiEditorPanel({ adminToken, onRefreshStore, onSessionExpire
                     )}
 
                     {msg.role === 'assistant' && typeof msg.durationSec === 'number' && (
-                      <p className="inline-flex items-center gap-1 text-[11px] font-mono text-zinc-500">
+                      <p className="inline-flex items-center gap-1.5 text-[11px] font-mono text-zinc-500">
                         <Clock className="w-3 h-3" />
                         সময় লেগেছে: {formatElapsedSec(msg.durationSec)}
+                        {msg.aiProvider && (
+                          <span className="text-zinc-600 font-sans font-semibold">
+                            · {msg.aiProvider === 'groq' ? 'Groq Free' : msg.aiProvider === 'openrouter' ? 'OpenRouter Free' : 'Gemini'}
+                          </span>
+                        )}
                       </p>
                     )}
 

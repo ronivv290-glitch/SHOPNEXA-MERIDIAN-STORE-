@@ -101,21 +101,21 @@ function StorefrontShell() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white text-zinc-900 flex flex-col items-center justify-center gap-3 px-4">
-        <ShopnexaLogo size="splash" />
-        <p className="text-xs sm:text-sm font-medium tracking-[0.18em] text-zinc-500">{t(language, 'tagline')}</p>
+      <div className="min-h-screen bg-gradient-to-b from-[#132441] via-[#1b2d4f] to-[#24375a] text-white flex flex-col items-center justify-center gap-3 px-4">
+        <ShopnexaLogo size="splash" surface="dark" />
+        <p className="text-xs sm:text-sm font-medium tracking-[0.14em] text-[#E4EAF5]">{t(language, 'tagline')}</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F5F7FA] text-zinc-900 overflow-x-clip w-full pb-16 lg:pb-0">
+    <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#132441] via-[#1b2d4f] to-[#24375a] text-white overflow-x-clip w-full pb-16 lg:pb-0">
       <Header mobileOpen={mobileMenuOpen} onMobileOpenChange={setMobileMenuOpen} />
 
       <main className="flex-1 min-w-0">
         <Suspense
           fallback={
-            <div className="min-h-[45vh] flex items-center justify-center text-sm font-medium tracking-[0.12em] text-zinc-600">
+            <div className="min-h-[45vh] flex items-center justify-center text-sm font-medium tracking-[0.12em] text-[#E4EAF5]">
               {tr(language, 'Loading...', 'লোড হচ্ছে...')}
             </div>
           }

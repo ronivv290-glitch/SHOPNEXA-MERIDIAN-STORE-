@@ -730,6 +730,7 @@ export function CheckoutView() {
               </p>
               <p className="text-xs text-zinc-600">
                 <BrandWordmark
+                  surface="light"
                   text={tr(
                     language,
                     'Download the SHOPNEXA MERIDIAN STORE Buyer App to browse products and track your order in one tap.',
@@ -1451,7 +1452,7 @@ export function CheckoutView() {
                   className="accent-[#11245C]"
                 />
                 <span>
-                  <BrandWordmark text={tr(language, 'Save this delivery address to my SHOPNEXA MERIDIAN STORE account', 'ভবিষ্যতের জন্য এই ঠিকানাটি অ্যাকাউন্টে সংরক্ষণ করুন')} />
+                  <BrandWordmark surface="light" text={tr(language, 'Save this delivery address to my SHOPNEXA MERIDIAN STORE account', 'ভবিষ্যতের জন্য এই ঠিকানাটি অ্যাকাউন্টে সংরক্ষণ করুন')} />
                 </span>
               </label>
             )}
