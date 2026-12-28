@@ -79,14 +79,14 @@ export function CategoriesView() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={tr(language, 'Search categories...', 'ক্যাটাগরি খুঁজুন...')}
-              className="w-full sm:w-56 rounded-xl bg-[#203255] border border-white/25 text-white placeholder:text-[#B0BED6] pl-9 pr-3 py-2 text-xs focus:border-white/50 focus:outline-none"
+              className="w-full sm:w-56 rounded-xl bg-[#002BA8] border border-white/25 text-white placeholder:text-[#B0BED6] pl-9 pr-3 py-2 text-xs focus:border-white/50 focus:outline-none"
             />
           </div>
 
           <button
             type="button"
             onClick={() => navigate({ page: 'shop', filter: 'all' })}
-            className="px-4 py-2 rounded-xl bg-white hover:bg-[#EEF2FB] text-[#132441] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+            className="px-4 py-2 rounded-xl bg-white hover:bg-[#EEF2FB] text-[#001D7A] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
           >
             <span>{t(language, 'allProducts')}</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -96,12 +96,12 @@ export function CategoriesView() {
 
       {/* Interactive Filter Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-7">
-        <div className="flex items-center gap-1 bg-[#203255] border border-white/18 rounded-xl p-1">
+        <div className="flex items-center gap-1 bg-[#002BA8] border border-white/18 rounded-xl p-1">
           <button
             type="button"
             onClick={() => setOnlyWithProducts(false)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-              !onlyWithProducts ? 'bg-white text-[#132441]' : 'text-[#E4EAF5] hover:text-white'
+              !onlyWithProducts ? 'bg-white text-[#001D7A]' : 'text-[#E4EAF5] hover:text-white'
             }`}
           >
             {tr(language, `All Categories (${categories.length})`, `সবগুলো ক্যাটাগরি (${categories.length})`)}
@@ -110,7 +110,7 @@ export function CategoriesView() {
             type="button"
             onClick={() => setOnlyWithProducts(true)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-              onlyWithProducts ? 'bg-white text-[#132441]' : 'text-[#E4EAF5] hover:text-white'
+              onlyWithProducts ? 'bg-white text-[#001D7A]' : 'text-[#E4EAF5] hover:text-white'
             }`}
           >
             {tr(language, `With Products (${withProductsCount})`, `পণ্য আছে (${withProductsCount})`)}
@@ -127,8 +127,8 @@ export function CategoriesView() {
       </div>
 
       {filteredCategories.length === 0 ? (
-        <div className="border border-white/18 bg-[#203255] rounded-2xl p-10 text-center space-y-3">
-          <LayoutGrid className="w-7 h-7 text-[#FFD230] mx-auto" />
+        <div className="border border-white/18 bg-[#002BA8] rounded-2xl p-10 text-center space-y-3">
+          <LayoutGrid className="w-7 h-7 text-[#FF2A2A] mx-auto" />
           <p className="text-sm sm:text-base font-semibold text-white">
             {tr(language, 'No matching categories found', 'কোনো মিল থাকা ক্যাটাগরি পাওয়া যায়নি')}
           </p>
@@ -138,7 +138,7 @@ export function CategoriesView() {
               setSearchQuery('');
               setOnlyWithProducts(false);
             }}
-            className="px-4 py-2 rounded-xl bg-white hover:bg-[#EEF2FB] text-[#132441] text-xs font-bold transition-colors"
+            className="px-4 py-2 rounded-xl bg-white hover:bg-[#EEF2FB] text-[#001D7A] text-xs font-bold transition-colors"
           >
             {tr(language, 'Show All Categories', 'সব ক্যাটাগরি দেখুন')}
           </button>
@@ -150,10 +150,10 @@ export function CategoriesView() {
               key={cat.id}
               type="button"
               onClick={() => navigate({ page: 'shop', categoryId: cat.id, filter: 'all' })}
-              className="group text-left rounded-2xl border border-white/18 hover:border-white/40 bg-[#203255] transition-all duration-200 hover:-translate-y-0.5 flex flex-col overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 shadow-lg shadow-black/20"
+              className="group text-left rounded-2xl border border-white/18 hover:border-white/40 bg-[#002BA8] transition-all duration-200 hover:-translate-y-0.5 flex flex-col overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 shadow-lg shadow-black/20"
             >
               {cat.tileImg ? (
-                <div className="aspect-[4/3] bg-[#162544] overflow-hidden">
+                <div className="aspect-[4/3] bg-[#001F85] overflow-hidden">
                   <SmartImage
                     src={cat.tileImg}
                     alt={cat.translatedName}
@@ -161,8 +161,8 @@ export function CategoriesView() {
                   />
                 </div>
               ) : (
-                <div className="aspect-[4/3] bg-[#162544] border-b border-white/12 flex items-center justify-center">
-                  <Tag className="w-7 h-7 text-[#FFD230]/85 group-hover:text-[#FFD230] transition-colors" />
+                <div className="aspect-[4/3] bg-[#001F85] border-b border-white/12 flex items-center justify-center">
+                  <Tag className="w-7 h-7 text-[#FF2A2A]/85 group-hover:text-[#FF2A2A] transition-colors" />
                 </div>
               )}
 

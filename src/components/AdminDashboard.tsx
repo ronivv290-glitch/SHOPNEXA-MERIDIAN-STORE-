@@ -1107,7 +1107,7 @@ export function AdminDashboard() {
   if (!adminToken && adminSessionChecking) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center px-4 py-14 bg-[#F5F7FA]">
-        <div className="flex items-center gap-3 border border-[#11245C]/20 bg-white px-5 py-4 text-sm font-semibold text-[#11245C] shadow-sm">
+        <div className="flex items-center gap-3 border border-[#00249C]/20 bg-white px-5 py-4 text-sm font-semibold text-[#00249C] shadow-sm">
           <RefreshCw className="w-4 h-4 animate-spin" />
           <span>{tr(language, 'Checking active admin session...', 'চলমান অ্যাডমিন সেশন যাচাই হচ্ছে...')}</span>
         </div>
@@ -1118,9 +1118,9 @@ export function AdminDashboard() {
   if (!adminToken) {
     return (
       <div className="min-h-[80vh] flex items-center justify-center px-3 sm:px-4 py-8 sm:py-14 bg-[#F5F7FA]">
-        <div className="w-full max-w-md border border-[#11245C]/25 bg-white text-zinc-800 p-5 sm:p-8 space-y-5 shadow-2xl">
+        <div className="w-full max-w-md border border-[#00249C]/25 bg-white text-zinc-800 p-5 sm:p-8 space-y-5 shadow-2xl">
           <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3 text-[#11245C]">
+            <div className="flex items-center gap-3 text-[#00249C]">
               {(authStatus?.needsInitialSetup ? setupStep : loginStep) === 4 ? (
                 <ShieldCheck className="w-7 h-7 shrink-0" />
               ) : (authStatus?.needsInitialSetup ? setupStep : loginStep) === 3 ? (
@@ -1131,7 +1131,7 @@ export function AdminDashboard() {
                 <Shield className="w-6 h-6 shrink-0" />
               )}
               <div>
-                <p className="text-[11px] font-semibold tracking-[0.2em] text-[#11245C]">
+                <p className="text-[11px] font-semibold tracking-[0.2em] text-[#00249C]">
                   <BrandWordmark surface="light" text={tr(language, 'SHOPNEXA MERIDIAN STORE CONSOLE', 'SHOPNEXA MERIDIAN STORE অ্যাডমিন প্যানেল')} />
                 </p>
                 <h1 className="font-display text-2xl sm:text-3xl font-semibold text-zinc-900">
@@ -1154,7 +1154,7 @@ export function AdminDashboard() {
             <button
               type="button"
               onClick={() => setLanguage(language === 'en' ? 'bn' : 'en')}
-              className="px-2.5 py-1 border border-zinc-300 hover:border-[#11245C] text-xs font-semibold text-[#11245C] flex items-center gap-1 shrink-0"
+              className="px-2.5 py-1 border border-zinc-300 hover:border-[#00249C] text-xs font-semibold text-[#00249C] flex items-center gap-1 shrink-0"
             >
               <Globe className="w-3.5 h-3.5" />
               <span>{language === 'en' ? 'বাংলা' : 'ইংরেজি'}</span>
@@ -1238,7 +1238,7 @@ export function AdminDashboard() {
                     value={adminUsername}
                     onChange={(e) => setAdminUsername(e.target.value)}
                     placeholder={tr(language, 'Enter admin username', 'অ্যাডমিন ইউজারনেম লিখুন')}
-                    className="w-full bg-[#F5F7FA] border border-zinc-300 px-4 py-3 text-zinc-900 placeholder:text-zinc-400 text-sm focus:border-[#11245C] focus:outline-none"
+                    className="w-full bg-[#F5F7FA] border border-zinc-300 px-4 py-3 text-zinc-900 placeholder:text-zinc-400 text-sm focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
               )}
@@ -1256,7 +1256,7 @@ export function AdminDashboard() {
                     value={passcode}
                     onChange={(e) => setPasscode(e.target.value)}
                     placeholder={tr(language, 'Create strong password', 'শক্তিশালী পাসওয়ার্ড লিখুন')}
-                    className="w-full bg-[#F5F7FA] border border-zinc-300 px-4 py-3 text-zinc-900 placeholder:text-zinc-400 text-sm focus:border-[#11245C] focus:outline-none"
+                    className="w-full bg-[#F5F7FA] border border-zinc-300 px-4 py-3 text-zinc-900 placeholder:text-zinc-400 text-sm focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
               )}
@@ -1275,7 +1275,7 @@ export function AdminDashboard() {
                     value={gmailInput}
                     onChange={(e) => setGmailInput(e.target.value)}
                     placeholder={tr(language, 'Enter registered admin Gmail', 'নিবন্ধিত অ্যাডমিন জিমেইল লিখুন')}
-                    className="w-full bg-[#F5F7FA] border border-zinc-300 px-4 py-3 text-zinc-900 placeholder:text-zinc-400 text-sm focus:border-[#11245C] focus:outline-none"
+                    className="w-full bg-[#F5F7FA] border border-zinc-300 px-4 py-3 text-zinc-900 placeholder:text-zinc-400 text-sm focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
               )}
@@ -1283,7 +1283,7 @@ export function AdminDashboard() {
               <button
                 type="submit"
                 disabled={authBusy}
-                className="w-full py-3 bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-60 text-white font-semibold transition-colors"
+                className="w-full py-3 bg-[#00249C] hover:bg-[#001A73] disabled:opacity-60 text-white font-semibold transition-colors"
               >
                 {setupStep < 3
                   ? tr(language, 'Continue →', 'এগিয়ে যান →')
@@ -1319,7 +1319,7 @@ export function AdminDashboard() {
                     value={adminUsername}
                     onChange={(e) => setAdminUsername(e.target.value)}
                     placeholder={tr(language, 'Enter registered admin username', 'নিবন্ধিত অ্যাডমিন ইউজারনেম লিখুন')}
-                    className="w-full bg-[#F5F7FA] border border-zinc-300 px-4 py-3 text-zinc-900 placeholder:text-zinc-400 text-sm focus:border-[#11245C] focus:outline-none"
+                    className="w-full bg-[#F5F7FA] border border-zinc-300 px-4 py-3 text-zinc-900 placeholder:text-zinc-400 text-sm focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
               )}
@@ -1337,7 +1337,7 @@ export function AdminDashboard() {
                     value={passcode}
                     onChange={(e) => setPasscode(e.target.value)}
                     placeholder={tr(language, 'Enter your password', 'আপনার পাসওয়ার্ড লিখুন')}
-                    className="w-full bg-[#F5F7FA] border border-zinc-300 px-4 py-3 text-zinc-900 placeholder:text-zinc-400 text-sm focus:border-[#11245C] focus:outline-none"
+                    className="w-full bg-[#F5F7FA] border border-zinc-300 px-4 py-3 text-zinc-900 placeholder:text-zinc-400 text-sm focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
               )}
@@ -1356,7 +1356,7 @@ export function AdminDashboard() {
                     value={gmailInput}
                     onChange={(e) => setGmailInput(e.target.value)}
                     placeholder={tr(language, 'Enter registered admin Gmail', 'নিবন্ধিত অ্যাডমিন জিমেইল লিখুন')}
-                    className="w-full bg-[#F5F7FA] border border-zinc-300 px-4 py-3 text-zinc-900 placeholder:text-zinc-400 text-sm focus:border-[#11245C] focus:outline-none"
+                    className="w-full bg-[#F5F7FA] border border-zinc-300 px-4 py-3 text-zinc-900 placeholder:text-zinc-400 text-sm focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
               )}
@@ -1364,7 +1364,7 @@ export function AdminDashboard() {
               <button
                 type="submit"
                 disabled={authBusy}
-                className="w-full py-3 bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-60 text-white font-semibold transition-colors"
+                className="w-full py-3 bg-[#00249C] hover:bg-[#001A73] disabled:opacity-60 text-white font-semibold transition-colors"
               >
                 {authBusy
                   ? tr(language, 'Verifying...', 'যাচাই করা হচ্ছে...')
@@ -1385,8 +1385,8 @@ export function AdminDashboard() {
             <div className="space-y-4 text-xs">
               {!recoveryMode ? (
                 step4Info?.verificationType === 'secret_code' ? (
-                  <div className="border border-[#11245C]/25 bg-[#F5F7FA] p-5 space-y-4 text-center">
-                    <div className="w-16 h-16 mx-auto rounded-full bg-[#11245C]/10 border border-[#11245C]/30 flex items-center justify-center text-[#11245C]">
+                  <div className="border border-[#00249C]/25 bg-[#F5F7FA] p-5 space-y-4 text-center">
+                    <div className="w-16 h-16 mx-auto rounded-full bg-[#00249C]/10 border border-[#00249C]/30 flex items-center justify-center text-[#00249C]">
                       <KeyRound className="w-8 h-8" />
                     </div>
                     <div className="space-y-1">
@@ -1410,12 +1410,12 @@ export function AdminDashboard() {
                         value={secretCodeInput}
                         onChange={(e) => setSecretCodeInput(e.target.value)}
                         placeholder={tr(language, 'Enter Secret Passcode', 'সিক্রেট পাসকোড লিখুন')}
-                        className="w-full bg-white border border-zinc-300 px-4 py-3 text-center text-base font-mono text-[#11245C] placeholder:text-zinc-400 placeholder:text-xs focus:border-[#11245C] focus:outline-none"
+                        className="w-full bg-white border border-zinc-300 px-4 py-3 text-center text-base font-mono text-[#00249C] placeholder:text-zinc-400 placeholder:text-xs focus:border-[#00249C] focus:outline-none"
                       />
                       <button
                         type="submit"
                         disabled={authBusy || secretCodeInput.trim().length < 4}
-                        className="w-full py-3.5 bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-50 text-white font-semibold flex items-center justify-center gap-2 transition-colors"
+                        className="w-full py-3.5 bg-[#00249C] hover:bg-[#001A73] disabled:opacity-50 text-white font-semibold flex items-center justify-center gap-2 transition-colors"
                       >
                         <ShieldCheck className="w-4 h-4" />
                         <span>
@@ -1431,14 +1431,14 @@ export function AdminDashboard() {
                         setStepError('');
                         setRecoveryMode(true);
                       }}
-                      className="w-full py-2 border border-zinc-200 hover:border-[#11245C] text-zinc-500 hover:text-[#0B1A44] font-medium transition-colors"
+                      className="w-full py-2 border border-zinc-200 hover:border-[#00249C] text-zinc-500 hover:text-[#001A73] font-medium transition-colors"
                     >
                       {tr(language, 'Use Backup Recovery Code', 'বিকল্প রিকভারি কোড ব্যবহার করুন')}
                     </button>
                   </div>
                 ) : (
-                  <div className="border border-[#11245C]/25 bg-[#F5F7FA] p-5 space-y-4 text-center">
-                    <div className="w-16 h-16 mx-auto rounded-full bg-[#11245C]/10 border border-[#11245C]/30 flex items-center justify-center text-[#11245C]">
+                  <div className="border border-[#00249C]/25 bg-[#F5F7FA] p-5 space-y-4 text-center">
+                    <div className="w-16 h-16 mx-auto rounded-full bg-[#00249C]/10 border border-[#00249C]/30 flex items-center justify-center text-[#00249C]">
                       <Mail className="w-8 h-8" />
                     </div>
 
@@ -1466,7 +1466,7 @@ export function AdminDashboard() {
                             )}
                       </p>
                       {stepRemainingSec > 0 && (
-                        <p className="text-[11px] font-mono text-[#11245C]">
+                        <p className="text-[11px] font-mono text-[#00249C]">
                           {tr(
                             language,
                             `Code valid for ${Math.floor(stepRemainingSec / 60)}m ${String(stepRemainingSec % 60).padStart(2, '0')}s • 5-hour session after login`,
@@ -1488,12 +1488,12 @@ export function AdminDashboard() {
                         value={otpInput}
                         onChange={(e) => setOtpInput(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
                         placeholder={tr(language, 'Enter the 6-digit code sent to Gmail', 'জিমেইলে আসা ৬-ডিজিট কোডটি লিখুন')}
-                        className="w-full bg-white border border-zinc-300 px-4 py-3 text-center text-lg font-mono tracking-[0.35em] text-[#11245C] placeholder:text-zinc-400 placeholder:text-xs placeholder:tracking-normal focus:border-[#11245C] focus:outline-none"
+                        className="w-full bg-white border border-zinc-300 px-4 py-3 text-center text-lg font-mono tracking-[0.35em] text-[#00249C] placeholder:text-zinc-400 placeholder:text-xs placeholder:tracking-normal focus:border-[#00249C] focus:outline-none"
                       />
                       <button
                         type="submit"
                         disabled={authBusy || otpInput.length !== 6}
-                        className="w-full py-3.5 bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-50 text-white font-semibold flex items-center justify-center gap-2 transition-colors"
+                        className="w-full py-3.5 bg-[#00249C] hover:bg-[#001A73] disabled:opacity-50 text-white font-semibold flex items-center justify-center gap-2 transition-colors"
                       >
                         <ShieldCheck className="w-4 h-4" />
                         <span>
@@ -1509,7 +1509,7 @@ export function AdminDashboard() {
                         type="button"
                         disabled={authBusy || resendCooldown > 0 || !verifiedGmailForSession}
                         onClick={() => void handleStep4ResendOtp()}
-                        className="w-full py-2 border border-zinc-300 hover:border-[#11245C] disabled:opacity-50 text-zinc-700 font-medium flex items-center justify-center gap-1.5 transition-colors"
+                        className="w-full py-2 border border-zinc-300 hover:border-[#00249C] disabled:opacity-50 text-zinc-700 font-medium flex items-center justify-center gap-1.5 transition-colors"
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
                         <span>
@@ -1525,7 +1525,7 @@ export function AdminDashboard() {
                           setStepError('');
                           setRecoveryMode(true);
                         }}
-                        className="w-full py-2 border border-zinc-200 hover:border-[#11245C] text-zinc-500 hover:text-[#0B1A44] font-medium transition-colors"
+                        className="w-full py-2 border border-zinc-200 hover:border-[#00249C] text-zinc-500 hover:text-[#001A73] font-medium transition-colors"
                       >
                         {tr(
                           language,
@@ -1539,7 +1539,7 @@ export function AdminDashboard() {
               ) : (
                 <div className="border border-zinc-300 bg-[#F5F7FA] p-5 space-y-4">
                   <div>
-                    <h2 className="text-sm font-semibold text-[#11245C]">
+                    <h2 className="text-sm font-semibold text-[#00249C]">
                       {tr(language, 'Secure Backup Recovery Verification', 'নিরাপদ বিকল্প রিকভারি পদ্ধতি')}
                     </h2>
                     <p className="text-[11px] text-zinc-500 mt-1 leading-relaxed">
@@ -1572,12 +1572,12 @@ export function AdminDashboard() {
                         value={recoveryCodeInput}
                         onChange={(e) => setRecoveryCodeInput(e.target.value)}
                         placeholder={tr(language, 'XXXX-XXXX-XXXX', 'রিকভারি কোড লিখুন')}
-                        className="w-full bg-white border border-zinc-300 px-4 py-3 text-zinc-900 placeholder:text-zinc-400 font-mono uppercase tracking-wider focus:border-[#11245C] focus:outline-none"
+                        className="w-full bg-white border border-zinc-300 px-4 py-3 text-zinc-900 placeholder:text-zinc-400 font-mono uppercase tracking-wider focus:border-[#00249C] focus:outline-none"
                       />
                       <button
                         type="submit"
                         disabled={authBusy}
-                        className="w-full py-3 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold transition-colors"
+                        className="w-full py-3 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold transition-colors"
                       >
                         {authBusy
                           ? tr(language, 'Verifying Recovery Code...', 'রিকভারি কোড যাচাই হচ্ছে...')
@@ -1593,12 +1593,12 @@ export function AdminDashboard() {
                         value={bootstrapConfirmPassword}
                         onChange={(e) => setBootstrapConfirmPassword(e.target.value)}
                         placeholder={tr(language, 'Re-enter Admin Password', 'পুনরায় অ্যাডমিন পাসওয়ার্ড লিখুন')}
-                        className="w-full bg-white border border-zinc-300 px-4 py-3 text-zinc-900 placeholder:text-zinc-400 focus:border-[#11245C] focus:outline-none"
+                        className="w-full bg-white border border-zinc-300 px-4 py-3 text-zinc-900 placeholder:text-zinc-400 focus:border-[#00249C] focus:outline-none"
                       />
                       <button
                         type="submit"
                         disabled={authBusy}
-                        className="w-full py-3 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold transition-colors"
+                        className="w-full py-3 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold transition-colors"
                       >
                         {authBusy
                           ? tr(language, 'Generating Recovery Codes...', 'রিকভারি কোড তৈরি হচ্ছে...')
@@ -1614,7 +1614,7 @@ export function AdminDashboard() {
                         setStepError('');
                         setRecoveryMode(false);
                       }}
-                      className="w-full py-2 border border-zinc-300 hover:border-[#11245C] text-zinc-600 font-medium transition-colors"
+                      className="w-full py-2 border border-zinc-300 hover:border-[#00249C] text-zinc-600 font-medium transition-colors"
                     >
                       {tr(language, 'Back to 6-Digit Gmail Code', '৬-ডিজিট জিমেইল কোড যাচাইয়ে ফিরে যান')}
                     </button>
@@ -1945,7 +1945,7 @@ export function AdminDashboard() {
     <div className="min-h-screen bg-[#F5F7FA] text-zinc-800">
       <div className="bg-white text-zinc-900 border-b border-zinc-200 px-4 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold tracking-[0.2em] text-[#11245C]">
+          <p className="text-[11px] font-semibold tracking-[0.2em] text-[#00249C]">
             <BrandWordmark surface="light" text={tr(language, 'SHOPNEXA MERIDIAN STORE CONTROL CENTER', 'SHOPNEXA MERIDIAN STORE কন্ট্রোল সেন্টার')} />
           </p>
           <h1 className="font-display text-2xl font-semibold text-zinc-900">
@@ -1955,7 +1955,7 @@ export function AdminDashboard() {
             {adminDisplayName && (
               <p className="text-[11px] font-mono text-zinc-500">
                 {tr(language, 'Private Admin Session:', 'প্রাইভেট অ্যাডমিন সেশন:')}{' '}
-                <span className="text-[#11245C] font-semibold">{adminDisplayName}</span>
+                <span className="text-[#00249C] font-semibold">{adminDisplayName}</span>
               </p>
             )}
             {adminSessionRemainingSec > 0 && (
@@ -1965,7 +1965,7 @@ export function AdminDashboard() {
                     ? 'bg-red-50 border-red-300 text-red-700'
                     : adminSessionRemainingSec < 900
                     ? 'bg-amber-50 border-amber-300 text-amber-800'
-                    : 'bg-[#F5F7FA] border-[#11245C]/25 text-[#11245C]'
+                    : 'bg-[#F5F7FA] border-[#00249C]/25 text-[#00249C]'
                 }`}
               >
                 <Clock className="w-3.5 h-3.5 shrink-0" />
@@ -1978,13 +1978,13 @@ export function AdminDashboard() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 border border-zinc-300 bg-white text-xs font-semibold text-[#11245C]">
+          <div className="flex items-center gap-1.5 px-2.5 py-1.5 border border-zinc-300 bg-white text-xs font-semibold text-[#00249C]">
             <Globe className="w-3.5 h-3.5 shrink-0" />
             <select
               aria-label={tr(language, 'Select Language', 'ভাষা নির্বাচন করুন')}
               value={language}
               onChange={(e) => setLanguage(e.target.value as LanguageCode)}
-              className="bg-transparent text-xs font-semibold text-[#11245C] focus:outline-none cursor-pointer"
+              className="bg-transparent text-xs font-semibold text-[#00249C] focus:outline-none cursor-pointer"
             >
               <option value="en" className="bg-white text-zinc-900">English (EN)</option>
               <option value="bn" className="bg-white text-zinc-900">বাংলা (BN)</option>
@@ -1995,15 +1995,15 @@ export function AdminDashboard() {
           <button
             type="button"
             onClick={() => navigate({ page: 'home', section: 'all' })}
-            className="px-3 py-2 border border-zinc-300 hover:border-[#11245C] text-zinc-600 hover:text-zinc-900 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+            className="px-3 py-2 border border-zinc-300 hover:border-[#00249C] text-zinc-600 hover:text-zinc-900 text-xs font-semibold flex items-center gap-1.5 transition-colors"
           >
-            <Eye className="w-3.5 h-3.5 text-[#11245C]" />
+            <Eye className="w-3.5 h-3.5 text-[#00249C]" />
             <span>{tr(language, 'View Main Store', 'মেইন পেজ দেখুন')}</span>
           </button>
           <button
             type="button"
             onClick={() => setShowGithubModal(true)}
-            className="px-3.5 py-2 border border-[#11245C]/40 bg-white hover:bg-[#11245C] text-[#11245C] hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+            className="px-3.5 py-2 border border-[#00249C]/40 bg-white hover:bg-[#00249C] text-[#00249C] hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             <span>{tr(language, 'Sign In GitHub & Push', 'গিটহাবে সাইন ইন ও পুশ')}</span>
@@ -2013,7 +2013,7 @@ export function AdminDashboard() {
             type="button"
             disabled={zipBusy}
             onClick={() => void handleDownloadFullZip()}
-            className="px-4 py-2 bg-[#11245C] hover:bg-[#0B1A44] text-white text-xs font-semibold flex items-center gap-2 transition-colors"
+            className="px-4 py-2 bg-[#00249C] hover:bg-[#001A73] text-white text-xs font-semibold flex items-center gap-2 transition-colors"
           >
             <Download className="w-4 h-4" />
             <span>
@@ -2025,7 +2025,7 @@ export function AdminDashboard() {
           <button
             type="button"
             onClick={logoutAdmin}
-            className="px-4 py-2 border border-zinc-300 hover:border-[#11245C] text-zinc-600 hover:text-zinc-900 text-xs font-semibold flex items-center gap-2 transition-colors"
+            className="px-4 py-2 border border-zinc-300 hover:border-[#00249C] text-zinc-600 hover:text-zinc-900 text-xs font-semibold flex items-center gap-2 transition-colors"
           >
             <LogOut className="w-4 h-4" />
             <span>{tr(language, 'Sign Out Admin', 'সাইন আউট')}</span>
@@ -2045,16 +2045,16 @@ export function AdminDashboard() {
                 onClick={() => setTab(item.id)}
                 className={`w-full px-4 py-2.5 text-left text-xs font-semibold flex items-center gap-2.5 border transition-colors ${
                   active
-                    ? 'bg-[#11245C] text-white border-[#11245C]'
-                    : 'bg-white text-zinc-600 border-zinc-200 hover:border-[#11245C]/50 hover:text-zinc-900'
+                    ? 'bg-[#00249C] text-white border-[#00249C]'
+                    : 'bg-white text-zinc-600 border-zinc-200 hover:border-[#00249C]/50 hover:text-zinc-900'
                 }`}
               >
-                <Icon className={`w-4 h-4 ${active ? 'text-white' : 'text-[#11245C]'}`} />
+                <Icon className={`w-4 h-4 ${active ? 'text-white' : 'text-[#00249C]'}`} />
                 <span className="flex-1">{item.label}</span>
                 {typeof item.badge === 'number' && item.badge > 0 && (
                   <span
                     className={`px-1.5 py-0.5 text-[10px] font-bold tabular-nums rounded-full ${
-                      active ? 'bg-white text-[#11245C]' : 'bg-[#E11D48] text-white'
+                      active ? 'bg-white text-[#00249C]' : 'bg-[#E60000] text-white'
                     }`}
                   >
                     {item.badge}
@@ -2083,7 +2083,7 @@ export function AdminDashboard() {
               <button
                 type="button"
                 onClick={() => setTab('approvals')}
-                className="px-3.5 py-1.5 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold transition-colors"
+                className="px-3.5 py-1.5 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold transition-colors"
               >
                 {tr(language, 'Review & Accept', 'দেখুন ও একসেপ্ট করুন')}
               </button>
@@ -2100,7 +2100,7 @@ export function AdminDashboard() {
                 <select
                   value={daysFilter}
                   onChange={(e) => setDaysFilter(Number(e.target.value))}
-                  className="border border-zinc-300 bg-white text-zinc-900 px-3 py-1.5 text-xs font-semibold focus:border-[#11245C] focus:outline-none"
+                  className="border border-zinc-300 bg-white text-zinc-900 px-3 py-1.5 text-xs font-semibold focus:border-[#00249C] focus:outline-none"
                 >
                   <option value={7} className="bg-white text-zinc-900">{tr(language, 'Last 7 Days', 'গত ৭ দিন')}</option>
                   <option value={30} className="bg-white text-zinc-900">{tr(language, 'Last 30 Days', 'গত ৩০ দিন')}</option>
@@ -2162,7 +2162,7 @@ export function AdminDashboard() {
                           </span>
                           <div
                             title={`${pt.date}: $${pt.revenue}`}
-                            className="w-full max-w-[32px] bg-[#11245C] hover:bg-[#0B1A44] transition-colors"
+                            className="w-full max-w-[32px] bg-[#00249C] hover:bg-[#001A73] transition-colors"
                             style={{ height: `${heightPct}%` }}
                           />
                           <span className="text-[10px] font-mono text-zinc-500">{pt.date.slice(5)}</span>
@@ -2209,7 +2209,7 @@ export function AdminDashboard() {
                           <span className="font-mono font-semibold text-zinc-900">{o.order_number}</span>
                           <span className="text-zinc-500 ml-2">{o.customer_name}</span>
                         </div>
-                        <span className="font-mono font-semibold text-[#11245C]">{formatPrice(o.final_total)}</span>
+                        <span className="font-mono font-semibold text-[#00249C]">{formatPrice(o.final_total)}</span>
                       </div>
                     ))
                   )}
@@ -2354,7 +2354,7 @@ export function AdminDashboard() {
                   <button
                     type="button"
                     onClick={() => setEditingProduct({ open: true, product: null, cloneFrom: null, defaultType: 'own' })}
-                    className="px-4 py-2 bg-[#11245C] hover:bg-[#0B1A44] text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                    className="px-4 py-2 bg-[#00249C] hover:bg-[#001A73] text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
                   >
                     <Plus className="w-4 h-4" />
                     <span>{tr(language, 'Upload Own Product', 'নিজস্ব পণ্য আপলোড')}</span>
@@ -2362,7 +2362,7 @@ export function AdminDashboard() {
                   <button
                     type="button"
                     onClick={() => setEditingProduct({ open: true, product: null, cloneFrom: null, defaultType: 'affiliate' })}
-                    className="px-4 py-2 bg-[#F5F7FA] border border-[#11245C]/40 hover:bg-[#11245C] text-[#11245C] hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                    className="px-4 py-2 bg-[#F5F7FA] border border-[#00249C]/40 hover:bg-[#00249C] text-[#00249C] hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
                   >
                     <Plus className="w-4 h-4" />
                     <span>{tr(language, 'Upload Trusted Partner Product', 'বিশ্বস্ত পার্টনার পণ্য আপলোড')}</span>
@@ -2383,7 +2383,7 @@ export function AdminDashboard() {
               {/* Unlimited Capacity & Real Persistent Storage Telemetry Bar */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#F5F7FA] border border-zinc-200 p-3.5 text-xs">
                 <div className="flex items-start gap-2.5">
-                  <Package className="w-4 h-4 text-[#11245C] shrink-0 mt-0.5" />
+                  <Package className="w-4 h-4 text-[#00249C] shrink-0 mt-0.5" />
                   <div>
                     <p className="text-[11px] text-zinc-500">{tr(language, 'Product Capacity', 'পণ্য আপলোড ক্ষমতা')}</p>
                     <p className="font-mono font-semibold text-zinc-900">
@@ -2396,7 +2396,7 @@ export function AdminDashboard() {
                   </div>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <HardDrive className="w-4 h-4 text-[#11245C] shrink-0 mt-0.5" />
+                  <HardDrive className="w-4 h-4 text-[#00249C] shrink-0 mt-0.5" />
                   <div>
                     <p className="text-[11px] text-zinc-500">{tr(language, 'Used Storage (Media + DB)', 'ব্যবহৃত স্টোরেজ (ছবি + ডাটাবেজ)')}</p>
                     <p className="font-mono font-semibold text-zinc-900">
@@ -2423,7 +2423,7 @@ export function AdminDashboard() {
                   </div>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <Globe className={`w-4 h-4 shrink-0 mt-0.5 ${storageStats?.storage_persistent === false ? 'text-red-700' : storageStats?.storage_mode === 'cloud_postgres' ? 'text-emerald-700' : 'text-[#11245C]'}`} />
+                  <Globe className={`w-4 h-4 shrink-0 mt-0.5 ${storageStats?.storage_persistent === false ? 'text-red-700' : storageStats?.storage_mode === 'cloud_postgres' ? 'text-emerald-700' : 'text-[#00249C]'}`} />
                   <div>
                     <p className="text-[11px] text-zinc-500">
                       {storageStats?.storage_mode === 'cloud_postgres'
@@ -2534,13 +2534,13 @@ export function AdminDashboard() {
                     value={prodSearch}
                     onChange={(e) => setProdSearch(e.target.value)}
                     placeholder={tr(language, 'Search products by name, code, SKU, brand...', 'নাম, পণ্য কোড বা ব্র্যান্ড দিয়ে খুঁজুন...')}
-                    className="w-full bg-[#F5F7FA] border border-zinc-300 text-zinc-900 placeholder:text-zinc-400 pl-8 pr-3 py-2 focus:border-[#11245C] focus:outline-none"
+                    className="w-full bg-[#F5F7FA] border border-zinc-300 text-zinc-900 placeholder:text-zinc-400 pl-8 pr-3 py-2 focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
                 <select
                   value={prodTypeFilter}
                   onChange={(e) => setProdTypeFilter(e.target.value as 'all' | 'own' | 'affiliate')}
-                  className="bg-[#F5F7FA] border border-zinc-300 text-zinc-900 px-2.5 py-2 focus:border-[#11245C] focus:outline-none"
+                  className="bg-[#F5F7FA] border border-zinc-300 text-zinc-900 px-2.5 py-2 focus:border-[#00249C] focus:outline-none"
                 >
                   <option value="all" className="bg-white text-zinc-900">{tr(language, 'All Types', 'সব ধরন')}</option>
                   <option value="own" className="bg-white text-zinc-900">{tr(language, 'Own Products', 'নিজস্ব পণ্য')}</option>
@@ -2549,7 +2549,7 @@ export function AdminDashboard() {
                 <select
                   value={prodStatusFilter}
                   onChange={(e) => setProdStatusFilter(e.target.value as 'all' | 'active' | 'draft' | 'out_of_stock')}
-                  className="bg-[#F5F7FA] border border-zinc-300 text-zinc-900 px-2.5 py-2 focus:border-[#11245C] focus:outline-none"
+                  className="bg-[#F5F7FA] border border-zinc-300 text-zinc-900 px-2.5 py-2 focus:border-[#00249C] focus:outline-none"
                 >
                   <option value="all" className="bg-white text-zinc-900">{tr(language, 'All Statuses', 'সব অবস্থা')}</option>
                   <option value="active" className="bg-white text-zinc-900">{tr(language, 'Active (Live)', 'সক্রিয় (লাইভ)')}</option>
@@ -2559,7 +2559,7 @@ export function AdminDashboard() {
                 <select
                   value={prodCategoryFilter === 'all' ? 'all' : String(prodCategoryFilter)}
                   onChange={(e) => setProdCategoryFilter(e.target.value === 'all' ? 'all' : Number(e.target.value))}
-                  className="bg-[#F5F7FA] border border-zinc-300 text-zinc-900 px-2.5 py-2 max-w-[180px] focus:border-[#11245C] focus:outline-none"
+                  className="bg-[#F5F7FA] border border-zinc-300 text-zinc-900 px-2.5 py-2 max-w-[180px] focus:border-[#00249C] focus:outline-none"
                 >
                   <option value="all" className="bg-white text-zinc-900">{tr(language, 'All Categories', 'সব ক্যাটাগরি')}</option>
                   {categories.map((c) => (
@@ -2571,7 +2571,7 @@ export function AdminDashboard() {
                 <select
                   value={prodPageSize}
                   onChange={(e) => setProdPageSize(Number(e.target.value) as 25 | 50 | 100)}
-                  className="bg-[#F5F7FA] border border-zinc-300 text-zinc-900 px-2.5 py-2 font-mono focus:border-[#11245C] focus:outline-none"
+                  className="bg-[#F5F7FA] border border-zinc-300 text-zinc-900 px-2.5 py-2 font-mono focus:border-[#00249C] focus:outline-none"
                 >
                   <option value={25} className="bg-white text-zinc-900">25 / {tr(language, 'page', 'পৃষ্ঠা')}</option>
                   <option value={50} className="bg-white text-zinc-900">50 / {tr(language, 'page', 'পৃষ্ঠা')}</option>
@@ -2581,8 +2581,8 @@ export function AdminDashboard() {
 
               {/* Multi-Select Bulk Action Bar */}
               {selectedProductIds.length > 0 && (
-                <div className="border border-[#11245C]/30 bg-[#11245C]/5 p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-                  <span className="font-semibold text-[#11245C] font-mono">
+                <div className="border border-[#00249C]/30 bg-[#00249C]/5 p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <span className="font-semibold text-[#00249C] font-mono">
                     {tr(language, `${selectedProductIds.length} product(s) selected`, `${selectedProductIds.length}টি পণ্য নির্বাচিত`)}
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
@@ -2696,7 +2696,7 @@ export function AdminDashboard() {
 
               <div className="overflow-x-auto border border-zinc-200">
                 <table className="w-full text-xs text-left">
-                  <thead className="bg-[#F5F7FA] text-[#11245C] border-b border-zinc-200">
+                  <thead className="bg-[#F5F7FA] text-[#00249C] border-b border-zinc-200">
                     <tr>
                       <th className="px-3 py-2.5 w-8">
                         <input
@@ -2704,7 +2704,7 @@ export function AdminDashboard() {
                           aria-label={tr(language, 'Select all on page', 'পৃষ্ঠার সব পণ্য নির্বাচন করুন')}
                           checked={allVisibleSelected}
                           onChange={toggleSelectAllVisible}
-                          className="accent-[#11245C]"
+                          className="accent-[#00249C]"
                         />
                       </th>
                       <th className="px-3 py-2.5">{tr(language, 'Image / Code', 'ছবি / কোড')}</th>
@@ -2738,7 +2738,7 @@ export function AdminDashboard() {
                         const isLiveOnMainPage = p.status !== 'draft';
                         const isSelected = selectedProductIds.includes(p.id);
                         return (
-                          <tr key={p.id} className={`hover:bg-[#F5F7FA] ${isSelected ? 'bg-[#11245C]/5' : ''}`}>
+                          <tr key={p.id} className={`hover:bg-[#F5F7FA] ${isSelected ? 'bg-[#00249C]/5' : ''}`}>
                             <td className="px-3 py-2.5">
                               <input
                                 type="checkbox"
@@ -2748,7 +2748,7 @@ export function AdminDashboard() {
                                     prev.includes(p.id) ? prev.filter((id) => id !== p.id) : [...prev, p.id]
                                   )
                                 }
-                                className="accent-[#11245C]"
+                                className="accent-[#00249C]"
                               />
                             </td>
                             <td className="px-3 py-2.5">
@@ -2764,7 +2764,7 @@ export function AdminDashboard() {
                               <div className="text-[10px] text-zinc-500">
                                 <BrandWordmark surface="light" text={p.brand || 'SHOPNEXA MERIDIAN STORE'} /> · {translateCategory(p.category_name, language)}
                               </div>
-                              <div className="mt-1 flex items-center gap-1.5 text-[10px] font-mono text-[#11245C]">
+                              <div className="mt-1 flex items-center gap-1.5 text-[10px] font-mono text-[#00249C]">
                                 <Link2 className="w-3 h-3 shrink-0" />
                                 <span className="truncate max-w-[160px]" title={getProductDirectUrl(p.id)}>
                                   {getProductDirectPath(p.id)}
@@ -2815,7 +2815,7 @@ export function AdminDashboard() {
                               )}
                             </td>
                             <td className="px-3 py-2.5 text-zinc-600 space-y-1">
-                              <div className={`uppercase font-semibold ${p.product_type === 'affiliate' ? 'text-[#11245C]' : 'text-zinc-900'}`}>
+                              <div className={`uppercase font-semibold ${p.product_type === 'affiliate' ? 'text-[#00249C]' : 'text-zinc-900'}`}>
                                 {p.product_type === 'affiliate'
                                   ? tr(language, 'Trusted Partner', 'বিশ্বস্ত পার্টনার')
                                   : tr(language, 'Own Product', 'নিজস্ব পণ্য')}
@@ -2878,7 +2878,7 @@ export function AdminDashboard() {
                                     href={p.affiliate_url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-[10px] font-mono text-[#11245C] hover:underline inline-flex items-center gap-1 max-w-[180px] truncate"
+                                    className="text-[10px] font-mono text-[#00249C] hover:underline inline-flex items-center gap-1 max-w-[180px] truncate"
                                     title={p.affiliate_url}
                                   >
                                     <span className="truncate">{p.affiliate_url}</span>
@@ -2915,7 +2915,7 @@ export function AdminDashboard() {
                                   );
                                 }}
                                 title={getProductDirectUrl(p.id)}
-                                className="text-[#11245C] hover:text-zinc-900 inline-flex items-center gap-1"
+                                className="text-[#00249C] hover:text-zinc-900 inline-flex items-center gap-1"
                               >
                                 <Link2 className="w-3.5 h-3.5" />
                                 <span>{tr(language, 'Ad Link', 'লিংক কপি')}</span>
@@ -2931,7 +2931,7 @@ export function AdminDashboard() {
                                   })
                                 }
                                 title={tr(language, 'Duplicate / Clone Product', 'এই পণ্যের কপি তৈরি করুন')}
-                                className="text-zinc-600 hover:text-[#0B1A44] inline-flex items-center gap-1"
+                                className="text-zinc-600 hover:text-[#001A73] inline-flex items-center gap-1"
                               >
                                 <Copy className="w-3.5 h-3.5" />
                                 <span>{tr(language, 'Copy', 'কপি')}</span>
@@ -2940,7 +2940,7 @@ export function AdminDashboard() {
                                 <button
                                   type="button"
                                   onClick={() => navigate({ page: 'product', productId: p.id })}
-                                  className="text-[#11245C] hover:text-zinc-900 inline-flex items-center gap-1"
+                                  className="text-[#00249C] hover:text-zinc-900 inline-flex items-center gap-1"
                                   title={tr(language, 'Open on Website', 'ওয়েবসাইটে দেখুন')}
                                 >
                                   <Eye className="w-3.5 h-3.5" />
@@ -2984,7 +2984,7 @@ export function AdminDashboard() {
                                     defaultType: p.product_type,
                                   })
                                 }
-                                className="text-zinc-600 hover:text-[#0B1A44] inline-flex items-center gap-1"
+                                className="text-zinc-600 hover:text-[#001A73] inline-flex items-center gap-1"
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
                                 <span>{tr(language, 'Edit', 'এডিট')}</span>
@@ -3039,7 +3039,7 @@ export function AdminDashboard() {
                       type="button"
                       disabled={safeProdPage <= 1}
                       onClick={() => setProdPage((p) => Math.max(1, p - 1))}
-                      className="px-2.5 py-1.5 border border-zinc-300 bg-[#F5F7FA] text-zinc-600 hover:border-[#11245C] disabled:opacity-40 inline-flex items-center gap-1"
+                      className="px-2.5 py-1.5 border border-zinc-300 bg-[#F5F7FA] text-zinc-600 hover:border-[#00249C] disabled:opacity-40 inline-flex items-center gap-1"
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
                       <span>{tr(language, 'Prev', 'আগে')}</span>
@@ -3051,7 +3051,7 @@ export function AdminDashboard() {
                       type="button"
                       disabled={safeProdPage >= totalProdPages}
                       onClick={() => setProdPage((p) => Math.min(totalProdPages, p + 1))}
-                      className="px-2.5 py-1.5 border border-zinc-300 bg-[#F5F7FA] text-zinc-600 hover:border-[#11245C] disabled:opacity-40 inline-flex items-center gap-1"
+                      className="px-2.5 py-1.5 border border-zinc-300 bg-[#F5F7FA] text-zinc-600 hover:border-[#00249C] disabled:opacity-40 inline-flex items-center gap-1"
                     >
                       <span>{tr(language, 'Next', 'পরের')}</span>
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -3098,9 +3098,9 @@ export function AdminDashboard() {
                   value={newCategoryName}
                   onChange={(e) => setNewCategoryName(e.target.value)}
                   placeholder={tr(language, 'New category name', 'নতুন ক্যাটাগরির নাম')}
-                  className="flex-1 border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                  className="flex-1 border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                 />
-                <button type="submit" className="px-4 py-2 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold">
+                <button type="submit" className="px-4 py-2 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold">
                   {tr(language, 'Add Category', 'ক্যাটাগরি যোগ করুন')}
                 </button>
               </form>
@@ -3165,7 +3165,7 @@ export function AdminDashboard() {
                 <button
                   type="button"
                   onClick={() => setEditingProduct({ open: true, product: null, defaultType: 'affiliate' })}
-                  className="px-4 py-2 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold"
+                  className="px-4 py-2 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold"
                 >
                   {tr(language, '+ Add Trusted Partner Product', '+ বিশ্বস্ত পার্টনার পণ্য যোগ')}
                 </button>
@@ -3177,7 +3177,7 @@ export function AdminDashboard() {
                 </h3>
                 <div className="overflow-x-auto border border-zinc-200">
                   <table className="w-full text-left">
-                    <thead className="bg-[#F5F7FA] text-[#11245C] border-b border-zinc-200">
+                    <thead className="bg-[#F5F7FA] text-[#00249C] border-b border-zinc-200">
                       <tr>
                         <th className="px-3 py-2">{tr(language, 'Code', 'কোড')}</th>
                         <th className="px-3 py-2">{tr(language, 'Product', 'পণ্য')}</th>
@@ -3236,7 +3236,7 @@ export function AdminDashboard() {
                                     href={p.affiliate_url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-[#11245C] hover:underline inline-flex items-center gap-1 font-mono"
+                                    className="text-[#00249C] hover:underline inline-flex items-center gap-1 font-mono"
                                   >
                                     <span>{tr(language, 'Open Trusted Link', 'বিশ্বস্ত লিংক খুলুন')}</span>
                                     <ExternalLink className="w-3 h-3 shrink-0" />
@@ -3263,7 +3263,7 @@ export function AdminDashboard() {
                                     );
                                   }}
                                   title={getProductDirectUrl(p.id)}
-                                  className="text-[#11245C] hover:text-zinc-900 inline-flex items-center gap-1"
+                                  className="text-[#00249C] hover:text-zinc-900 inline-flex items-center gap-1"
                                 >
                                   <Link2 className="w-3.5 h-3.5" />
                                   <span>{tr(language, 'Ad Link', 'লিংক কপি')}</span>
@@ -3281,7 +3281,7 @@ export function AdminDashboard() {
                                 <button
                                   type="button"
                                   onClick={() => setEditingProduct({ open: true, product: p, defaultType: 'affiliate' })}
-                                  className="text-zinc-600 hover:text-[#0B1A44] inline-flex items-center gap-1"
+                                  className="text-zinc-600 hover:text-[#001A73] inline-flex items-center gap-1"
                                 >
                                   <Edit3 className="w-3.5 h-3.5" />
                                   <span>{tr(language, 'Edit', 'এডিট')}</span>
@@ -3316,7 +3316,7 @@ export function AdminDashboard() {
 
               <div className="overflow-x-auto border border-zinc-200">
                 <table className="w-full text-left">
-                  <thead className="bg-[#F5F7FA] text-[#11245C] border-b border-zinc-200">
+                  <thead className="bg-[#F5F7FA] text-[#00249C] border-b border-zinc-200">
                     <tr>
                       <th className="px-3 py-2">{tr(language, 'Code', 'কোড')}</th>
                       <th className="px-3 py-2">{tr(language, 'Product', 'পণ্য')}</th>
@@ -3335,7 +3335,7 @@ export function AdminDashboard() {
                               href={row.affiliate_url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-[#11245C] hover:underline"
+                              className="text-[#00249C] hover:underline"
                             >
                               {row.affiliate_url}
                             </a>
@@ -3379,12 +3379,12 @@ export function AdminDashboard() {
                     value={orderSearch}
                     onChange={(e) => setOrderSearch(e.target.value)}
                     placeholder={tr(language, 'Search Order ID, customer...', 'অর্ডার আইডি, ক্রেতা খুঁজুন...')}
-                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-1.5 focus:border-[#11245C] focus:outline-none"
+                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-1.5 focus:border-[#00249C] focus:outline-none"
                   />
                   <select
                     value={orderStatusFilter}
                     onChange={(e) => setOrderStatusFilter(e.target.value)}
-                    className="border border-zinc-300 px-3 py-1.5 bg-[#F5F7FA] text-zinc-900 focus:border-[#11245C] focus:outline-none"
+                    className="border border-zinc-300 px-3 py-1.5 bg-[#F5F7FA] text-zinc-900 focus:border-[#00249C] focus:outline-none"
                   >
                     <option value="All" className="bg-white text-zinc-900">{tr(language, 'All Statuses', 'সকল অবস্থা')}</option>
                     {['Pending', 'Confirmed', 'Processing', 'Ready to Ship', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled', 'Returned', 'Refunded'].map((s) => (
@@ -3394,7 +3394,7 @@ export function AdminDashboard() {
                   <button
                     type="button"
                     onClick={exportOrdersCsv}
-                    className="px-3 py-1.5 border border-zinc-300 hover:border-[#11245C] text-zinc-600 hover:text-zinc-900 font-semibold flex items-center gap-1"
+                    className="px-3 py-1.5 border border-zinc-300 hover:border-[#00249C] text-zinc-600 hover:text-zinc-900 font-semibold flex items-center gap-1"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>{tr(language, 'Export CSV', 'সিএসভি ডাউনলোড')}</span>
@@ -3404,7 +3404,7 @@ export function AdminDashboard() {
 
               <div className="overflow-x-auto border border-zinc-200">
                 <table className="w-full text-left">
-                  <thead className="bg-[#F5F7FA] text-[#11245C] border-b border-zinc-200">
+                  <thead className="bg-[#F5F7FA] text-[#00249C] border-b border-zinc-200">
                     <tr>
                       <th className="px-3 py-2">{tr(language, 'Order ID', 'অর্ডার আইডি')}</th>
                       <th className="px-3 py-2">{tr(language, 'Customer', 'ক্রেতা')}</th>
@@ -3426,12 +3426,12 @@ export function AdminDashboard() {
                           {translatePaymentGatewayName(o.payment_method, o.payment_method, language)} ({translatePaymentStatus(o.payment_status, language)})
                         </td>
                         <td className="px-3 py-2.5 font-mono tabular-nums font-semibold text-zinc-900">{formatPrice(o.final_total)}</td>
-                        <td className="px-3 py-2.5 font-semibold text-[#11245C]">{translateOrderStatus(o.order_status, language)}</td>
+                        <td className="px-3 py-2.5 font-semibold text-[#00249C]">{translateOrderStatus(o.order_status, language)}</td>
                         <td className="px-3 py-2.5 text-right">
                           <button
                             type="button"
                             onClick={() => setSelectedOrder(o)}
-                            className="px-3 py-1 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold transition-colors"
+                            className="px-3 py-1 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold transition-colors"
                           >
                             {tr(language, 'Inspect / Update', 'বিস্তারিত / আপডেট')}
                           </button>
@@ -3443,13 +3443,13 @@ export function AdminDashboard() {
               </div>
 
               {selectedOrder && (
-                <div className="border-2 border-[#11245C]/30 p-5 space-y-4 bg-[#F5F7FA] text-zinc-800">
+                <div className="border-2 border-[#00249C]/30 p-5 space-y-4 bg-[#F5F7FA] text-zinc-800">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-semibold font-mono text-zinc-900">
                       {tr(language, 'Manage Order', 'অর্ডার ব্যবস্থাপনা')} {selectedOrder.order_number}
                     </h3>
                     <div className="flex gap-2">
-                      <button type="button" onClick={() => window.print()} className="px-3 py-1 border border-zinc-300 bg-white hover:border-[#11245C] text-zinc-600 hover:text-zinc-900 flex items-center gap-1">
+                      <button type="button" onClick={() => window.print()} className="px-3 py-1 border border-zinc-300 bg-white hover:border-[#00249C] text-zinc-600 hover:text-zinc-900 flex items-center gap-1">
                         <Printer className="w-3.5 h-3.5" />
                         <span>{tr(language, 'Print Invoice', 'ইনভয়েস প্রিন্ট')}</span>
                       </button>
@@ -3462,7 +3462,7 @@ export function AdminDashboard() {
                     <div className="space-y-1.5">
                       <p className="font-semibold text-zinc-900">{tr(language, 'Customer & Delivery Address', 'ক্রেতা ও বিস্তারিত ডেলিভারি ঠিকানা')}</p>
                       <p className="text-zinc-700 font-semibold">
-                        {selectedOrder.customer_name} · <span className="font-mono text-[#11245C]">{selectedOrder.customer_phone}</span>
+                        {selectedOrder.customer_name} · <span className="font-mono text-[#00249C]">{selectedOrder.customer_phone}</span>
                         {selectedOrder.alt_phone ? ` (${tr(language, 'Alt:', 'বিকল্প:')} ${selectedOrder.alt_phone})` : ''}
                       </p>
                       <p className="text-zinc-600 leading-relaxed">
@@ -3484,7 +3484,7 @@ export function AdminDashboard() {
                         </p>
                       )}
                       {selectedOrder.transaction_id && (
-                        <p className="font-mono text-[#11245C] mt-1">
+                        <p className="font-mono text-[#00249C] mt-1">
                           {tr(language, 'Transaction ID:', 'ট্রানজেকশন আইডি:')} {selectedOrder.transaction_id}
                         </p>
                       )}
@@ -3511,7 +3511,7 @@ export function AdminDashboard() {
                         <select
                           value={selectedOrder.order_status}
                           onChange={(e) => setSelectedOrder({ ...selectedOrder, order_status: e.target.value as any })}
-                          className="w-full border border-zinc-300 bg-white text-zinc-900 px-2 py-1.5 focus:border-[#11245C] focus:outline-none"
+                          className="w-full border border-zinc-300 bg-white text-zinc-900 px-2 py-1.5 focus:border-[#00249C] focus:outline-none"
                         >
                           {['Pending', 'Confirmed', 'Processing', 'Ready to Ship', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled', 'Returned', 'Refunded'].map((s) => (
                             <option key={s} value={s} className="bg-white text-zinc-900">{translateOrderStatus(s, language)}</option>
@@ -3523,7 +3523,7 @@ export function AdminDashboard() {
                         <select
                           value={selectedOrder.payment_status}
                           onChange={(e) => setSelectedOrder({ ...selectedOrder, payment_status: e.target.value as any })}
-                          className="w-full border border-zinc-300 bg-white text-zinc-900 px-2 py-1.5 focus:border-[#11245C] focus:outline-none"
+                          className="w-full border border-zinc-300 bg-white text-zinc-900 px-2 py-1.5 focus:border-[#00249C] focus:outline-none"
                         >
                           {['pending', 'verified', 'paid', 'failed', 'refunded'].map((s) => (
                             <option key={s} value={s} className="bg-white text-zinc-900">{translatePaymentStatus(s, language)}</option>
@@ -3537,7 +3537,7 @@ export function AdminDashboard() {
                           onChange={(e) =>
                             setSelectedOrder({ ...selectedOrder, courier_id: e.target.value ? Number(e.target.value) : null })
                           }
-                          className="w-full border border-zinc-300 bg-white text-zinc-900 px-2 py-1.5 focus:border-[#11245C] focus:outline-none"
+                          className="w-full border border-zinc-300 bg-white text-zinc-900 px-2 py-1.5 focus:border-[#00249C] focus:outline-none"
                         >
                           <option value="" className="bg-white text-zinc-900">{tr(language, 'Select Courier', 'কুরিয়ার নির্বাচন করুন')}</option>
                           {shippingData.couriers.map((c) => (
@@ -3553,7 +3553,7 @@ export function AdminDashboard() {
                           type="text"
                           value={selectedOrder.tracking_number}
                           onChange={(e) => setSelectedOrder({ ...selectedOrder, tracking_number: e.target.value })}
-                          className="w-full border border-zinc-300 bg-white text-zinc-900 px-2 py-1.5 font-mono focus:border-[#11245C] focus:outline-none"
+                          className="w-full border border-zinc-300 bg-white text-zinc-900 px-2 py-1.5 font-mono focus:border-[#00249C] focus:outline-none"
                         />
                       </div>
                     </div>
@@ -3571,7 +3571,7 @@ export function AdminDashboard() {
                         await loadAllAdminData();
                       }
                     }}
-                    className="px-5 py-2 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold transition-colors"
+                    className="px-5 py-2 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold transition-colors"
                   >
                     {tr(language, 'Save Order Update', 'অর্ডার আপডেট সংরক্ষণ করুন')}
                   </button>
@@ -3602,7 +3602,7 @@ export function AdminDashboard() {
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                   <div className="rounded-xl border border-zinc-200 bg-[#F5F7FA] p-4">
                     <p className="text-zinc-500 font-medium">{tr(language, 'Total Registered', 'মোট রেজিস্ট্রেশন')}</p>
-                    <p className="text-2xl font-mono tabular-nums font-bold text-[#11245C] mt-1">{totalRegistered}</p>
+                    <p className="text-2xl font-mono tabular-nums font-bold text-[#00249C] mt-1">{totalRegistered}</p>
                     <p className="text-[11px] text-zinc-500 mt-1">
                       {tr(language, `Today: ${registeredTodayCount}`, `আজ নতুন: ${registeredTodayCount}`)}
                     </p>
@@ -3638,7 +3638,7 @@ export function AdminDashboard() {
 
                 <div className="overflow-x-auto border border-zinc-200 rounded-xl">
                   <table className="w-full text-left">
-                    <thead className="bg-[#F5F7FA] text-[#11245C] border-b border-zinc-200">
+                    <thead className="bg-[#F5F7FA] text-[#00249C] border-b border-zinc-200">
                       <tr>
                         <th className="px-3 py-2.5">{tr(language, 'Customer', 'ক্রেতা')}</th>
                         <th className="px-3 py-2.5">{tr(language, 'Contact', 'যোগাযোগ')}</th>
@@ -3681,7 +3681,7 @@ export function AdminDashboard() {
                             <td className="px-3 py-2.5 font-mono text-zinc-600">
                               {c.order_count} {tr(language, 'orders', 'টি অর্ডার')} · {formatPrice(c.total_spent)}
                             </td>
-                            <td className="px-3 py-2.5 uppercase font-semibold text-[#11245C]">
+                            <td className="px-3 py-2.5 uppercase font-semibold text-[#00249C]">
                               {c.status === 'active' ? tr(language, 'Active', 'সক্রিয়') : tr(language, 'Suspended', 'স্থগিত')}
                             </td>
                             <td className="px-3 py-2.5 text-right">
@@ -3696,7 +3696,7 @@ export function AdminDashboard() {
                                   });
                                   await loadAllAdminData();
                                 }}
-                                className="px-3 py-1 rounded-lg border border-zinc-300 text-zinc-600 hover:border-[#11245C] hover:text-zinc-900 transition-colors"
+                                className="px-3 py-1 rounded-lg border border-zinc-300 text-zinc-600 hover:border-[#00249C] hover:text-zinc-900 transition-colors"
                               >
                                 {c.status === 'active' ? tr(language, 'Suspend', 'স্থগিত করুন') : tr(language, 'Activate', 'সক্রিয় করুন')}
                               </button>
@@ -3751,7 +3751,7 @@ export function AdminDashboard() {
                         {translateCountry(z.country, language)} · {translateDistrict(z.district, language)}
                         {z.area ? ` · ${z.area}` : ''}
                       </p>
-                      <p className="font-mono text-[#11245C]">
+                      <p className="font-mono text-[#00249C]">
                         {tr(language, 'Fee:', 'চার্জ:')} {formatPrice(z.base_fee)} · {tr(language, 'Free >', 'ফ্রি >')} {formatPrice(z.free_shipping_threshold)}
                       </p>
                       <p className="text-zinc-500">{translateEstimatedDelivery(z.estimated_days, language)}</p>
@@ -3789,14 +3789,14 @@ export function AdminDashboard() {
                   }}
                   className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-zinc-200"
                 >
-                  <input type="text" required placeholder={tr(language, 'Zone Name', 'জোনের নাম')} value={newZone.name} onChange={(e) => setNewZone({ ...newZone, name: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#11245C] focus:outline-none" />
-                  <input type="text" required placeholder={tr(language, 'Country', 'দেশ')} value={newZone.country} onChange={(e) => setNewZone({ ...newZone, country: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#11245C] focus:outline-none" />
-                  <input type="text" placeholder={tr(language, 'District (optional)', 'জেলা (ঐচ্ছিক)')} value={newZone.district} onChange={(e) => setNewZone({ ...newZone, district: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#11245C] focus:outline-none" />
-                  <input type="text" placeholder={tr(language, 'Area / Upazila (optional)', 'এলাকা / উপজেলা (ঐচ্ছিক)')} value={newZone.area} onChange={(e) => setNewZone({ ...newZone, area: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#11245C] focus:outline-none" />
-                  <input type="number" step="0.01" min="0" placeholder={tr(language, 'Fee USD', 'চার্জ (ডলার)')} value={newZone.base_fee} onChange={(e) => setNewZone({ ...newZone, base_fee: Number(e.target.value) })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#11245C] focus:outline-none" />
-                  <input type="number" step="0.01" min="0" placeholder={tr(language, 'Free Shipping Over ($)', 'ফ্রি ডেলিভারি সীমা ($)')} value={newZone.free_shipping_threshold} onChange={(e) => setNewZone({ ...newZone, free_shipping_threshold: Number(e.target.value) })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#11245C] focus:outline-none" />
-                  <input type="text" placeholder={tr(language, 'Estimated Days', 'সম্ভাব্য সময় (দিন)')} value={newZone.estimated_days} onChange={(e) => setNewZone({ ...newZone, estimated_days: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#11245C] focus:outline-none" />
-                  <button type="submit" className="px-4 py-1.5 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold">
+                  <input type="text" required placeholder={tr(language, 'Zone Name', 'জোনের নাম')} value={newZone.name} onChange={(e) => setNewZone({ ...newZone, name: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#00249C] focus:outline-none" />
+                  <input type="text" required placeholder={tr(language, 'Country', 'দেশ')} value={newZone.country} onChange={(e) => setNewZone({ ...newZone, country: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#00249C] focus:outline-none" />
+                  <input type="text" placeholder={tr(language, 'District (optional)', 'জেলা (ঐচ্ছিক)')} value={newZone.district} onChange={(e) => setNewZone({ ...newZone, district: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#00249C] focus:outline-none" />
+                  <input type="text" placeholder={tr(language, 'Area / Upazila (optional)', 'এলাকা / উপজেলা (ঐচ্ছিক)')} value={newZone.area} onChange={(e) => setNewZone({ ...newZone, area: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#00249C] focus:outline-none" />
+                  <input type="number" step="0.01" min="0" placeholder={tr(language, 'Fee USD', 'চার্জ (ডলার)')} value={newZone.base_fee} onChange={(e) => setNewZone({ ...newZone, base_fee: Number(e.target.value) })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#00249C] focus:outline-none" />
+                  <input type="number" step="0.01" min="0" placeholder={tr(language, 'Free Shipping Over ($)', 'ফ্রি ডেলিভারি সীমা ($)')} value={newZone.free_shipping_threshold} onChange={(e) => setNewZone({ ...newZone, free_shipping_threshold: Number(e.target.value) })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#00249C] focus:outline-none" />
+                  <input type="text" placeholder={tr(language, 'Estimated Days', 'সম্ভাব্য সময় (দিন)')} value={newZone.estimated_days} onChange={(e) => setNewZone({ ...newZone, estimated_days: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#00249C] focus:outline-none" />
+                  <button type="submit" className="px-4 py-1.5 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold">
                     {tr(language, 'Add Zone', 'জোন যোগ করুন')}
                   </button>
                 </form>
@@ -3903,12 +3903,12 @@ export function AdminDashboard() {
                   }}
                   className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-3 border-t border-zinc-200"
                 >
-                  <input type="text" required placeholder={tr(language, 'Courier Name', 'কুরিয়ারের নাম')} value={newCourier.name} onChange={(e) => setNewCourier({ ...newCourier, name: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#11245C] focus:outline-none" />
-                  <input type="text" placeholder={tr(language, 'Contact Phone', 'যোগাযোগের নম্বর')} value={newCourier.contact_phone} onChange={(e) => setNewCourier({ ...newCourier, contact_phone: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#11245C] focus:outline-none" />
-                  <input type="text" placeholder={tr(language, 'Regions', 'অঞ্চল/দেশ')} value={newCourier.supported_regions} onChange={(e) => setNewCourier({ ...newCourier, supported_regions: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#11245C] focus:outline-none" />
-                  <input type="number" step="0.01" min="0" placeholder={tr(language, 'Base Rate USD', 'বেস রেট ($)')} value={newCourier.base_rate} onChange={(e) => setNewCourier({ ...newCourier, base_rate: Number(e.target.value) })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#11245C] focus:outline-none" />
-                  <input type="text" placeholder={tr(language, 'Tracking URL Template', 'ট্র্যাকিং লিংক টেমপ্লেট')} value={newCourier.tracking_url_template} onChange={(e) => setNewCourier({ ...newCourier, tracking_url_template: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#11245C] focus:outline-none" />
-                  <button type="submit" className="px-4 py-1.5 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold">
+                  <input type="text" required placeholder={tr(language, 'Courier Name', 'কুরিয়ারের নাম')} value={newCourier.name} onChange={(e) => setNewCourier({ ...newCourier, name: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#00249C] focus:outline-none" />
+                  <input type="text" placeholder={tr(language, 'Contact Phone', 'যোগাযোগের নম্বর')} value={newCourier.contact_phone} onChange={(e) => setNewCourier({ ...newCourier, contact_phone: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#00249C] focus:outline-none" />
+                  <input type="text" placeholder={tr(language, 'Regions', 'অঞ্চল/দেশ')} value={newCourier.supported_regions} onChange={(e) => setNewCourier({ ...newCourier, supported_regions: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#00249C] focus:outline-none" />
+                  <input type="number" step="0.01" min="0" placeholder={tr(language, 'Base Rate USD', 'বেস রেট ($)')} value={newCourier.base_rate} onChange={(e) => setNewCourier({ ...newCourier, base_rate: Number(e.target.value) })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#00249C] focus:outline-none" />
+                  <input type="text" placeholder={tr(language, 'Tracking URL Template', 'ট্র্যাকিং লিংক টেমপ্লেট')} value={newCourier.tracking_url_template} onChange={(e) => setNewCourier({ ...newCourier, tracking_url_template: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#00249C] focus:outline-none" />
+                  <button type="submit" className="px-4 py-1.5 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold">
                     {tr(language, 'Add Courier', 'কুরিয়ার যোগ করুন')}
                   </button>
                 </form>
@@ -4019,10 +4019,10 @@ export function AdminDashboard() {
                 </div>
 
                 {/* Quick Edit bKash & Nagad Send Money Numbers */}
-                <div className="border border-[#11245C]/25 bg-[#F5F7FA] p-4 space-y-3">
+                <div className="border border-[#00249C]/25 bg-[#F5F7FA] p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h3 className="text-sm font-semibold text-[#11245C]">
+                      <h3 className="text-sm font-semibold text-[#00249C]">
                         {tr(language, 'Edit Payment Numbers (bKash & Nagad)', 'পেমেন্ট নম্বর এডিট করুন (বিকাশ ও নগদ)')}
                       </h3>
                       <p className="text-[11px] text-zinc-600">
@@ -4070,13 +4070,13 @@ export function AdminDashboard() {
                                   value={quickEditPayNum}
                                   onChange={(e) => setQuickEditPayNum(e.target.value)}
                                   placeholder="01360054377"
-                                  className="w-full border border-[#11245C] bg-white text-zinc-900 px-3 py-2 font-mono text-base font-semibold tracking-wider focus:outline-none"
+                                  className="w-full border border-[#00249C] bg-white text-zinc-900 px-3 py-2 font-mono text-base font-semibold tracking-wider focus:outline-none"
                                 />
                                 <div className="flex gap-2">
                                   <button
                                     type="submit"
                                     disabled={isBusy}
-                                    className="flex-1 px-3 py-2 bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-50 text-white font-semibold transition-colors"
+                                    className="flex-1 px-3 py-2 bg-[#00249C] hover:bg-[#001A73] disabled:opacity-50 text-white font-semibold transition-colors"
                                   >
                                     {isBusy
                                       ? tr(language, 'Saving...', 'সেভ হচ্ছে...')
@@ -4103,7 +4103,7 @@ export function AdminDashboard() {
                                     setQuickEditPayGw(gw.gateway as 'bkash' | 'nagad');
                                     setQuickEditPayNum(gw.merchant_number || '');
                                   }}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold transition-colors shrink-0"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold transition-colors shrink-0"
                                 >
                                   <Edit3 className="w-3.5 h-3.5" />
                                   <span>{tr(language, 'Edit Number', 'নম্বর এডিট')}</span>
@@ -4147,7 +4147,7 @@ export function AdminDashboard() {
                                 };
                               })
                             }
-                            className="accent-[#11245C]"
+                            className="accent-[#00249C]"
                           />
                           <span>{tr(language, 'Enabled', 'চালু')}</span>
                         </label>
@@ -4167,7 +4167,7 @@ export function AdminDashboard() {
                                   };
                                 })
                               }
-                              className="accent-[#11245C]"
+                              className="accent-[#00249C]"
                             />
                             <span>{tr(language, 'Sandbox Mode', 'টেস্ট / স্যান্ডবক্স মোড')}</span>
                           </label>
@@ -4196,7 +4196,7 @@ export function AdminDashboard() {
                                 };
                               });
                             }}
-                            className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-2.5 py-2 font-mono text-sm focus:border-[#11245C] focus:outline-none"
+                            className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-2.5 py-2 font-mono text-sm focus:border-[#00249C] focus:outline-none"
                           />
                         </div>
                       )}
@@ -4214,13 +4214,13 @@ export function AdminDashboard() {
                             };
                           })
                         }
-                        className="w-full border border-zinc-300 bg-white text-zinc-900 px-2 py-1.5 focus:border-[#11245C] focus:outline-none"
+                        className="w-full border border-zinc-300 bg-white text-zinc-900 px-2 py-1.5 focus:border-[#00249C] focus:outline-none"
                       />
                       <button
                         type="button"
                         disabled={savingPayGw === gw.gateway}
                         onClick={() => void saveGatewaySettings(gw)}
-                        className="px-4 py-1.5 bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-50 text-white font-semibold transition-colors"
+                        className="px-4 py-1.5 bg-[#00249C] hover:bg-[#001A73] disabled:opacity-50 text-white font-semibold transition-colors"
                       >
                         {savingPayGw === gw.gateway
                           ? tr(language, 'Saving...', 'সংরক্ষণ হচ্ছে...')
@@ -4237,7 +4237,7 @@ export function AdminDashboard() {
                 </h3>
                 <div className="overflow-x-auto border border-zinc-200">
                   <table className="w-full text-left">
-                    <thead className="bg-[#F5F7FA] text-[#11245C] border-b border-zinc-200">
+                    <thead className="bg-[#F5F7FA] text-[#00249C] border-b border-zinc-200">
                       <tr>
                         <th className="px-3 py-2">{tr(language, 'Order', 'অর্ডার')}</th>
                         <th className="px-3 py-2">{tr(language, 'Gateway', 'মাধ্যম')}</th>
@@ -4261,7 +4261,7 @@ export function AdminDashboard() {
                             {r.transaction_id || tr(language, 'COD', 'ক্যাশ অন ডেলিভারি')}
                           </td>
                           <td className="px-3 py-2 font-mono text-zinc-900">{formatPrice(r.amount)}</td>
-                          <td className="px-3 py-2 uppercase font-semibold text-[#11245C]">{translatePaymentStatus(r.status, language)}</td>
+                          <td className="px-3 py-2 uppercase font-semibold text-[#00249C]">{translatePaymentStatus(r.status, language)}</td>
                           <td className="px-3 py-2 space-y-1 min-w-[200px]">
                             {canCheck ? (
                               <>
@@ -4303,7 +4303,7 @@ export function AdminDashboard() {
                                       setTrxCheckBusyId(null);
                                     }
                                   }}
-                                  className="px-2.5 py-1 bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-50 text-white text-[11px] font-semibold"
+                                  className="px-2.5 py-1 bg-[#00249C] hover:bg-[#001A73] disabled:opacity-50 text-white text-[11px] font-semibold"
                                 >
                                   {trxCheckBusyId === r.id
                                     ? tr(language, 'Checking...', 'যাচাই হচ্ছে...')
@@ -4367,17 +4367,17 @@ export function AdminDashboard() {
                 }}
                 className="grid grid-cols-2 sm:grid-cols-4 gap-3"
               >
-                <input type="text" required placeholder={tr(language, 'Code (e.g. NEXA10)', 'কুপন কোড (যেমন: ১০% ছাড়ের কোড)')} value={newCoupon.code} onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono uppercase focus:border-[#11245C] focus:outline-none" />
-                <select value={newCoupon.discount_type} onChange={(e) => setNewCoupon({ ...newCoupon, discount_type: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#11245C] focus:outline-none">
+                <input type="text" required placeholder={tr(language, 'Code (e.g. NEXA10)', 'কুপন কোড (যেমন: ১০% ছাড়ের কোড)')} value={newCoupon.code} onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono uppercase focus:border-[#00249C] focus:outline-none" />
+                <select value={newCoupon.discount_type} onChange={(e) => setNewCoupon({ ...newCoupon, discount_type: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#00249C] focus:outline-none">
                   <option value="percentage" className="bg-white text-zinc-900">{tr(language, 'Percentage (%)', 'শতাংশ (%)')}</option>
                   <option value="fixed" className="bg-white text-zinc-900">{tr(language, 'Fixed Amount ($)', 'নির্দিষ্ট পরিমাণ ($)')}</option>
                 </select>
-                <input type="number" required placeholder={tr(language, 'Value', 'ছাড়ের মান')} value={newCoupon.discount_value} onChange={(e) => setNewCoupon({ ...newCoupon, discount_value: Number(e.target.value) })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#11245C] focus:outline-none" />
-                <input type="number" placeholder={tr(language, 'Min Order ($)', 'সর্বনিম্ন অর্ডার ($)')} value={newCoupon.min_order_value} onChange={(e) => setNewCoupon({ ...newCoupon, min_order_value: Number(e.target.value) })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#11245C] focus:outline-none" />
-                <input type="number" placeholder={tr(language, 'Max Uses', 'সর্বোচ্চ ব্যবহার')} value={newCoupon.max_uses} onChange={(e) => setNewCoupon({ ...newCoupon, max_uses: Number(e.target.value) })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#11245C] focus:outline-none" />
-                <input type="date" value={newCoupon.expires_at} onChange={(e) => setNewCoupon({ ...newCoupon, expires_at: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#11245C] focus:outline-none" />
-                <input type="text" placeholder={tr(language, 'Campaign Name', 'ক্যাম্পেইনের নাম')} value={newCoupon.campaign_name} onChange={(e) => setNewCoupon({ ...newCoupon, campaign_name: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none" />
-                <button type="submit" className="bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold px-4 py-2 transition-colors">
+                <input type="number" required placeholder={tr(language, 'Value', 'ছাড়ের মান')} value={newCoupon.discount_value} onChange={(e) => setNewCoupon({ ...newCoupon, discount_value: Number(e.target.value) })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#00249C] focus:outline-none" />
+                <input type="number" placeholder={tr(language, 'Min Order ($)', 'সর্বনিম্ন অর্ডার ($)')} value={newCoupon.min_order_value} onChange={(e) => setNewCoupon({ ...newCoupon, min_order_value: Number(e.target.value) })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#00249C] focus:outline-none" />
+                <input type="number" placeholder={tr(language, 'Max Uses', 'সর্বোচ্চ ব্যবহার')} value={newCoupon.max_uses} onChange={(e) => setNewCoupon({ ...newCoupon, max_uses: Number(e.target.value) })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#00249C] focus:outline-none" />
+                <input type="date" value={newCoupon.expires_at} onChange={(e) => setNewCoupon({ ...newCoupon, expires_at: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#00249C] focus:outline-none" />
+                <input type="text" placeholder={tr(language, 'Campaign Name', 'ক্যাম্পেইনের নাম')} value={newCoupon.campaign_name} onChange={(e) => setNewCoupon({ ...newCoupon, campaign_name: e.target.value })} className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none" />
+                <button type="submit" className="bg-[#00249C] hover:bg-[#001A73] text-white font-semibold px-4 py-2 transition-colors">
                   {tr(language, 'Create Coupon', 'কুপন তৈরি করুন')}
                 </button>
               </form>
@@ -4386,7 +4386,7 @@ export function AdminDashboard() {
                 {coupons.map((cp) => (
                   <div key={cp.id} className="border border-zinc-200 bg-[#F5F7FA] p-3 flex items-center justify-between">
                     <div>
-                      <span className="font-mono font-semibold text-sm text-[#11245C]">{cp.code}</span>
+                      <span className="font-mono font-semibold text-sm text-[#00249C]">{cp.code}</span>
                       <span className="ml-3 text-zinc-600">
                         {cp.discount_type === 'percentage'
                           ? `${cp.discount_value}% ${tr(language, 'off', 'ছাড়')}`
@@ -4438,7 +4438,7 @@ export function AdminDashboard() {
                   <div key={r.id} className="border border-zinc-200 bg-[#F5F7FA] p-4 space-y-2">
                     <div className="flex justify-between">
                       <span className="font-semibold text-zinc-900">{r.author_name} — {r.product_name}</span>
-                      <span className="uppercase font-mono text-[#11245C]">
+                      <span className="uppercase font-mono text-[#00249C]">
                         {r.status === 'approved'
                           ? tr(language, 'Approved', 'অনুমোদিত')
                           : r.status === 'rejected'
@@ -4463,7 +4463,7 @@ export function AdminDashboard() {
                             showToast(tr(language, 'Failed to approve review', 'রিভিউ অনুমোদন করা যায়নি'), 'error');
                           }
                         }}
-                        className="px-3 py-1 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold"
+                        className="px-3 py-1 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold"
                       >
                         {tr(language, 'Approve', 'অনুমোদন করুন')}
                       </button>
@@ -4547,14 +4547,14 @@ export function AdminDashboard() {
                         value={siteForm.facebook_url}
                         onChange={(e) => setSiteForm({ ...siteForm, facebook_url: e.target.value })}
                         placeholder="https://facebook.com/..."
-                        className="flex-1 border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 font-mono focus:border-[#11245C] focus:outline-none"
+                        className="flex-1 border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 font-mono focus:border-[#00249C] focus:outline-none"
                       />
                       {siteForm.facebook_url && (
                         <a
                           href={siteForm.facebook_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-3 py-2 border border-zinc-300 text-zinc-600 hover:border-[#11245C] hover:text-zinc-900 font-semibold"
+                          className="px-3 py-2 border border-zinc-300 text-zinc-600 hover:border-[#00249C] hover:text-zinc-900 font-semibold"
                         >
                           {tr(language, 'Test', 'পরীক্ষা')}
                         </a>
@@ -4571,14 +4571,14 @@ export function AdminDashboard() {
                         value={siteForm.youtube_url}
                         onChange={(e) => setSiteForm({ ...siteForm, youtube_url: e.target.value })}
                         placeholder="https://youtube.com/..."
-                        className="flex-1 border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 font-mono focus:border-[#11245C] focus:outline-none"
+                        className="flex-1 border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 font-mono focus:border-[#00249C] focus:outline-none"
                       />
                       {siteForm.youtube_url && (
                         <a
                           href={siteForm.youtube_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-3 py-2 border border-zinc-300 text-zinc-600 hover:border-[#11245C] hover:text-zinc-900 font-semibold"
+                          className="px-3 py-2 border border-zinc-300 text-zinc-600 hover:border-[#00249C] hover:text-zinc-900 font-semibold"
                         >
                           {tr(language, 'Test', 'পরীক্ষা')}
                         </a>
@@ -4595,14 +4595,14 @@ export function AdminDashboard() {
                         value={siteForm.telegram_channel_url}
                         onChange={(e) => setSiteForm({ ...siteForm, telegram_channel_url: e.target.value })}
                         placeholder="https://t.me/..."
-                        className="flex-1 border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 font-mono focus:border-[#11245C] focus:outline-none"
+                        className="flex-1 border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 font-mono focus:border-[#00249C] focus:outline-none"
                       />
                       {siteForm.telegram_channel_url && (
                         <a
                           href={siteForm.telegram_channel_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-3 py-2 border border-zinc-300 text-zinc-600 hover:border-[#11245C] hover:text-zinc-900 font-semibold"
+                          className="px-3 py-2 border border-zinc-300 text-zinc-600 hover:border-[#00249C] hover:text-zinc-900 font-semibold"
                         >
                           {tr(language, 'Test', 'পরীক্ষা')}
                         </a>
@@ -4619,14 +4619,14 @@ export function AdminDashboard() {
                         value={siteForm.instagram_url}
                         onChange={(e) => setSiteForm({ ...siteForm, instagram_url: e.target.value })}
                         placeholder="https://instagram.com/..."
-                        className="flex-1 border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 font-mono focus:border-[#11245C] focus:outline-none"
+                        className="flex-1 border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 font-mono focus:border-[#00249C] focus:outline-none"
                       />
                       {siteForm.instagram_url && (
                         <a
                           href={siteForm.instagram_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-3 py-2 border border-zinc-300 text-zinc-600 hover:border-[#11245C] hover:text-zinc-900 font-semibold"
+                          className="px-3 py-2 border border-zinc-300 text-zinc-600 hover:border-[#00249C] hover:text-zinc-900 font-semibold"
                         >
                           {tr(language, 'Test', 'পরীক্ষা')}
                         </a>
@@ -4643,14 +4643,14 @@ export function AdminDashboard() {
                         value={siteForm.telegram_support_url}
                         onChange={(e) => setSiteForm({ ...siteForm, telegram_support_url: e.target.value })}
                         placeholder="https://t.me/..."
-                        className="flex-1 border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 font-mono focus:border-[#11245C] focus:outline-none"
+                        className="flex-1 border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 font-mono focus:border-[#00249C] focus:outline-none"
                       />
                       {siteForm.telegram_support_url && (
                         <a
                           href={siteForm.telegram_support_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-3 py-2 border border-zinc-300 text-zinc-600 hover:border-[#11245C] hover:text-zinc-900 font-semibold"
+                          className="px-3 py-2 border border-zinc-300 text-zinc-600 hover:border-[#00249C] hover:text-zinc-900 font-semibold"
                         >
                           {tr(language, 'Test', 'পরীক্ষা')}
                         </a>
@@ -4665,7 +4665,7 @@ export function AdminDashboard() {
                       type="text"
                       value={siteForm.telegram_support_username}
                       onChange={(e) => setSiteForm({ ...siteForm, telegram_support_username: e.target.value })}
-                      className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 font-mono focus:border-[#11245C] focus:outline-none"
+                      className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 font-mono focus:border-[#00249C] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -4678,7 +4678,7 @@ export function AdminDashboard() {
                     rows={2}
                     value={siteForm.telegram_support_instructions}
                     onChange={(e) => setSiteForm({ ...siteForm, telegram_support_instructions: e.target.value })}
-                    className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
 
@@ -4714,7 +4714,7 @@ export function AdminDashboard() {
                               telegram_alerts: { ...siteForm.telegram_alerts, [k]: e.target.checked },
                             })
                           }
-                          className="accent-[#11245C]"
+                          className="accent-[#00249C]"
                         />
                         <span>{label}</span>
                       </label>
@@ -4747,14 +4747,14 @@ export function AdminDashboard() {
                         res.ok ? 'success' : 'error'
                       );
                     }}
-                    className="px-3 py-1.5 border border-zinc-300 text-zinc-600 hover:border-[#11245C] hover:text-zinc-900 inline-flex items-center gap-1.5"
+                    className="px-3 py-1.5 border border-zinc-300 text-zinc-600 hover:border-[#00249C] hover:text-zinc-900 inline-flex items-center gap-1.5"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>{tr(language, 'Send Test Telegram Alert', 'টেস্ট টেলিগ্রাম সতর্কতা পাঠান')}</span>
                   </button>
                 </div>
 
-                <button type="submit" className="px-6 py-2.5 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold">
+                <button type="submit" className="px-6 py-2.5 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold">
                   {tr(language, 'Save Social & Telegram Links', 'সোশ্যাল ও টেলিগ্রাম লিংক সংরক্ষণ করুন')}
                 </button>
               </form>
@@ -4794,35 +4794,35 @@ export function AdminDashboard() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block font-medium text-zinc-600 mb-1">{tr(language, 'Brand Name', 'ব্র্যান্ডের নাম')}</label>
-                    <input type="text" value={siteForm.brand_name} onChange={(e) => setSiteForm({ ...siteForm, brand_name: e.target.value })} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#11245C] focus:outline-none" />
+                    <input type="text" value={siteForm.brand_name} onChange={(e) => setSiteForm({ ...siteForm, brand_name: e.target.value })} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#00249C] focus:outline-none" />
                   </div>
                   <div>
                     <label className="block font-medium text-zinc-600 mb-1">{tr(language, 'Main Headline / Tagline', 'মূল শিরোনাম / ট্যাগলাইন')}</label>
-                    <input type="text" value={siteForm.tagline} onChange={(e) => setSiteForm({ ...siteForm, tagline: e.target.value })} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#11245C] focus:outline-none" />
+                    <input type="text" value={siteForm.tagline} onChange={(e) => setSiteForm({ ...siteForm, tagline: e.target.value })} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#00249C] focus:outline-none" />
                   </div>
                   <div>
                     <label className="block font-medium text-zinc-600 mb-1">{tr(language, 'Logo Slogan', 'লোগো স্লোগান')}</label>
-                    <input type="text" value={siteForm.logo_slogan || 'SHOP • DISCOVER • ENJOY'} onChange={(e) => setSiteForm({ ...siteForm, logo_slogan: e.target.value })} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#11245C] focus:outline-none" />
+                    <input type="text" value={siteForm.logo_slogan || 'SHOP • DISCOVER • ENJOY'} onChange={(e) => setSiteForm({ ...siteForm, logo_slogan: e.target.value })} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#00249C] focus:outline-none" />
                   </div>
                   <div>
                     <label className="block font-medium text-zinc-600 mb-1">{tr(language, 'Custom Header Logo URL (Optional)', 'কাস্টম লোগো লিংক (ঐচ্ছিক)')}</label>
-                    <input type="text" value={siteForm.logo_url || ''} onChange={(e) => setSiteForm({ ...siteForm, logo_url: e.target.value })} placeholder={tr(language, 'Leave blank to use default app icon', 'খালি রাখলে ডিফল্ট শপিং লোগো দেখাবে')} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#11245C] focus:outline-none" />
+                    <input type="text" value={siteForm.logo_url || ''} onChange={(e) => setSiteForm({ ...siteForm, logo_url: e.target.value })} placeholder={tr(language, 'Leave blank to use default app icon', 'খালি রাখলে ডিফল্ট শপিং লোগো দেখাবে')} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#00249C] focus:outline-none" />
                   </div>
                   <div>
                     <label className="block font-medium text-zinc-600 mb-1">{tr(language, 'Hero Title', 'হিরো ব্যানার শিরোনাম')}</label>
-                    <input type="text" value={siteForm.hero_title} onChange={(e) => setSiteForm({ ...siteForm, hero_title: e.target.value })} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#11245C] focus:outline-none" />
+                    <input type="text" value={siteForm.hero_title} onChange={(e) => setSiteForm({ ...siteForm, hero_title: e.target.value })} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#00249C] focus:outline-none" />
                   </div>
                   <div>
                     <label className="block font-medium text-zinc-600 mb-1">{tr(language, 'Hero Button Text', 'হিরো বাটনের লেখা')}</label>
-                    <input type="text" value={siteForm.hero_cta_text || ''} onChange={(e) => setSiteForm({ ...siteForm, hero_cta_text: e.target.value })} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#11245C] focus:outline-none" />
+                    <input type="text" value={siteForm.hero_cta_text || ''} onChange={(e) => setSiteForm({ ...siteForm, hero_cta_text: e.target.value })} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#00249C] focus:outline-none" />
                   </div>
                   <div className="sm:col-span-2">
                     <label className="block font-medium text-zinc-600 mb-1">{tr(language, 'Hero Subtitle', 'হিরো উপ-শিরোনাম')}</label>
-                    <textarea rows={2} value={siteForm.hero_subtitle || ''} onChange={(e) => setSiteForm({ ...siteForm, hero_subtitle: e.target.value })} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#11245C] focus:outline-none" />
+                    <textarea rows={2} value={siteForm.hero_subtitle || ''} onChange={(e) => setSiteForm({ ...siteForm, hero_subtitle: e.target.value })} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#00249C] focus:outline-none" />
                   </div>
                   <div className="sm:col-span-2">
                     <label className="block font-medium text-zinc-600 mb-1">{tr(language, 'Custom Hero Banner Image URL (Optional)', 'হিরো ব্যানার ছবির লিংক (ঐচ্ছিক)')}</label>
-                    <input type="text" value={siteForm.hero_image || ''} onChange={(e) => setSiteForm({ ...siteForm, hero_image: e.target.value })} placeholder={tr(language, 'Permanent ordering-to-delivery story video is active on homepage', 'মূল পেজে স্থায়ী অর্ডার ও ডেলিভারি ভিডিও চালু আছে')} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#11245C] focus:outline-none" />
+                    <input type="text" value={siteForm.hero_image || ''} onChange={(e) => setSiteForm({ ...siteForm, hero_image: e.target.value })} placeholder={tr(language, 'Permanent ordering-to-delivery story video is active on homepage', 'মূল পেজে স্থায়ী অর্ডার ও ডেলিভারি ভিডিও চালু আছে')} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#00249C] focus:outline-none" />
                   </div>
                   <div>
                     <div className="flex items-center justify-between mb-1">
@@ -4832,20 +4832,20 @@ export function AdminDashboard() {
                           type="checkbox"
                           checked={Boolean(siteForm.promo_banner_enabled)}
                           onChange={(e) => setSiteForm({ ...siteForm, promo_banner_enabled: e.target.checked })}
-                          className="accent-[#11245C]"
+                          className="accent-[#00249C]"
                         />
                         <span>{tr(language, 'Show Banner', 'ব্যানার দেখান')}</span>
                       </label>
                     </div>
-                    <input type="text" value={siteForm.promo_banner_text} onChange={(e) => setSiteForm({ ...siteForm, promo_banner_text: e.target.value })} placeholder={tr(language, 'e.g. Free delivery on orders over $100', 'যেমন: নির্দিষ্ট অর্ডারে ফ্রি ডেলিভারি চলছে')} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none" />
+                    <input type="text" value={siteForm.promo_banner_text} onChange={(e) => setSiteForm({ ...siteForm, promo_banner_text: e.target.value })} placeholder={tr(language, 'e.g. Free delivery on orders over $100', 'যেমন: নির্দিষ্ট অর্ডারে ফ্রি ডেলিভারি চলছে')} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none" />
                   </div>
                   <div>
                     <label className="block font-medium text-zinc-600 mb-1">{tr(language, 'Contact Email', 'যোগাযোগের ইমেইল')}</label>
-                    <input type="email" value={siteForm.contact_email} onChange={(e) => setSiteForm({ ...siteForm, contact_email: e.target.value })} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#11245C] focus:outline-none" />
+                    <input type="email" value={siteForm.contact_email} onChange={(e) => setSiteForm({ ...siteForm, contact_email: e.target.value })} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#00249C] focus:outline-none" />
                   </div>
                   <div>
                     <label className="block font-medium text-zinc-600 mb-1">{tr(language, 'Business Location / Address', 'ব্যবসার ঠিকানা')}</label>
-                    <input type="text" value={siteForm.business_address} onChange={(e) => setSiteForm({ ...siteForm, business_address: e.target.value })} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#11245C] focus:outline-none" />
+                    <input type="text" value={siteForm.business_address} onChange={(e) => setSiteForm({ ...siteForm, business_address: e.target.value })} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#00249C] focus:outline-none" />
                   </div>
                   <div>
                     <label className="block font-medium text-zinc-600 mb-1">
@@ -4859,7 +4859,7 @@ export function AdminDashboard() {
                           customer_download_buyers_only: e.target.value !== 'public',
                         })
                       }
-                      className="w-full border border-zinc-300 px-3 py-2 bg-[#F5F7FA] text-zinc-900 focus:border-[#11245C] focus:outline-none"
+                      className="w-full border border-zinc-300 px-3 py-2 bg-[#F5F7FA] text-zinc-900 focus:border-[#00249C] focus:outline-none"
                     >
                       <option value="buyers_only" className="bg-white text-zinc-900">
                         {tr(language, 'Buyers Only (Visible only after product purchase)', 'শুধু ক্রেতাদের জন্য (পণ্য কেনার পর দেখা যাবে)')}
@@ -4883,9 +4883,9 @@ export function AdminDashboard() {
                           'https://... or upload your signed .apk file directly using the button →',
                           'ডানপাশের বাটন দিয়ে সরাসরি .apk ফাইল আপলোড করুন অথবা লিংক দিন'
                         )}
-                        className="flex-1 border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#11245C] focus:outline-none"
+                        className="flex-1 border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#00249C] focus:outline-none"
                       />
-                      <label className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#11245C] hover:bg-[#0B1A44] text-white text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 transition-colors">
+                      <label className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#00249C] hover:bg-[#001A73] text-white text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 transition-colors">
                         <Upload className="w-3.5 h-3.5" />
                         <span>
                           {apkUploading
@@ -4904,20 +4904,20 @@ export function AdminDashboard() {
                   </div>
                   <div>
                     <label className="block font-medium text-zinc-600 mb-1">{tr(language, 'SEO Page Title', 'এসইও শিরোনাম')}</label>
-                    <input type="text" value={siteForm.seo_title || ''} onChange={(e) => setSiteForm({ ...siteForm, seo_title: e.target.value })} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#11245C] focus:outline-none" />
+                    <input type="text" value={siteForm.seo_title || ''} onChange={(e) => setSiteForm({ ...siteForm, seo_title: e.target.value })} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#00249C] focus:outline-none" />
                   </div>
                   <div>
                     <label className="block font-medium text-zinc-600 mb-1">{tr(language, 'SEO Keywords', 'এসইও কীওয়ার্ডসমূহ')}</label>
-                    <input type="text" value={siteForm.seo_keywords || ''} onChange={(e) => setSiteForm({ ...siteForm, seo_keywords: e.target.value })} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#11245C] focus:outline-none" />
+                    <input type="text" value={siteForm.seo_keywords || ''} onChange={(e) => setSiteForm({ ...siteForm, seo_keywords: e.target.value })} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#00249C] focus:outline-none" />
                   </div>
                   <div className="sm:col-span-2">
                     <label className="block font-medium text-zinc-600 mb-1">{tr(language, 'SEO Meta Description', 'এসইও বিবরণ')}</label>
-                    <textarea rows={2} value={siteForm.seo_description || ''} onChange={(e) => setSiteForm({ ...siteForm, seo_description: e.target.value })} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#11245C] focus:outline-none" />
+                    <textarea rows={2} value={siteForm.seo_description || ''} onChange={(e) => setSiteForm({ ...siteForm, seo_description: e.target.value })} className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#00249C] focus:outline-none" />
                   </div>
                 </div>
 
                 <details className="border border-zinc-200 bg-[#F5F7FA] p-4 space-y-3">
-                  <summary className="cursor-pointer font-semibold text-[#11245C] select-none">
+                  <summary className="cursor-pointer font-semibold text-[#00249C] select-none">
                     {tr(language, 'Store Policies, About Story & Disclosures (Click to Edit)', 'স্টোর নীতিমালা, পরিচিতি ও শর্তাবলি (সম্পাদনা করতে ক্লিক করুন)')}
                   </summary>
                   <div className="grid grid-cols-1 gap-3 pt-2">
@@ -4938,14 +4938,14 @@ export function AdminDashboard() {
                           rows={2}
                           value={siteForm[fieldKey] || ''}
                           onChange={(e) => setSiteForm({ ...siteForm, [fieldKey]: e.target.value })}
-                          className="w-full border border-zinc-300 bg-white text-zinc-900 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                          className="w-full border border-zinc-300 bg-white text-zinc-900 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                         />
                       </div>
                     ))}
                   </div>
                 </details>
 
-                <button type="submit" className="px-6 py-2.5 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold transition-colors">
+                <button type="submit" className="px-6 py-2.5 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold transition-colors">
                   {tr(language, 'Save Website Settings', 'ওয়েবসাইট সেটিংস সংরক্ষণ করুন')}
                 </button>
               </form>
@@ -4990,7 +4990,7 @@ export function AdminDashboard() {
                       required
                       value={credForm.currentPasscode}
                       onChange={(e) => setCredForm({ ...credForm, currentPasscode: e.target.value })}
-                      className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                      className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                     />
                   </div>
                   <div>
@@ -5002,7 +5002,7 @@ export function AdminDashboard() {
                       value={credForm.newUsername}
                       onChange={(e) => setCredForm({ ...credForm, newUsername: e.target.value })}
                       placeholder={tr(language, 'Leave blank to keep current', 'অপরিবর্তিত রাখতে খালি রাখুন')}
-                      className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                      className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                     />
                   </div>
                   <div>
@@ -5015,7 +5015,7 @@ export function AdminDashboard() {
                       value={credForm.newPasscode}
                       onChange={(e) => setCredForm({ ...credForm, newPasscode: e.target.value })}
                       placeholder={tr(language, 'Leave blank to keep current', 'অপরিবর্তিত রাখতে খালি রাখুন')}
-                      className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                      className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                     />
                   </div>
                   <div>
@@ -5028,20 +5028,20 @@ export function AdminDashboard() {
                       value={credForm.newGmail}
                       onChange={(e) => setCredForm({ ...credForm, newGmail: e.target.value })}
                       placeholder={tr(language, 'Leave blank to keep hidden Gmail', 'বর্তমান গোপন জিমেইল রাখতে খালি রাখুন')}
-                      className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                      className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                     />
                   </div>
                 </div>
-                <button type="submit" disabled={credBusy} className="px-5 py-2 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold transition-colors">
+                <button type="submit" disabled={credBusy} className="px-5 py-2 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold transition-colors">
                   {credBusy ? tr(language, 'Updating...', 'আপডেট হচ্ছে...') : tr(language, 'Update Admin Credentials', 'অ্যাডমিন তথ্য আপডেট করুন')}
                 </button>
               </form>
 
               {/* Admin Login Verification Mode & Brevo Gmail OTP Management */}
-              <div className="bg-white border border-[#11245C]/25 p-6 space-y-5">
+              <div className="bg-white border border-[#00249C]/25 p-6 space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-2 text-[#11245C]">
+                    <div className="flex items-center gap-2 text-[#00249C]">
                       <ShieldCheck className="w-5 h-5" />
                       <h3 className="text-sm font-semibold text-zinc-900">
                         {tr(
@@ -5060,7 +5060,7 @@ export function AdminDashboard() {
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] font-mono px-2.5 py-1 border border-[#11245C]/40 bg-[#11245C]/5 text-[#11245C]">
+                    <span className="text-[11px] font-mono px-2.5 py-1 border border-[#00249C]/40 bg-[#00249C]/5 text-[#00249C]">
                       {securitySummary?.loginMode === 'brevo_otp'
                         ? tr(language, 'Mode: 4-Step Brevo OTP', 'পদ্ধতি: ৪-ধাপ ব্রেভো ওটিপি')
                         : securitySummary?.loginMode === 'secret_code'
@@ -5084,7 +5084,7 @@ export function AdminDashboard() {
                     </span>
                     <span className="text-[11px] font-mono px-2.5 py-1 border border-zinc-300 bg-[#F5F7FA] text-zinc-600">
                       {tr(language, 'Unused Recovery Codes:', 'অব্যবহৃত রিকভারি কোড:')}{' '}
-                      <strong className="text-[#11245C]">{securitySummary?.unusedRecoveryCodesCount ?? 0}</strong>
+                      <strong className="text-[#00249C]">{securitySummary?.unusedRecoveryCodesCount ?? 0}</strong>
                     </span>
                   </div>
                 </div>
@@ -5107,7 +5107,7 @@ export function AdminDashboard() {
                             loginMode: e.target.value as 'password_gmail' | 'brevo_otp' | 'secret_code',
                           })
                         }
-                        className="w-full border border-zinc-300 bg-white text-zinc-900 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                        className="w-full border border-zinc-300 bg-white text-zinc-900 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                       >
                         <option value="password_gmail" className="bg-white text-zinc-900">
                           {tr(language, 'Password + Registered Gmail (3 Steps, No Email OTP)', 'পাসওয়ার্ড + জিমেইল (৩ ধাপ, ইমেইল কোড ছাড়া)')}
@@ -5133,7 +5133,7 @@ export function AdminDashboard() {
                             ? tr(language, 'Leave blank to keep saved passcode', 'আগের কোড রাখতে খালি রাখুন')
                             : tr(language, 'Min 4 chars (required for Secret Mode)', 'কমপক্ষে ৪ অক্ষর লিখুন')
                         }
-                        className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                        className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                       />
                     </div>
                     <div>
@@ -5146,7 +5146,7 @@ export function AdminDashboard() {
                         value={modeForm.currentPasscode}
                         onChange={(e) => setModeForm({ ...modeForm, currentPasscode: e.target.value })}
                         placeholder={tr(language, 'Required to update mode', 'আপডেট করতে পাসওয়ার্ড দিন')}
-                        className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                        className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                       />
                     </div>
                   </div>
@@ -5154,7 +5154,7 @@ export function AdminDashboard() {
                     <button
                       type="submit"
                       disabled={modeSaving}
-                      className="px-4 py-2 bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-50 text-white text-xs font-semibold transition-colors"
+                      className="px-4 py-2 bg-[#00249C] hover:bg-[#001A73] disabled:opacity-50 text-white text-xs font-semibold transition-colors"
                     >
                       {modeSaving
                         ? tr(language, 'Saving Mode...', 'সংরক্ষণ হচ্ছে...')
@@ -5170,7 +5170,7 @@ export function AdminDashboard() {
                       {tr(language, 'Configure Brevo API Key & Verified Sender Gmail', 'ব্রেভো এপিআই কী এবং যাচাইকৃত প্রেরক জিমেইল সেট করুন')}
                     </p>
                     {securitySummary?.emailConfig?.source === 'env' && securitySummary?.emailConfig?.provider === 'brevo' && (
-                      <span className="text-[11px] text-[#11245C]">
+                      <span className="text-[11px] text-[#00249C]">
                         {tr(language, 'Currently active via Server Env (BREVO_API_KEY)', 'সার্ভার এনভায়রনমেন্ট থেকে চালু আছে')}
                       </span>
                     )}
@@ -5186,7 +5186,7 @@ export function AdminDashboard() {
                         value={brevoForm.brevoFrom}
                         onChange={(e) => setBrevoForm({ ...brevoForm, brevoFrom: e.target.value })}
                         placeholder={tr(language, 'e.g. shopnexamarketplace@gmail.com', 'যেমন: shopnexamarketplace@gmail.com')}
-                        className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                        className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                       />
                     </div>
                     <div>
@@ -5198,7 +5198,7 @@ export function AdminDashboard() {
                         value={brevoForm.brevoApiKey}
                         onChange={(e) => setBrevoForm({ ...brevoForm, brevoApiKey: e.target.value })}
                         placeholder={tr(language, 'xkeysib-xxxxxxxxxxxx', 'ব্রেভো এপিআই কী লিখুন')}
-                        className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                        className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                       />
                     </div>
                     <div>
@@ -5211,7 +5211,7 @@ export function AdminDashboard() {
                         value={brevoForm.currentPasscode}
                         onChange={(e) => setBrevoForm({ ...brevoForm, currentPasscode: e.target.value })}
                         placeholder={tr(language, 'Required to save', 'সেভ করতে পাসওয়ার্ড দিন')}
-                        className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                        className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                       />
                     </div>
                   </div>
@@ -5226,7 +5226,7 @@ export function AdminDashboard() {
                     <button
                       type="submit"
                       disabled={brevoSaving}
-                      className="px-4 py-2 bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-50 text-white text-xs font-semibold transition-colors"
+                      className="px-4 py-2 bg-[#00249C] hover:bg-[#001A73] disabled:opacity-50 text-white text-xs font-semibold transition-colors"
                     >
                       {brevoSaving
                         ? tr(language, 'Saving...', 'সংরক্ষণ হচ্ছে...')
@@ -5247,12 +5247,12 @@ export function AdminDashboard() {
                       value={testEmailAddress}
                       onChange={(e) => setTestEmailAddress(e.target.value)}
                       placeholder={tr(language, 'Enter your Gmail to receive a test code', 'টেস্ট কোড পেতে আপনার জিমেইল লিখুন')}
-                      className="flex-1 border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 text-xs focus:border-[#11245C] focus:outline-none"
+                      className="flex-1 border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 text-xs focus:border-[#00249C] focus:outline-none"
                     />
                     <button
                       type="submit"
                       disabled={testEmailBusy}
-                      className="px-4 py-2 border border-[#11245C] text-[#11245C] hover:bg-[#11245C] hover:text-white text-xs font-semibold transition-colors"
+                      className="px-4 py-2 border border-[#00249C] text-[#00249C] hover:bg-[#00249C] hover:text-white text-xs font-semibold transition-colors"
                     >
                       {testEmailBusy
                         ? tr(language, 'Sending...', 'পাঠানো হচ্ছে...')
@@ -5273,12 +5273,12 @@ export function AdminDashboard() {
                       value={regenRecoveryPass}
                       onChange={(e) => setRegenRecoveryPass(e.target.value)}
                       placeholder={tr(language, 'Confirm current admin password *', 'বর্তমান অ্যাডমিন পাসওয়ার্ড লিখুন *')}
-                      className="flex-1 border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 text-xs focus:border-[#11245C] focus:outline-none"
+                      className="flex-1 border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 text-xs focus:border-[#00249C] focus:outline-none"
                     />
                     <button
                       type="submit"
                       disabled={regenRecoveryBusy}
-                      className="px-4 py-2 border border-[#11245C] text-[#11245C] hover:bg-[#11245C] hover:text-white text-xs font-semibold transition-colors"
+                      className="px-4 py-2 border border-[#00249C] text-[#00249C] hover:bg-[#00249C] hover:text-white text-xs font-semibold transition-colors"
                     >
                       {regenRecoveryBusy
                         ? tr(language, 'Generating...', 'তৈরি হচ্ছে...')
@@ -5288,16 +5288,16 @@ export function AdminDashboard() {
                 </form>
               </div>
 
-              <div className="bg-white text-zinc-900 border border-[#11245C]/25 p-6 space-y-4">
+              <div className="bg-white text-zinc-900 border border-[#00249C]/25 p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
                     <img
                       src="/shopnexa-bag-icon.png"
                       alt="SHOPNEXA MERIDIAN STORE App Icon"
-                      className="w-14 h-14 rounded-2xl bg-white border border-[#11245C]/30 shadow-lg shrink-0 object-contain"
+                      className="w-14 h-14 rounded-2xl bg-white border border-[#00249C]/30 shadow-lg shrink-0 object-contain"
                     />
                     <div>
-                      <p className="text-[11px] font-semibold tracking-[0.2em] text-[#11245C]">
+                      <p className="text-[11px] font-semibold tracking-[0.2em] text-[#00249C]">
                         {tr(language, 'COMPLETE MOBILE & DESKTOP APP (WITH ADMIN)', 'পরিপূর্ণ মোবাইল ও ডেস্কটপ অ্যাপ (অ্যাডমিনসহ)')}
                       </p>
                       <h3 className="font-display text-xl font-semibold text-zinc-900 mt-0.5">
@@ -5326,7 +5326,7 @@ export function AdminDashboard() {
                       href="/?page=admin&install=1"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-4 py-3 border border-[#11245C]/45 bg-[#F5F7FA] hover:bg-[#11245C] text-[#11245C] hover:text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+                      className="px-4 py-3 border border-[#00249C]/45 bg-[#F5F7FA] hover:bg-[#00249C] text-[#00249C] hover:text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                       <span>{tr(language, 'Open Home-Screen Install Link', 'ডাউনলোড লিংক খুলুন (হোম স্ক্রিন)')}</span>
@@ -5343,7 +5343,7 @@ export function AdminDashboard() {
                             ok ? 'success' : 'error'
                           );
                         }}
-                        className="px-4 py-3 border border-zinc-300 hover:border-[#11245C] text-zinc-700 hover:text-[#0B1A44] text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+                        className="px-4 py-3 border border-zinc-300 hover:border-[#00249C] text-zinc-700 hover:text-[#001A73] text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
                       >
                         <Link2 className="w-3.5 h-3.5" />
                         <span>{tr(language, 'Copy Install Link', 'ডাউনলোড লিংক কপি')}</span>
@@ -5364,14 +5364,14 @@ export function AdminDashboard() {
                           href={`https://www.pwabuilder.com/reportcard?site=${encodeURIComponent(window.location.origin)}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-4 py-3 border border-zinc-300 hover:border-[#11245C] text-zinc-700 hover:text-[#0B1A44] text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+                          className="px-4 py-3 border border-zinc-300 hover:border-[#00249C] text-zinc-700 hover:text-[#001A73] text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                           <span>{tr(language, '1. Create Signed .APK (PWABuilder)', '১. অফিসিয়াল .APK তৈরি করুন')}</span>
                         </a>
                       )
                     )}
-                    <label className="px-4 py-3 border border-zinc-300 hover:border-[#11245C] text-zinc-700 hover:text-[#0B1A44] text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer">
+                    <label className="px-4 py-3 border border-zinc-300 hover:border-[#00249C] text-zinc-700 hover:text-[#001A73] text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer">
                       <Upload className="w-3.5 h-3.5" />
                       <span>
                         {apkUploading
@@ -5390,10 +5390,10 @@ export function AdminDashboard() {
                 </div>
               </div>
 
-              <div className="bg-white border border-[#11245C]/25 p-6 space-y-4">
+              <div className="bg-white border border-[#00249C]/25 p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <h3 className="text-sm font-semibold text-[#11245C]">
+                    <h3 className="text-sm font-semibold text-[#00249C]">
                       {tr(language, 'GitHub Push Hub', 'গিটহাব পুশ অপশন')}
                     </h3>
                     <p className="text-zinc-600 mt-1 leading-relaxed">
@@ -5410,7 +5410,7 @@ export function AdminDashboard() {
                     type="button"
                     disabled={githubZipBusy}
                     onClick={() => void handleDownloadGithubZip()}
-                    className="px-4 py-2 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold flex items-center gap-2 transition-colors"
+                    className="px-4 py-2 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold flex items-center gap-2 transition-colors"
                   >
                     <Download className="w-4 h-4" />
                     <span>
@@ -5423,7 +5423,7 @@ export function AdminDashboard() {
                     href="https://github.com/login?return_to=%2Fronivv290-glitch%2FShopnexa%2Fupload%2Fmain"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-4 py-2 bg-[#F5F7FA] border border-[#11245C]/40 hover:border-[#11245C] text-[#11245C] hover:bg-[#11245C] hover:text-white font-semibold flex items-center gap-2 transition-colors"
+                    className="px-4 py-2 bg-[#F5F7FA] border border-[#00249C]/40 hover:border-[#00249C] text-[#00249C] hover:bg-[#00249C] hover:text-white font-semibold flex items-center gap-2 transition-colors"
                   >
                     <ExternalLink className="w-4 h-4" />
                     <span>{tr(language, 'Sign In & Upload to GitHub', 'গিটহাব সাইন ইন ও আপলোড')}</span>
@@ -5432,7 +5432,7 @@ export function AdminDashboard() {
                     href="https://github.com/new"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-4 py-2 border border-zinc-300 hover:border-[#11245C] text-zinc-700 hover:text-[#0B1A44] font-semibold flex items-center gap-2 transition-colors"
+                    className="px-4 py-2 border border-zinc-300 hover:border-[#00249C] text-zinc-700 hover:text-[#001A73] font-semibold flex items-center gap-2 transition-colors"
                   >
                     <ExternalLink className="w-4 h-4" />
                     <span>{tr(language, 'Create New GitHub Repo', 'নতুন গিটহাব রিপোজিটরি খুলুন')}</span>
@@ -5441,7 +5441,7 @@ export function AdminDashboard() {
                     href="https://github.com/signup"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-4 py-2 border border-zinc-300 hover:border-[#11245C] text-zinc-600 hover:text-zinc-900 font-semibold flex items-center gap-2 transition-colors"
+                    className="px-4 py-2 border border-zinc-300 hover:border-[#00249C] text-zinc-600 hover:text-zinc-900 font-semibold flex items-center gap-2 transition-colors"
                   >
                     <ExternalLink className="w-4 h-4" />
                     <span>{tr(language, 'Sign Up GitHub', 'গিটহাব সাইন আপ')}</span>
@@ -5471,7 +5471,7 @@ export function AdminDashboard() {
                       type="button"
                       disabled={zipBusy}
                       onClick={() => void handleDownloadFullZip()}
-                      className="px-4 py-2 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold flex items-center gap-2"
+                      className="px-4 py-2 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold flex items-center gap-2"
                     >
                       <Download className="w-4 h-4" />
                       <span>
@@ -5483,7 +5483,7 @@ export function AdminDashboard() {
                     <button
                       type="button"
                       onClick={() => void handleDownloadBackup()}
-                      className="px-4 py-2 border border-zinc-300 text-zinc-700 hover:border-[#11245C] hover:text-[#0B1A44] font-semibold flex items-center gap-2 transition-colors"
+                      className="px-4 py-2 border border-zinc-300 text-zinc-700 hover:border-[#00249C] hover:text-[#001A73] font-semibold flex items-center gap-2 transition-colors"
                     >
                       <Download className="w-4 h-4" />
                       <span>{tr(language, 'Download Database (.db)', 'ডাটাবেজ ডাউনলোড')}</span>
@@ -5508,9 +5508,9 @@ export function AdminDashboard() {
                 </div>
 
                 {restoreFile && (
-                  <div className="border border-[#11245C]/30 bg-[#F5F7FA] p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="border border-[#00249C]/30 bg-[#F5F7FA] p-4 flex flex-wrap items-center justify-between gap-3">
                     <div className="space-y-1 text-xs">
-                      <p className="font-semibold text-[#11245C]">
+                      <p className="font-semibold text-[#00249C]">
                         {tr(language, 'Ready to restore:', 'রিস্টোরের জন্য প্রস্তুত:')}{' '}
                         <span className="text-zinc-900 font-mono">{restoreFile.name}</span> ({(restoreFile.size / 1024).toFixed(1)} {tr(language, 'KB', 'কিলোবাইট')})
                       </p>
@@ -5527,7 +5527,7 @@ export function AdminDashboard() {
                         type="button"
                         disabled={restoreBusy}
                         onClick={() => void handleConfirmRestoreBackup()}
-                        className="px-4 py-2 bg-[#11245C] hover:bg-[#0B1A44] text-white text-xs font-semibold transition-colors"
+                        className="px-4 py-2 bg-[#00249C] hover:bg-[#001A73] text-white text-xs font-semibold transition-colors"
                       >
                         {restoreBusy ? tr(language, 'Restoring...', 'রিস্টোর হচ্ছে...') : tr(language, 'Confirm & Restore Now', 'নিশ্চিত করুন ও রিস্টোর করুন')}
                       </button>
@@ -5535,7 +5535,7 @@ export function AdminDashboard() {
                         type="button"
                         disabled={restoreBusy}
                         onClick={() => setRestoreFile(null)}
-                        className="px-3 py-2 border border-zinc-300 hover:border-[#11245C] text-zinc-600 text-xs font-semibold transition-colors"
+                        className="px-3 py-2 border border-zinc-300 hover:border-[#00249C] text-zinc-600 text-xs font-semibold transition-colors"
                       >
                         {tr(language, 'Cancel', 'বাতিল')}
                       </button>
@@ -5577,7 +5577,7 @@ export function AdminDashboard() {
                             showToast(`${tr(language, 'Unblocked', 'আনব্লক হয়েছে:')} ${b.email}`, 'success');
                             await loadAllAdminData();
                           }}
-                          className="px-3 py-1.5 border border-zinc-300 hover:border-[#11245C] text-zinc-600 hover:text-[#0B1A44] text-[11px] font-semibold transition-colors"
+                          className="px-3 py-1.5 border border-zinc-300 hover:border-[#00249C] text-zinc-600 hover:text-[#001A73] text-[11px] font-semibold transition-colors"
                         >
                           {tr(language, 'Unblock', 'আনব্লক')}
                         </button>
@@ -5629,7 +5629,7 @@ export function AdminDashboard() {
           <div className="bg-white rounded-2xl text-zinc-800 border border-zinc-200 max-w-xl w-full p-6 space-y-5 text-xs shadow-2xl">
             <div className="flex items-start justify-between gap-4 border-b border-zinc-200 pb-3">
               <div>
-                <p className="text-[11px] font-semibold tracking-[0.2em] text-[#11245C]">
+                <p className="text-[11px] font-semibold tracking-[0.2em] text-[#00249C]">
                   {tr(language, 'GITHUB PUSH HUB', 'গিটহাব সাইন ইন ও পুশ')}
                 </p>
                   <p className="text-zinc-600 mt-0.5">
@@ -5672,7 +5672,7 @@ export function AdminDashboard() {
                   type="button"
                   disabled={githubZipBusy}
                   onClick={() => void handleDownloadGithubZip()}
-                  className="px-4 py-3 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold flex items-center justify-center gap-2 transition-colors"
+                  className="px-4 py-3 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold flex items-center justify-center gap-2 transition-colors"
                 >
                   <Download className="w-4 h-4" />
                   <span>
@@ -5696,7 +5696,7 @@ export function AdminDashboard() {
                   href="https://github.com/new"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-4 py-2.5 border border-zinc-300 hover:border-[#11245C] text-zinc-600 hover:text-[#0B1A44] font-semibold flex items-center justify-center gap-2 transition-colors"
+                  className="px-4 py-2.5 border border-zinc-300 hover:border-[#00249C] text-zinc-600 hover:text-[#001A73] font-semibold flex items-center justify-center gap-2 transition-colors"
                 >
                   <ExternalLink className="w-4 h-4" />
                   <span>{tr(language, 'Create New GitHub Repo', 'নতুন গিটহাব রিপোজিটরি খুলুন')}</span>
@@ -5706,7 +5706,7 @@ export function AdminDashboard() {
                   href="https://github.com/signup"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-4 py-2.5 border border-zinc-300 hover:border-[#11245C] text-zinc-600 hover:text-zinc-900 font-semibold flex items-center justify-center gap-2 transition-colors"
+                  className="px-4 py-2.5 border border-zinc-300 hover:border-[#00249C] text-zinc-600 hover:text-zinc-900 font-semibold flex items-center justify-center gap-2 transition-colors"
                 >
                   <ExternalLink className="w-4 h-4" />
                   <span>{tr(language, 'Sign Up GitHub', 'নতুন গিটহাব সাইন আপ')}</span>
@@ -5721,7 +5721,7 @@ export function AdminDashboard() {
           <div className="bg-white rounded-2xl text-zinc-800 border border-zinc-200 max-w-lg w-full p-6 space-y-4 text-xs shadow-2xl">
             <div className="flex items-start justify-between gap-3 border-b border-zinc-200 pb-3">
               <div>
-                <p className="text-[11px] font-semibold tracking-[0.2em] text-[#11245C]">
+                <p className="text-[11px] font-semibold tracking-[0.2em] text-[#00249C]">
                   {tr(language, 'SAVE THESE CODES SAFELY', 'এই কোডগুলো নিরাপদ জায়গায় সংরক্ষণ করুন')}
                 </p>
                 <h3 className="font-display text-xl font-semibold text-zinc-900 mt-0.5">
@@ -5743,7 +5743,7 @@ export function AdminDashboard() {
                 'যদি কখনো জিমেইল ভেরিফিকেশন কোড না পান তবে এই কোডগুলোর যেকোনো একটি একবার করে ব্যবহার করে লগইন করতে পারবেন। নিরাপত্তার জন্য এগুলো আর দ্বিতীয়বার দেখানো হবে না।'
               )}
             </p>
-            <div className="grid grid-cols-2 gap-2 bg-white border border-zinc-200 p-4 font-mono text-sm text-[#11245C]">
+            <div className="grid grid-cols-2 gap-2 bg-white border border-zinc-200 p-4 font-mono text-sm text-[#00249C]">
               {freshRecoveryCodes.map((code) => (
                 <div key={code} className="px-2 py-1 bg-[#F5F7FA] border border-zinc-300 text-center">
                   {code}
@@ -5761,7 +5761,7 @@ export function AdminDashboard() {
                     showToast(tr(language, 'Copy manually from box above', 'উপর থেকে কোডগুলো কপি করে রাখুন'), 'info');
                   }
                 }}
-                className="px-4 py-2 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold flex items-center gap-1.5"
+                className="px-4 py-2 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold flex items-center gap-1.5"
               >
                 <Copy className="w-3.5 h-3.5" />
                 <span>{tr(language, 'Copy All Codes', 'সব কোড কপি করুন')}</span>
@@ -5782,7 +5782,7 @@ export function AdminDashboard() {
                   a.remove();
                   setTimeout(() => URL.revokeObjectURL(url), 5000);
                 }}
-                className="px-4 py-2 border border-zinc-300 hover:border-[#11245C] text-zinc-900 font-semibold flex items-center gap-1.5"
+                className="px-4 py-2 border border-zinc-300 hover:border-[#00249C] text-zinc-900 font-semibold flex items-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>{tr(language, 'Download .txt', 'টেক্সট ফাইল ডাউনলোড')}</span>

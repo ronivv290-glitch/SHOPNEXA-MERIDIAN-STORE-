@@ -53,10 +53,10 @@ export const HomeScreenInstallModal: React.FC = () => {
             <img
               src="/shopnexa-bag-icon.png"
               alt={`${brandName} Icon`}
-              className="w-16 h-16 rounded-2xl bg-white border border-[#11245C]/45 shadow-lg object-contain shrink-0"
+              className="w-16 h-16 rounded-2xl bg-white border border-[#00249C]/45 shadow-lg object-contain shrink-0"
             />
             <div>
-              <p className="text-[11px] font-semibold tracking-[0.18em] text-[#11245C]">
+              <p className="text-[11px] font-semibold tracking-[0.18em] text-[#00249C]">
                 <BrandWordmark surface="light" text={brandName} />
               </p>
               <h2 id="homescreen-install-heading" className="font-display text-2xl font-bold text-zinc-900 leading-tight">
@@ -100,7 +100,7 @@ export const HomeScreenInstallModal: React.FC = () => {
                   const ok = await install();
                   if (ok) setOpen(false);
                 }}
-                className="w-full py-3.5 px-5 rounded-xl bg-[#11245C] hover:bg-[#0B1A44] text-white text-sm font-bold flex items-center justify-center gap-2.5 shadow-md transition-colors"
+                className="w-full py-3.5 px-5 rounded-xl bg-[#00249C] hover:bg-[#001A73] text-white text-sm font-bold flex items-center justify-center gap-2.5 shadow-md transition-colors"
               >
                 <Download className="w-4 h-4" />
                 <span>
@@ -131,7 +131,7 @@ export const HomeScreenInstallModal: React.FC = () => {
             {isInAppBrowser && androidChromeIntentUrl && (
               <a
                 href={androidChromeIntentUrl}
-                className="w-full py-3 px-4 rounded-xl border border-[#11245C] bg-white hover:bg-[#11245C] text-[#11245C] hover:text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+                className="w-full py-3 px-4 rounded-xl border border-[#00249C] bg-white hover:bg-[#00249C] text-[#00249C] hover:text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
               >
                 <ExternalLink className="w-4 h-4" />
                 <span>
@@ -146,19 +146,19 @@ export const HomeScreenInstallModal: React.FC = () => {
 
             {!isInstallable && platform === 'ios' && (
               <div className="border border-zinc-200 bg-white p-4 space-y-2 text-xs text-zinc-700 leading-relaxed">
-                <p className="font-semibold text-[#11245C]">
+                <p className="font-semibold text-[#00249C]">
                   {tr(language, 'iPhone / iPad Quick Add Steps:', 'আইফোন / আইপ্যাডে ফোনের স্ক্রিনে আনার নিয়ম:')}
                 </p>
                 <p>
                   1. {tr(language, 'Tap Share icon in Safari:', 'সাফারির নিচে শেয়ার আইকনে চাপুন:')}{' '}
                   <strong className="text-zinc-900 inline-flex items-center gap-1">
-                    <Share className="w-3.5 h-3.5 text-[#11245C]" /> {tr(language, 'Share', 'শেয়ার')}
+                    <Share className="w-3.5 h-3.5 text-[#00249C]" /> {tr(language, 'Share', 'শেয়ার')}
                   </strong>
                 </p>
                 <p>
                   2. {tr(language, 'Tap', 'এরপর চাপুন:')}{' '}
                   <strong className="text-zinc-900 inline-flex items-center gap-1">
-                    <PlusSquare className="w-3.5 h-3.5 text-[#11245C]" />{' '}
+                    <PlusSquare className="w-3.5 h-3.5 text-[#00249C]" />{' '}
                     {tr(language, 'Add to Home Screen', 'হোম স্ক্রিনে যোগ করুন')}
                   </strong>
                 </p>
@@ -167,13 +167,13 @@ export const HomeScreenInstallModal: React.FC = () => {
 
             {!isInstallable && platform !== 'ios' && (
               <div className="border border-zinc-200 bg-white p-4 space-y-2 text-xs text-zinc-700 leading-relaxed">
-                <p className="font-semibold text-[#11245C] flex items-center gap-1.5">
+                <p className="font-semibold text-[#00249C] flex items-center gap-1.5">
                   <Smartphone className="w-4 h-4" />
                   <span>{tr(language, 'Chrome / Edge Home Screen Steps:', 'ফোনের স্ক্রিনে ইনস্টল করার ধাপ:')}</span>
                 </p>
                 <p>
                   1. {tr(language, 'Tap top-right menu', 'ব্রাউজারের উপরে ডানের মেনুতে ট্যাপ করুন')}{' '}
-                  <MoreVertical className="w-3.5 h-3.5 inline text-[#11245C]" />
+                  <MoreVertical className="w-3.5 h-3.5 inline text-[#00249C]" />
                 </p>
                 <p>
                   2.{' '}

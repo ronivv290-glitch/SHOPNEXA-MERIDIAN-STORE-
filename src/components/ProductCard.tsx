@@ -36,10 +36,10 @@ export const ProductCard = React.memo(function ProductCard({ product }: ProductC
     'SHOPNEXA MERIDIAN STORE';
 
   return (
-    <article className="group bg-[#203255] text-white rounded-2xl border border-white/18 hover:border-white/40 shadow-[0_6px_22px_rgba(9,16,32,0.24)] hover:shadow-[0_10px_28px_rgba(9,16,32,0.34)] transition-all duration-200 flex flex-col min-w-0">
+    <article className="group bg-[#002BA8] text-white rounded-2xl border border-white/18 hover:border-white/40 shadow-[0_6px_22px_rgba(9,16,32,0.24)] hover:shadow-[0_10px_28px_rgba(9,16,32,0.34)] transition-all duration-200 flex flex-col min-w-0">
       {/* Padded Rounded Product Image */}
       <div className="p-2.5 sm:p-3 pb-0">
-        <div className="relative aspect-square bg-[#162544] rounded-xl overflow-hidden border border-white/12">
+        <div className="relative aspect-square bg-[#001F85] rounded-xl overflow-hidden border border-white/12">
           <button
             type="button"
             onClick={() => navigate({ page: 'product', productId: product.id })}
@@ -56,7 +56,7 @@ export const ProductCard = React.memo(function ProductCard({ product }: ProductC
           {(hasDiscount || product.is_new_arrival) && (
             <div className="absolute top-2 left-2 flex flex-col items-start gap-1 pointer-events-none">
               {hasDiscount && (
-                <span className="inline-flex items-center justify-center rounded-full bg-[#E11D48] text-white text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 leading-tight tabular-nums shadow-sm">
+                <span className="inline-flex items-center justify-center rounded-full bg-[#E60000] text-white text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 leading-tight tabular-nums shadow-sm">
                   -{discountPercentLabel}%
                 </span>
               )}
@@ -77,15 +77,15 @@ export const ProductCard = React.memo(function ProductCard({ product }: ProductC
                 ? tr(language, 'Remove from wishlist', 'পছন্দের তালিকা থেকে সরান')
                 : tr(language, 'Save to wishlist', 'পছন্দের তালিকায় রাখুন')
             }
-            className={`absolute top-2 right-2 w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center bg-[#162544]/85 backdrop-blur-sm shadow-md border border-white/25 transition-colors ${
-              isWishlisted ? 'text-[#FF6B86]' : 'text-white hover:text-[#FFD230]'
+            className={`absolute top-2 right-2 w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center bg-[#001F85]/85 backdrop-blur-sm shadow-md border border-white/25 transition-colors ${
+              isWishlisted ? 'text-[#FF3B3B]' : 'text-white hover:text-[#FF2A2A]'
             }`}
           >
-            <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#FF6B86]' : ''}`} strokeWidth={1.9} />
+            <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#FF3B3B]' : ''}`} strokeWidth={1.9} />
           </button>
 
           {product.status === 'out_of_stock' && (
-            <div className="absolute bottom-0 inset-x-0 bg-[#162544]/90 text-white text-[11px] font-semibold py-1.5 px-2 text-center">
+            <div className="absolute bottom-0 inset-x-0 bg-[#001F85]/90 text-white text-[11px] font-semibold py-1.5 px-2 text-center">
               {tr(language, 'Out of Stock', 'স্টক শেষ')}
             </div>
           )}
@@ -132,7 +132,7 @@ export const ProductCard = React.memo(function ProductCard({ product }: ProductC
         <button
           type="button"
           onClick={() => navigate({ page: 'product', productId: product.id })}
-          className={`w-full py-2.5 sm:py-3 px-3 rounded-xl bg-white hover:bg-[#EEF2FB] active:scale-[0.99] text-[#132441] text-xs sm:text-[13px] font-bold transition-all whitespace-nowrap text-center shadow-sm ${language === 'bn' ? 'tracking-normal' : 'uppercase tracking-wider'}`}
+          className={`w-full py-2.5 sm:py-3 px-3 rounded-xl bg-white hover:bg-[#EEF2FB] active:scale-[0.99] text-[#001D7A] text-xs sm:text-[13px] font-bold transition-all whitespace-nowrap text-center shadow-sm ${language === 'bn' ? 'tracking-normal' : 'uppercase tracking-wider'}`}
         >
           {tr(language, 'SELECT OPTIONS', 'অপশন দেখুন')}
         </button>

@@ -2089,7 +2089,7 @@ export function AdminProductEditor({
                 ? `${tr(language, 'Duplicate Product:', 'পণ্য কপি করে আপলোড:')} ${cloneSource.name}`
                 : tr(language, 'Upload New Product', 'নতুন পণ্য আপলোড করুন')}
             </h2>
-            <p className="text-[11px] sm:text-xs text-[#11245C] font-mono tabular-nums mt-0.5 truncate">
+            <p className="text-[11px] sm:text-xs text-[#00249C] font-mono tabular-nums mt-0.5 truncate">
               {tr(language, 'Auto Calculation · Colors:', 'স্বয়ংক্রিয় হিসাব · রঙ:')} {variationStats.availColors} ·{' '}
               {tr(language, 'Sizes:', 'সাইজ:')} {variationStats.availSizes} ·{' '}
               {tr(language, 'Variations:', 'মোট ভ্যারিয়েশন:')} {variationStats.validVars}
@@ -2136,7 +2136,7 @@ export function AdminProductEditor({
                   {new Date(verificationResult.checked_at).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}
                 </p>
                 {savedExpiresAt ? (
-                  <p className="text-[#11245C] font-medium mt-1.5 flex items-center gap-1.5">
+                  <p className="text-[#00249C] font-medium mt-1.5 flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5 shrink-0" />
                     <span>
                       {tr(
@@ -2170,9 +2170,9 @@ export function AdminProductEditor({
             </div>
 
             {savedProductId && (
-              <div className="border border-[#11245C]/45 bg-white p-4 sm:p-5 space-y-3">
+              <div className="border border-[#00249C]/45 bg-white p-4 sm:p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-[#11245C] font-semibold text-sm">
+                  <div className="flex items-center gap-2 text-[#00249C] font-semibold text-sm">
                     <Link2 className="w-4 h-4 shrink-0" />
                     <span>
                       {tr(
@@ -2198,7 +2198,7 @@ export function AdminProductEditor({
                     readOnly
                     value={getProductDirectUrl(savedProductId)}
                     onClick={(e) => e.currentTarget.select()}
-                    className="flex-1 bg-[#F5F7FA] border border-zinc-300 px-3 py-2 font-mono text-xs text-zinc-900 focus:border-[#11245C] focus:outline-none"
+                    className="flex-1 bg-[#F5F7FA] border border-zinc-300 px-3 py-2 font-mono text-xs text-zinc-900 focus:border-[#00249C] focus:outline-none"
                   />
                   <button
                     type="button"
@@ -2206,7 +2206,7 @@ export function AdminProductEditor({
                     className={`px-4 py-2 font-semibold inline-flex items-center justify-center gap-1.5 transition-colors shrink-0 ${
                       copiedProductLink
                         ? 'bg-emerald-600 text-white'
-                        : 'bg-[#11245C] hover:bg-[#0B1A44] text-white'
+                        : 'bg-[#00249C] hover:bg-[#001A73] text-white'
                     }`}
                   >
                     {copiedProductLink ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
@@ -2263,7 +2263,7 @@ export function AdminProductEditor({
                     onClose();
                     navigate({ page: 'home', section: 'all' });
                   }}
-                  className="px-4 py-2.5 border border-[#11245C] text-[#11245C] hover:bg-[#11245C] hover:text-white font-semibold inline-flex items-center gap-1.5 transition-colors"
+                  className="px-4 py-2.5 border border-[#00249C] text-[#00249C] hover:bg-[#00249C] hover:text-white font-semibold inline-flex items-center gap-1.5 transition-colors"
                 >
                   <Home className="w-3.5 h-3.5" />
                   <span>{tr(language, 'View on Main Page', 'মূল পেজে দেখুন')}</span>
@@ -2297,14 +2297,14 @@ export function AdminProductEditor({
                 <button
                   type="button"
                   onClick={() => setVerificationResult(null)}
-                  className="px-4 py-2.5 border border-zinc-300 text-zinc-600 hover:border-[#11245C] hover:text-zinc-900 font-semibold"
+                  className="px-4 py-2.5 border border-zinc-300 text-zinc-600 hover:border-[#00249C] hover:text-zinc-900 font-semibold"
                 >
                   {tr(language, 'Continue Editing', 'আরও এডিট করুন')}
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-6 py-2.5 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold"
+                  className="px-6 py-2.5 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold"
                 >
                   {tr(language, 'Done & Close', 'ঠিক আছে ও বন্ধ করুন')}
                 </button>
@@ -2358,8 +2358,8 @@ export function AdminProductEditor({
             )}
 
             {/* Private Gemini AI Product Assistant Chatbox */}
-            <div className="bg-white border border-[#11245C]/30 rounded-xl overflow-hidden shadow-sm">
-              <div className="bg-gradient-to-r from-[#11245C] to-[#1E3A8A] text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="bg-white border border-[#00249C]/30 rounded-xl overflow-hidden shadow-sm">
+              <div className="bg-gradient-to-r from-[#00249C] to-[#1E3A8A] text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => setAiChatOpen((v) => !v)}
@@ -2430,7 +2430,7 @@ export function AdminProductEditor({
                               key={chip}
                               type="button"
                               onClick={() => setAiPrompt(chip)}
-                              className="px-2.5 py-1 rounded-full border border-[#11245C]/25 bg-white hover:bg-[#EEF2FF] text-[10px] font-semibold text-[#11245C] transition-colors"
+                              className="px-2.5 py-1 rounded-full border border-[#00249C]/25 bg-white hover:bg-[#EEF2FF] text-[10px] font-semibold text-[#00249C] transition-colors"
                             >
                               {chip}
                             </button>
@@ -2446,7 +2446,7 @@ export function AdminProductEditor({
                           <div
                             className={`max-w-[88%] rounded-2xl px-3 py-2 text-xs leading-relaxed whitespace-pre-wrap space-y-1.5 ${
                               msg.role === 'user'
-                                ? 'bg-[#11245C] text-white rounded-br-sm'
+                                ? 'bg-[#00249C] text-white rounded-br-sm'
                                 : 'bg-white text-zinc-800 border border-zinc-200 rounded-bl-sm shadow-xs'
                             }`}
                           >
@@ -2501,9 +2501,9 @@ export function AdminProductEditor({
                     {aiGenerating && (
                       <div className="flex justify-start">
                         <div className="bg-white border border-zinc-200 rounded-2xl rounded-bl-sm px-3 py-2 text-[11px] text-zinc-600 inline-flex items-center gap-2">
-                          <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#11245C]" />
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#00249C]" />
                           <span>{tr(language, 'Thinking...', 'উত্তর লিখছে...')}</span>
-                          <span className="inline-flex items-center gap-1 font-mono font-semibold text-[#11245C] bg-[#EEF2FF] px-1.5 py-0.5 rounded-full">
+                          <span className="inline-flex items-center gap-1 font-mono font-semibold text-[#00249C] bg-[#EEF2FF] px-1.5 py-0.5 rounded-full">
                             <Clock className="w-3 h-3" />
                             {aiChatTimer.label}
                           </span>
@@ -2516,7 +2516,7 @@ export function AdminProductEditor({
                   {(aiPhotos.length > 0 || aiPreparingPhotos) && (
                     <div className="space-y-2 bg-white border border-zinc-200 rounded-lg px-2.5 py-2">
                       <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-600">
-                        <span className="font-semibold text-[#11245C]">
+                        <span className="font-semibold text-[#00249C]">
                           {aiPreparingPhotos
                             ? tr(language, 'Preparing photos...', 'ছবি প্রস্তুত হচ্ছে...')
                             : tr(
@@ -2571,7 +2571,7 @@ export function AdminProductEditor({
                               type="button"
                               onClick={() => aiPhotoInputRef.current?.click()}
                               disabled={aiPreparingPhotos}
-                              className="w-14 h-14 rounded-lg border border-dashed border-[#11245C]/40 hover:border-[#11245C] hover:bg-[#EEF2FF] text-[#11245C] text-[10px] font-semibold flex flex-col items-center justify-center gap-0.5 shrink-0 disabled:opacity-50"
+                              className="w-14 h-14 rounded-lg border border-dashed border-[#00249C]/40 hover:border-[#00249C] hover:bg-[#EEF2FF] text-[#00249C] text-[10px] font-semibold flex flex-col items-center justify-center gap-0.5 shrink-0 disabled:opacity-50"
                             >
                               <span className="text-sm leading-none">+</span>
                               <span>{MAX_AI_PHOTOS - aiPhotos.length}</span>
@@ -2601,11 +2601,11 @@ export function AdminProductEditor({
                         `Attach up to ${MAX_AI_PHOTOS} photos`,
                         `একসাথে সর্বোচ্চ ${MAX_AI_PHOTOS}টি ছবি যোগ করুন`
                       )}
-                      className="relative p-2.5 rounded-xl border border-zinc-300 bg-white hover:border-[#11245C] disabled:opacity-50 text-[#11245C] shrink-0"
+                      className="relative p-2.5 rounded-xl border border-zinc-300 bg-white hover:border-[#00249C] disabled:opacity-50 text-[#00249C] shrink-0"
                     >
                       <ImageIcon className="w-4 h-4" />
                       {aiPhotos.length > 0 && (
-                        <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#11245C] text-white text-[10px] font-bold flex items-center justify-center">
+                        <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#00249C] text-white text-[10px] font-bold flex items-center justify-center">
                           {aiPhotos.length}
                         </span>
                       )}
@@ -2625,13 +2625,13 @@ export function AdminProductEditor({
                         'Message your AI assistant... (Enter to send)',
                         'AI-কে মেসেজ লিখুন... (পাঠাতে Enter চাপুন)'
                       )}
-                      className="flex-1 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#11245C] focus:outline-none resize-none"
+                      className="flex-1 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#00249C] focus:outline-none resize-none"
                     />
                     <button
                       type="button"
                       disabled={aiGenerating || aiPreparingPhotos}
                       onClick={() => void handleSendAiChat()}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-60 text-white text-xs font-semibold shrink-0 transition-colors"
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#00249C] hover:bg-[#001A73] disabled:opacity-60 text-white text-xs font-semibold shrink-0 transition-colors"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>{tr(language, 'Send', 'পাঠান')}</span>
@@ -2663,14 +2663,14 @@ export function AdminProductEditor({
                 <button
                   type="button"
                   onClick={() => setStatus('active')}
-                  className="px-3 py-1.5 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold whitespace-nowrap transition-colors"
+                  className="px-3 py-1.5 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold whitespace-nowrap transition-colors"
                 >
                   {tr(language, 'Set Status to Active', 'স্ট্যাটাস সক্রিয় করুন')}
                 </button>
               </div>
             ) : productType === 'affiliate' ? (
-              <div className="bg-white border border-[#11245C]/25 px-4 py-2.5 flex items-center gap-2 text-xs text-zinc-700">
-                <ExternalLink className="w-4 h-4 text-[#11245C] shrink-0" />
+              <div className="bg-white border border-[#00249C]/25 px-4 py-2.5 flex items-center gap-2 text-xs text-zinc-700">
+                <ExternalLink className="w-4 h-4 text-[#00249C] shrink-0" />
                 <span>
                   <BrandWordmark
                     surface="light"
@@ -2700,9 +2700,9 @@ export function AdminProductEditor({
 
             {/* Direct Shareable Product & Ad Link Bar (while editing or after Save & Upload Next) */}
             {(savedProductId || lastBatchProductLink) && (
-              <div className="bg-white border border-[#11245C]/35 px-4 py-3 space-y-2">
+              <div className="bg-white border border-[#00249C]/35 px-4 py-3 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-[#11245C] flex items-center gap-1.5">
+                  <span className="font-semibold text-[#00249C] flex items-center gap-1.5">
                     <Link2 className="w-4 h-4 shrink-0" />
                     {lastBatchProductLink && !savedProductId
                       ? tr(
@@ -2720,7 +2720,7 @@ export function AdminProductEditor({
                           savedProductId ? getProductDirectUrl(savedProductId) : lastBatchProductLink!.url
                         )
                       }
-                      className="px-3 py-1 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold inline-flex items-center gap-1 transition-colors"
+                      className="px-3 py-1 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold inline-flex items-center gap-1 transition-colors"
                     >
                       {copiedProductLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                       <span>
@@ -2736,7 +2736,7 @@ export function AdminProductEditor({
                         onClose();
                         navigate({ page: 'product', productId: targetId });
                       }}
-                      className="px-3 py-1 border border-zinc-300 hover:border-[#11245C] text-zinc-700 hover:text-zinc-900 font-semibold inline-flex items-center gap-1 transition-colors"
+                      className="px-3 py-1 border border-zinc-300 hover:border-[#00249C] text-zinc-700 hover:text-zinc-900 font-semibold inline-flex items-center gap-1 transition-colors"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                       <span>{tr(language, 'View Page', 'পেজ দেখুন')}</span>
@@ -2748,14 +2748,14 @@ export function AdminProductEditor({
                   readOnly
                   value={savedProductId ? getProductDirectUrl(savedProductId) : lastBatchProductLink!.url}
                   onClick={(e) => e.currentTarget.select()}
-                  className="w-full bg-[#F5F7FA] border border-zinc-200 px-3 py-1.5 font-mono text-[11px] text-zinc-700 focus:border-[#11245C] focus:outline-none"
+                  className="w-full bg-[#F5F7FA] border border-zinc-200 px-3 py-1.5 font-mono text-[11px] text-zinc-700 focus:border-[#00249C] focus:outline-none"
                 />
               </div>
             )}
 
             {/* 1. Basic Information */}
             <section className="space-y-4">
-              <h3 className="text-sm font-semibold text-[#11245C] border-b border-zinc-200 pb-2">
+              <h3 className="text-sm font-semibold text-[#00249C] border-b border-zinc-200 pb-2">
                 {tr(language, '1. Basic Product Information', '১. পণ্যের মৌলিক তথ্য')}
               </h3>
 
@@ -2767,7 +2767,7 @@ export function AdminProductEditor({
                   className={`p-3 border text-left transition-colors ${
                     productType === 'own'
                       ? 'border-emerald-500 bg-emerald-50 text-zinc-900'
-                      : 'border-zinc-300 bg-[#F5F7FA] text-zinc-600 hover:border-[#11245C]'
+                      : 'border-zinc-300 bg-[#F5F7FA] text-zinc-600 hover:border-[#00249C]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -2801,8 +2801,8 @@ export function AdminProductEditor({
                   onClick={() => setProductType('affiliate')}
                   className={`p-3 border text-left transition-colors ${
                     productType === 'affiliate'
-                      ? 'border-[#11245C] bg-[#11245C]/10 text-zinc-900'
-                      : 'border-zinc-300 bg-[#F5F7FA] text-zinc-600 hover:border-[#11245C]'
+                      ? 'border-[#00249C] bg-[#00249C]/10 text-zinc-900'
+                      : 'border-zinc-300 bg-[#F5F7FA] text-zinc-600 hover:border-[#00249C]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -2812,7 +2812,7 @@ export function AdminProductEditor({
                     <span
                       className={`text-[10px] font-mono uppercase px-1.5 py-0.5 border ${
                         productType === 'affiliate'
-                          ? 'border-[#11245C] text-[#11245C]'
+                          ? 'border-[#00249C] text-[#00249C]'
                           : 'border-zinc-300 text-zinc-500'
                       }`}
                     >
@@ -2831,8 +2831,8 @@ export function AdminProductEditor({
 
               {/* Immediate Trusted Partner Link Input when Trusted Partner Product is selected */}
               {productType === 'affiliate' && (
-                <div className="bg-white border border-[#11245C]/30 p-4 space-y-2">
-                  <label className="block font-semibold text-[#11245C]">
+                <div className="bg-white border border-[#00249C]/30 p-4 space-y-2">
+                  <label className="block font-semibold text-[#00249C]">
                     {tr(language, 'Trusted Partner Link (Exact Tracking URL) *', 'বিশ্বস্ত পার্টনার লিংক (সম্পূর্ণ ট্র্যাকিং লিংক) *')}
                   </label>
                   <input
@@ -2840,7 +2840,7 @@ export function AdminProductEditor({
                     value={affiliateUrl}
                     onChange={(e) => setAffiliateUrl(e.target.value)}
                     placeholder="https://s.click.aliexpress.com/e/..."
-                    className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2.5 font-mono focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2.5 font-mono focus:border-[#00249C] focus:outline-none"
                   />
                   <p className="text-[11px] text-zinc-500">
                     {tr(
@@ -2871,12 +2871,12 @@ export function AdminProductEditor({
                 return (
                   <div
                     className={`bg-white border p-4 space-y-3 ${
-                      productType === 'own' ? 'border-emerald-300' : 'border-[#11245C]/35'
+                      productType === 'own' ? 'border-emerald-300' : 'border-[#00249C]/35'
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Clock className="w-4 h-4 text-[#11245C] shrink-0" />
+                        <Clock className="w-4 h-4 text-[#00249C] shrink-0" />
                         <span className="font-semibold text-zinc-900">
                           {tr(
                             language,
@@ -2888,7 +2888,7 @@ export function AdminProductEditor({
                           className={`text-[10px] font-mono uppercase px-2 py-0.5 border ${
                             productType === 'own'
                               ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                              : 'border-[#11245C]/45 bg-[#11245C]/10 text-[#11245C]'
+                              : 'border-[#00249C]/45 bg-[#00249C]/10 text-[#00249C]'
                           }`}
                         >
                           {productType === 'own'
@@ -2931,8 +2931,8 @@ export function AdminProductEditor({
                             }}
                             className={`px-3 py-1.5 border text-[11px] font-medium transition-colors ${
                               isSelected
-                                ? 'bg-[#11245C] text-white border-[#11245C] font-semibold'
-                                : 'bg-[#F5F7FA] text-zinc-600 border-zinc-300 hover:border-[#11245C]'
+                                ? 'bg-[#00249C] text-white border-[#00249C] font-semibold'
+                                : 'bg-[#F5F7FA] text-zinc-600 border-zinc-300 hover:border-[#00249C]'
                             }`}
                           >
                             {tr(language, preset.en, preset.bn)}
@@ -2959,7 +2959,7 @@ export function AdminProductEditor({
                               setValidityValue('1');
                             }
                           }}
-                          className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                          className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                         >
                           <option value="none" className="bg-white text-zinc-900">
                             {tr(language, 'No Expiry (Keep Permanently)', 'মেয়াদ নেই (আজীবন স্থায়ী থাকবে)')}
@@ -2994,7 +2994,7 @@ export function AdminProductEditor({
                               ? tr(language, 'e.g. 1 or 2', 'যেমন: ১ অথবা ২')
                               : tr(language, 'e.g. 3 or 6', 'যেমন: ৩ অথবা ৬')
                           }
-                          className="w-full border border-zinc-300 bg-[#F5F7FA] disabled:opacity-50 text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#11245C] focus:outline-none"
+                          className="w-full border border-zinc-300 bg-[#F5F7FA] disabled:opacity-50 text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#00249C] focus:outline-none"
                         />
                       </div>
 
@@ -3008,7 +3008,7 @@ export function AdminProductEditor({
                             )}
                           </span>
                         ) : previewDate && hasValidDuration ? (
-                          <span className="text-[11px] text-[#11245C] font-medium">
+                          <span className="text-[11px] text-[#00249C] font-medium">
                             {tr(
                               language,
                               `Auto-deletes on ${previewDate.toLocaleDateString('en-US', {
@@ -3044,7 +3044,7 @@ export function AdminProductEditor({
                             type="checkbox"
                             checked={resetValidity}
                             onChange={(e) => setResetValidity(e.target.checked)}
-                            className="accent-[#11245C]"
+                            className="accent-[#00249C]"
                           />
                           <span>
                             {tr(
@@ -3067,7 +3067,7 @@ export function AdminProductEditor({
                   <select
                     value={productType}
                     onChange={(e) => setProductType(e.target.value as 'own' | 'affiliate')}
-                    className="w-full border border-zinc-300 px-3 py-2 bg-white text-zinc-900 font-semibold focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-zinc-300 px-3 py-2 bg-white text-zinc-900 font-semibold focus:border-[#00249C] focus:outline-none"
                   >
                     <option value="own" className="bg-white text-zinc-900">
                       {tr(language, 'Own Product (SHOPNEXA MERIDIAN STORE Checkout)', 'নিজস্ব পণ্য (SHOPNEXA MERIDIAN STORE চেকআউট)')}
@@ -3087,7 +3087,7 @@ export function AdminProductEditor({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder={tr(language, 'e.g. Premium Leather Running Shoes', 'যেমন: প্রিমিয়াম লেদার রানিং জুতা')}
-                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
 
@@ -3098,7 +3098,7 @@ export function AdminProductEditor({
                   <select
                     value={String(categoryId)}
                     onChange={(e) => setCategoryId(Number(e.target.value))}
-                    className="w-full border border-zinc-300 px-3 py-2 bg-white text-zinc-900 focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-zinc-300 px-3 py-2 bg-white text-zinc-900 focus:border-[#00249C] focus:outline-none"
                   >
                     {categories.length === 0 ? (
                       <option value={String(categoryId || 1)} className="bg-white text-zinc-900">
@@ -3123,7 +3123,7 @@ export function AdminProductEditor({
                     value={brand}
                     onChange={(e) => setBrand(e.target.value)}
                     placeholder={tr(language, 'e.g. Apex, Lotto, Meridian Store', 'যেমন: অ্যাপেক্স, লোটো, মেরিডিয়ান স্টোর')}
-                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
 
@@ -3136,7 +3136,7 @@ export function AdminProductEditor({
                     value={manufacturer}
                     onChange={(e) => setManufacturer(e.target.value)}
                     placeholder={tr(language, 'e.g. Dhaka Footwear Ltd', 'যেমন: ঢাকা ফুটওয়্যার লিমিটেড')}
-                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
 
@@ -3149,7 +3149,7 @@ export function AdminProductEditor({
                     value={subcategory}
                     onChange={(e) => setSubcategory(e.target.value)}
                     placeholder={tr(language, 'e.g. Sports Sneakers', 'যেমন: স্পোর্টস জুতা / স্নিকার্স')}
-                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
 
@@ -3162,7 +3162,7 @@ export function AdminProductEditor({
                     value={productCode}
                     onChange={(e) => setProductCode(e.target.value)}
                     placeholder={tr(language, 'Product code (optional)', 'প্রোডাক্ট কোড (ঐচ্ছিক)')}
-                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
 
@@ -3175,7 +3175,7 @@ export function AdminProductEditor({
                     value={sku}
                     onChange={(e) => setSku(e.target.value)}
                     placeholder={tr(language, 'SKU (optional)', 'পণ্য কোড (ঐচ্ছিক)')}
-                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
 
@@ -3186,7 +3186,7 @@ export function AdminProductEditor({
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value as 'active' | 'draft' | 'out_of_stock')}
-                    className="w-full border border-zinc-300 px-3 py-2 bg-white text-zinc-900 font-semibold focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-zinc-300 px-3 py-2 bg-white text-zinc-900 font-semibold focus:border-[#00249C] focus:outline-none"
                   >
                     <option value="active" className="bg-white text-zinc-900">
                       {tr(language, 'Active — Live on Main Website', 'সক্রিয় — মূল ওয়েবসাইটে দেখাবে')}
@@ -3216,7 +3216,7 @@ export function AdminProductEditor({
                       onChange={(e) => {
                         if (e.target.value) setCountryOfOrigin(e.target.value);
                       }}
-                      className="sm:w-56 border border-zinc-300 bg-white text-zinc-900 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                      className="sm:w-56 border border-zinc-300 bg-white text-zinc-900 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                     >
                       <option value="" className="bg-white text-zinc-900">{tr(language, '-- Select Country --', '-- দেশ সিলেক্ট করুন --')}</option>
                       {COUNTRY_QUICK_OPTIONS.map((cOpt) => {
@@ -3233,7 +3233,7 @@ export function AdminProductEditor({
                       value={countryOfOrigin}
                       onChange={(e) => setCountryOfOrigin(e.target.value)}
                       placeholder={tr(language, 'Or type any country name', 'অথবা যেকোনো দেশের নাম লিখুন')}
-                      className="flex-1 border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                      className="flex-1 border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                     />
                   </div>
                   <div className="flex flex-wrap gap-1.5 mt-2">
@@ -3247,8 +3247,8 @@ export function AdminProductEditor({
                           onClick={() => setCountryOfOrigin(label)}
                           className={`px-2 py-1 border text-[11px] transition-colors ${
                             selected
-                              ? 'bg-[#11245C] text-white border-[#11245C] font-semibold'
-                              : 'bg-white text-zinc-600 border-zinc-300 hover:border-[#11245C]'
+                              ? 'bg-[#00249C] text-white border-[#00249C] font-semibold'
+                              : 'bg-white text-zinc-600 border-zinc-300 hover:border-[#00249C]'
                           }`}
                         >
                           {label}
@@ -3267,13 +3267,13 @@ export function AdminProductEditor({
                     value={collectionTag}
                     onChange={(e) => setCollectionTag(e.target.value)}
                     placeholder={tr(language, 'e.g. Eid Collection', 'যেমন: ঈদ কালেকশন')}
-                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
               </div>
 
               <div className="bg-white border border-zinc-200 p-3 space-y-2">
-                <p className="text-[11px] font-semibold text-[#11245C]">
+                <p className="text-[11px] font-semibold text-[#00249C]">
                   {tr(
                     language,
                     'Storefront Placement Sections (Active products automatically appear under Latest Uploads on the Main Page):',
@@ -3294,7 +3294,7 @@ export function AdminProductEditor({
                         type="checkbox"
                         checked={flag.val}
                         onChange={(e) => flag.set(e.target.checked)}
-                        className="accent-[#11245C]"
+                        className="accent-[#00249C]"
                       />
                       <span>{flag.label}</span>
                     </label>
@@ -3312,7 +3312,7 @@ export function AdminProductEditor({
                     value={shortDescription}
                     onChange={(e) => setShortDescription(e.target.value)}
                     placeholder={tr(language, '1–2 line summary of the product', 'পণ্য সম্পর্কে ১-২ লাইনের সংক্ষিপ্ত বর্ণনা')}
-                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -3328,7 +3328,7 @@ export function AdminProductEditor({
                       '100% genuine material\nBreathable sole',
                       'যেমন:\n১০০% অরিজিনাল চামড়া\nআরামদায়ক সোল'
                     )}
-                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -3340,7 +3340,7 @@ export function AdminProductEditor({
                     value={fullDescription}
                     onChange={(e) => setFullDescription(e.target.value)}
                     placeholder={tr(language, 'Complete product details, quality, and usage instructions', 'পণ্যের গুণমান, ব্যবহার ও সম্পূর্ণ বিবরণ লিখুন')}
-                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
               </div>
@@ -3351,7 +3351,7 @@ export function AdminProductEditor({
             {/* 2. Media Gallery & Video */}
             <section className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-2">
-                <h3 className="text-sm font-semibold text-[#11245C]">
+                <h3 className="text-sm font-semibold text-[#00249C]">
                   {tr(
                     language,
                     `2. Product Images & Video (${images.length} images · Max 20 MB · JPG/PNG/WEBP)`,
@@ -3366,7 +3366,7 @@ export function AdminProductEditor({
                   value={newImageUrl}
                   onChange={(e) => setNewImageUrl(e.target.value)}
                   placeholder={tr(language, 'Paste image URL here', 'ছবির ওয়েব লিংক এখানে পেস্ট করুন')}
-                  className="flex-1 min-w-[200px] border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                  className="flex-1 min-w-[200px] border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                 />
                 <button
                   type="button"
@@ -3375,7 +3375,7 @@ export function AdminProductEditor({
                 >
                   {tr(language, 'Add URL', 'লিংক যোগ করুন')}
                 </button>
-                <label className="px-3.5 py-2 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold cursor-pointer flex items-center gap-1.5 transition-colors">
+                <label className="px-3.5 py-2 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold cursor-pointer flex items-center gap-1.5 transition-colors">
                   <Upload className="w-3.5 h-3.5" />
                   <span>{tr(language, 'Upload Images from Device (Multiple)', 'ডিভাইস থেকে ছবি আপলোড (একাধিক)')}</span>
                   <input
@@ -3390,16 +3390,16 @@ export function AdminProductEditor({
 
               {/* Upload progress bar */}
               {mediaUploading && (
-                <div className="bg-white border border-[#11245C]/30 p-3 space-y-1.5">
+                <div className="bg-white border border-[#00249C]/30 p-3 space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#11245C] font-medium truncate">
+                    <span className="text-[#00249C] font-medium truncate">
                       {uploadLabel || tr(language, 'Uploading...', 'আপলোড হচ্ছে...')}
                     </span>
                     <span className="font-mono text-zinc-900">{uploadProgress}%</span>
                   </div>
                   <div className="w-full h-2 bg-zinc-100 overflow-hidden">
                     <div
-                      className="h-full bg-[#11245C] transition-all duration-150"
+                      className="h-full bg-[#00249C] transition-all duration-150"
                       style={{ width: `${uploadProgress}%` }}
                     />
                   </div>
@@ -3409,7 +3409,7 @@ export function AdminProductEditor({
               {/* Image Previews */}
               {images.length === 0 ? (
                 <div className="border border-dashed border-zinc-300 bg-white p-4 text-center text-zinc-500 flex items-center justify-center gap-2">
-                  <ImageIcon className="w-4 h-4 text-[#11245C]" />
+                  <ImageIcon className="w-4 h-4 text-[#00249C]" />
                   <span>
                     {tr(
                       language,
@@ -3438,7 +3438,7 @@ export function AdminProductEditor({
                       </div>
                       <div className="p-1 flex items-center justify-between text-[10px] bg-[#F5F7FA] border-t border-zinc-200">
                         {i === 0 ? (
-                          <span className="text-[#11245C] font-semibold">
+                          <span className="text-[#00249C] font-semibold">
                             {tr(language, 'Primary', 'প্রধান ছবি')}
                           </span>
                         ) : (
@@ -3450,7 +3450,7 @@ export function AdminProductEditor({
                                 return [target, ...prev.filter((_, idx) => idx !== i)];
                               })
                             }
-                            className="text-zinc-500 hover:text-[#0B1A44]"
+                            className="text-zinc-500 hover:text-[#001A73]"
                           >
                             {tr(language, 'Set Primary', 'প্রধান করুন')}
                           </button>
@@ -3475,9 +3475,9 @@ export function AdminProductEditor({
                   value={videoUrl}
                   onChange={(e) => setVideoUrl(e.target.value)}
                   placeholder={tr(language, 'Product video URL (MP4 / WebM)', 'পণ্যের ভিডিও লিংক (এমপি৪ / ওয়েবএম)')}
-                  className="flex-1 min-w-[200px] border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                  className="flex-1 min-w-[200px] border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                 />
-                <label className="px-3 py-2 border border-zinc-300 bg-white text-zinc-700 hover:border-[#11245C] cursor-pointer flex items-center gap-1">
+                <label className="px-3 py-2 border border-zinc-300 bg-white text-zinc-700 hover:border-[#00249C] cursor-pointer flex items-center gap-1">
                   <Upload className="w-3.5 h-3.5" />
                   <span>{tr(language, 'Upload Video', 'ভিডিও আপলোড')}</span>
                   <input
@@ -3493,18 +3493,18 @@ export function AdminProductEditor({
             {/* 3. Pricing, Currency & Inventory */}
             <section className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-2">
-                <h3 className="text-sm font-semibold text-[#11245C]">
+                <h3 className="text-sm font-semibold text-[#00249C]">
                   {tr(
                     language,
                     '3. Pricing, Currency & Inventory (Exact Entry — No Unexpected Multiplier)',
                     '৩. দাম, কারেন্সি ও স্টক (সঠিক হিসাব — কোনো বাড়তি গুণ হবে না)'
                   )}
                 </h3>
-                <div className="flex flex-wrap items-center gap-2 bg-white border border-[#11245C]/20 px-3 py-1">
-                  <Sparkles className="w-3.5 h-3.5 text-[#11245C]" />
+                <div className="flex flex-wrap items-center gap-2 bg-white border border-[#00249C]/20 px-3 py-1">
+                  <Sparkles className="w-3.5 h-3.5 text-[#00249C]" />
                   <span className="text-[11px] text-zinc-600">
                     {tr(language, 'Storefront Preview:', 'মূল পেজে দেখাবে:')}{' '}
-                    <strong className="text-[#11245C]">{pricePreview.bdtText}</strong> ·{' '}
+                    <strong className="text-[#00249C]">{pricePreview.bdtText}</strong> ·{' '}
                     <span className="font-mono text-zinc-500">{pricePreview.usdText}</span>
                     {pricePreview.discountCalc.hasDiscount && (
                       <span className="ml-2 font-mono font-semibold text-emerald-700">
@@ -3523,7 +3523,7 @@ export function AdminProductEditor({
                   <select
                     value={productCurrency}
                     onChange={(e) => setProductCurrency(e.target.value)}
-                    className="w-full border border-[#11245C]/30 px-3 py-2 bg-white text-zinc-900 font-semibold focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-[#00249C]/30 px-3 py-2 bg-white text-zinc-900 font-semibold focus:border-[#00249C] focus:outline-none"
                   >
                     {CURRENCIES.map((c) => (
                       <option key={c.code} value={c.code} className="bg-white text-zinc-900">
@@ -3547,7 +3547,7 @@ export function AdminProductEditor({
                       syncDiscountFromPrices(val, sellingPrice, salePrice);
                     }}
                     placeholder={tr(language, 'e.g. 1250', 'যেমন: ১২৫০')}
-                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
 
@@ -3565,7 +3565,7 @@ export function AdminProductEditor({
                       syncDiscountFromPrices(originalPrice, val, salePrice);
                     }}
                     placeholder={tr(language, 'e.g. 1081', 'যেমন: ১০৮১')}
-                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
 
@@ -3583,12 +3583,12 @@ export function AdminProductEditor({
                       syncDiscountFromPrices(originalPrice, sellingPrice, val);
                     }}
                     placeholder={tr(language, 'Offer / sale price (optional)', 'অফার / সেল প্রাইজ (ঐচ্ছিক)')}
-                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-medium text-[#11245C] mb-1">
+                  <label className="block font-medium text-[#00249C] mb-1">
                     {tr(language, 'Discount (%)', 'ছাড় (% পারসেন্ট)')}
                   </label>
                   <input
@@ -3597,7 +3597,7 @@ export function AdminProductEditor({
                     value={discountPercentInput}
                     onChange={(e) => handleDiscountPercentChange(e.target.value)}
                     placeholder={tr(language, 'Auto or type % (e.g. 25)', 'অটো বা % লিখুন (যেমন: ২৫)')}
-                    className="w-full border border-[#11245C]/35 bg-white text-[#11245C] placeholder:text-zinc-400 px-3 py-2 font-mono font-semibold focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-[#00249C]/35 bg-white text-[#00249C] placeholder:text-zinc-400 px-3 py-2 font-mono font-semibold focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
 
@@ -3616,7 +3616,7 @@ export function AdminProductEditor({
                         ? tr(language, 'e.g. 20 (1+ required if active)', 'যেমন: ২০ (পণ্য চালু রাখতে ১+ দিন)')
                         : tr(language, 'Optional', 'ঐচ্ছিক')
                     }
-                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 font-mono focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
 
@@ -3629,7 +3629,7 @@ export function AdminProductEditor({
                     inputMode="numeric"
                     value={lowStockThreshold}
                     onChange={(e) => setLowStockThreshold(e.target.value)}
-                    className="w-full border border-zinc-300 bg-white text-zinc-900 px-3 py-2 font-mono focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white text-zinc-900 px-3 py-2 font-mono focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
 
@@ -3642,7 +3642,7 @@ export function AdminProductEditor({
                     inputMode="decimal"
                     value={wholesalePrice}
                     onChange={(e) => setWholesalePrice(e.target.value)}
-                    className="w-full border border-zinc-300 bg-white text-zinc-900 px-3 py-2 font-mono focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white text-zinc-900 px-3 py-2 font-mono focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
 
@@ -3655,7 +3655,7 @@ export function AdminProductEditor({
                     inputMode="decimal"
                     value={shippingCost}
                     onChange={(e) => setShippingCost(e.target.value)}
-                    className="w-full border border-zinc-300 bg-white text-zinc-900 px-3 py-2 font-mono focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white text-zinc-900 px-3 py-2 font-mono focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
 
@@ -3668,7 +3668,7 @@ export function AdminProductEditor({
                     value={taxInfo}
                     onChange={(e) => setTaxInfo(e.target.value)}
                     placeholder={tr(language, 'e.g. VAT included', 'যেমন: ভ্যাট অন্তর্ভুক্ত')}
-                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                    className="w-full border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                   />
                 </div>
               </div>
@@ -3677,7 +3677,7 @@ export function AdminProductEditor({
             {/* 4. Colors Management */}
             <section className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-2">
-                <h3 className="text-sm font-semibold text-[#11245C]">
+                <h3 className="text-sm font-semibold text-[#00249C]">
                   {tr(language, `4. Product Colors (${colors.length})`, `৪. পণ্যের রঙ নির্বাচন (${colors.length}টি)`)}
                 </h3>
                 <button
@@ -3696,7 +3696,7 @@ export function AdminProductEditor({
                       },
                     ])
                   }
-                  className="px-3 py-1.5 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold flex items-center gap-1 transition-colors"
+                  className="px-3 py-1.5 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold flex items-center gap-1 transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{tr(language, 'Add Custom Color', 'কাস্টম রঙ যোগ করুন')}</span>
@@ -3723,8 +3723,8 @@ export function AdminProductEditor({
                         onClick={() => handleQuickAddColor(preset)}
                         className={`px-2.5 py-1 border text-[11px] flex items-center gap-1.5 transition-colors ${
                           added
-                            ? 'border-[#11245C] bg-[#11245C]/10 text-[#11245C] font-semibold'
-                            : 'border-zinc-300 bg-[#F5F7FA] text-zinc-600 hover:border-[#11245C]'
+                            ? 'border-[#00249C] bg-[#00249C]/10 text-[#00249C] font-semibold'
+                            : 'border-zinc-300 bg-[#F5F7FA] text-zinc-600 hover:border-[#00249C]'
                         }`}
                       >
                         <span className="w-3 h-3 border border-zinc-400 inline-block" style={{ backgroundColor: preset.hex }} />
@@ -3742,7 +3742,7 @@ export function AdminProductEditor({
                     placeholder={tr(language, 'Color name', 'রঙের নাম')}
                     value={c.name}
                     onChange={(e) => setColors((p) => p.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x)))}
-                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#11245C] focus:outline-none"
+                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#00249C] focus:outline-none"
                   />
                   <div className="flex items-center gap-1">
                     <input
@@ -3755,7 +3755,7 @@ export function AdminProductEditor({
                       type="text"
                       value={c.hex_code}
                       onChange={(e) => setColors((p) => p.map((x, i) => (i === idx ? { ...x, hex_code: e.target.value } : x)))}
-                      className="w-20 border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-2 py-1.5 font-mono focus:border-[#11245C] focus:outline-none"
+                      className="w-20 border border-zinc-300 bg-[#F5F7FA] text-zinc-900 px-2 py-1.5 font-mono focus:border-[#00249C] focus:outline-none"
                     />
                   </div>
                   <input
@@ -3768,14 +3768,14 @@ export function AdminProductEditor({
                         p.map((x, i) => (i === idx ? { ...x, stock: Math.max(0, Number(normalizeNumericInput(e.target.value) || 0)) } : x))
                       )
                     }
-                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 font-mono focus:border-[#11245C] focus:outline-none"
+                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 font-mono focus:border-[#00249C] focus:outline-none"
                   />
                   <input
                     type="text"
                     placeholder={tr(language, 'Color SKU', 'রঙের কোড')}
                     value={c.sku}
                     onChange={(e) => setColors((p) => p.map((x, i) => (i === idx ? { ...x, sku: e.target.value } : x)))}
-                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 font-mono focus:border-[#11245C] focus:outline-none"
+                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 font-mono focus:border-[#00249C] focus:outline-none"
                   />
                   <input
                     type="text"
@@ -3795,10 +3795,10 @@ export function AdminProductEditor({
                         )
                       )
                     }
-                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 font-mono focus:border-[#11245C] focus:outline-none"
+                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 font-mono focus:border-[#00249C] focus:outline-none"
                   />
                   <div className="flex items-center justify-between gap-2">
-                    <label className="px-2 py-1 bg-[#F5F7FA] border border-zinc-300 text-zinc-600 hover:border-[#11245C] cursor-pointer text-[11px]">
+                    <label className="px-2 py-1 bg-[#F5F7FA] border border-zinc-300 text-zinc-600 hover:border-[#00249C] cursor-pointer text-[11px]">
                       {tr(language, 'Img', 'ছবি')} ({c.images.length})
                       <input
                         type="file"
@@ -3823,7 +3823,7 @@ export function AdminProductEditor({
             {/* 5. Country First, Then Enter Any Shoe / Product Sizes */}
             <section className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-2">
-                <h3 className="text-sm font-semibold text-[#11245C]">
+                <h3 className="text-sm font-semibold text-[#00249C]">
                   {tr(language, `5. Country & Custom Sizes (${sizes.length})`, `৫. দেশ ও পণ্যের সাইজ নির্বাচন (${sizes.length}টি)`)}
                 </h3>
                 <button
@@ -3842,7 +3842,7 @@ export function AdminProductEditor({
                       },
                     ])
                   }
-                  className="px-3 py-1 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold"
+                  className="px-3 py-1 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold"
                 >
                   {tr(language, '+ Add Blank Size Row', '+ খালি সাইজ ঘর যোগ করুন')}
                 </button>
@@ -3864,8 +3864,8 @@ export function AdminProductEditor({
                         onClick={() => setCountryOfOrigin(label)}
                         className={`px-2.5 py-1 border text-[11px] transition-colors ${
                           selected
-                            ? 'bg-[#11245C] text-white border-[#11245C] font-semibold'
-                            : 'bg-[#F5F7FA] text-zinc-600 border-zinc-300 hover:border-[#11245C]'
+                            ? 'bg-[#00249C] text-white border-[#00249C] font-semibold'
+                            : 'bg-[#F5F7FA] text-zinc-600 border-zinc-300 hover:border-[#00249C]'
                         }`}
                       >
                         {label}
@@ -3878,12 +3878,12 @@ export function AdminProductEditor({
                   value={countryOfOrigin}
                   onChange={(e) => setCountryOfOrigin(e.target.value)}
                   placeholder={tr(language, 'Selected or custom country name...', 'সিলেক্ট করা বা নিজের পছন্দের দেশের নাম...')}
-                  className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                  className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                 />
               </div>
 
               {/* Step 2: Enter Whatever Numbers/Sizes You Want (Shoes or Any Product) */}
-              <div className="bg-white border border-[#11245C]/20 p-3.5 space-y-3">
+              <div className="bg-white border border-[#00249C]/20 p-3.5 space-y-3">
                 <div>
                   <p className="font-semibold text-zinc-900">
                     {tr(
@@ -3918,12 +3918,12 @@ export function AdminProductEditor({
                       'Type any sizes in English, Bangla, or numbers (e.g. S, M, L, XL, 40, 42)...',
                       'যেকোনো ইংরেজি, বাংলা বা সংখ্যার সাইজ লিখুন (যেমন: S, M, L, XL, 40, 42)...'
                     )}
-                    className="flex-1 border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                    className="flex-1 border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={handleAddDirectSizes}
-                    className="px-4 py-2 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold whitespace-nowrap transition-colors"
+                    className="px-4 py-2 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold whitespace-nowrap transition-colors"
                   >
                     {tr(language, '+ Add Typed Sizes', '+ লেখা সাইজ যোগ করুন')}
                   </button>
@@ -3931,7 +3931,7 @@ export function AdminProductEditor({
 
                 {/* Optional Numeric Start-to-End Range (Starts Blank) */}
                 <div className="border-t border-zinc-200 pt-3 space-y-2.5">
-                  <p className="text-[11px] font-medium text-[#11245C]">
+                  <p className="text-[11px] font-medium text-[#00249C]">
                     {tr(
                       language,
                       'Or enter a numeric Start–End range (your exact numbers only):',
@@ -3948,7 +3948,7 @@ export function AdminProductEditor({
                         value={shoeRangeStart}
                         onChange={(e) => setShoeRangeStart(e.target.value)}
                         placeholder={tr(language, 'Start number', 'শুরু সংখ্যা লিখুন')}
-                        className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2.5 py-1.5 font-mono focus:border-[#11245C] focus:outline-none"
+                        className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2.5 py-1.5 font-mono focus:border-[#00249C] focus:outline-none"
                       />
                     </div>
                     <div>
@@ -3960,7 +3960,7 @@ export function AdminProductEditor({
                         value={shoeRangeEnd}
                         onChange={(e) => setShoeRangeEnd(e.target.value)}
                         placeholder={tr(language, 'End number', 'শেষ সংখ্যা লিখুন')}
-                        className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2.5 py-1.5 font-mono focus:border-[#11245C] focus:outline-none"
+                        className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2.5 py-1.5 font-mono focus:border-[#00249C] focus:outline-none"
                       />
                     </div>
                     <div>
@@ -3973,7 +3973,7 @@ export function AdminProductEditor({
                         value={shoeRangeStock}
                         onChange={(e) => setShoeRangeStock(e.target.value)}
                         placeholder={tr(language, 'Optional', 'ঐচ্ছিক')}
-                        className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2.5 py-1.5 font-mono focus:border-[#11245C] focus:outline-none"
+                        className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2.5 py-1.5 font-mono focus:border-[#00249C] focus:outline-none"
                       />
                     </div>
                   </div>
@@ -3981,14 +3981,14 @@ export function AdminProductEditor({
                     <button
                       type="button"
                       onClick={handleAddShoeRangeExpanded}
-                      className="px-3 py-1.5 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold transition-colors"
+                      className="px-3 py-1.5 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold transition-colors"
                     >
                       {tr(language, '+ Add Each Number in Range', '+ রেঞ্জের প্রতিটি সংখ্যা আলাদা যোগ করুন')}
                     </button>
                     <button
                       type="button"
                       onClick={handleAddShoeRangeSingleLine}
-                      className="px-3 py-1.5 border border-[#11245C] text-[#11245C] hover:bg-[#11245C] hover:text-white font-semibold transition-colors"
+                      className="px-3 py-1.5 border border-[#00249C] text-[#00249C] hover:bg-[#00249C] hover:text-white font-semibold transition-colors"
                     >
                       {tr(language, '+ Add Range as One Label', '+ এক লাইনে রেঞ্জ যোগ করুন')}
                     </button>
@@ -4003,7 +4003,7 @@ export function AdminProductEditor({
                     placeholder={tr(language, 'Your size / number', 'আপনার সাইজ / সংখ্যা')}
                     value={s.label}
                     onChange={(e) => setSizes((p) => p.map((x, i) => (i === idx ? { ...x, label: e.target.value } : x)))}
-                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#11245C] focus:outline-none"
+                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#00249C] focus:outline-none"
                   />
                   <input
                     type="text"
@@ -4015,7 +4015,7 @@ export function AdminProductEditor({
                         p.map((x, i) => (i === idx ? { ...x, stock: Math.max(0, Number(normalizeNumericInput(e.target.value) || 0)) } : x))
                       )
                     }
-                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 font-mono focus:border-[#11245C] focus:outline-none"
+                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 font-mono focus:border-[#00249C] focus:outline-none"
                   />
                   <input
                     type="text"
@@ -4028,7 +4028,7 @@ export function AdminProductEditor({
                         )
                       )
                     }
-                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#11245C] focus:outline-none"
+                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#00249C] focus:outline-none"
                   />
                   <input
                     type="text"
@@ -4048,7 +4048,7 @@ export function AdminProductEditor({
                         )
                       )
                     }
-                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 font-mono focus:border-[#11245C] focus:outline-none"
+                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 font-mono focus:border-[#00249C] focus:outline-none"
                   />
                   <button
                     type="button"
@@ -4065,7 +4065,7 @@ export function AdminProductEditor({
             {/* 6. Models & Variations */}
             <section className="space-y-3">
               <div className="flex items-center justify-between border-b border-zinc-200 pb-2">
-                <h3 className="text-sm font-semibold text-[#11245C]">
+                <h3 className="text-sm font-semibold text-[#00249C]">
                   {tr(language, `6. Models & Variations (${variations.length})`, `৬. মডেল ও ভ্যারিয়েশন (${variations.length}টি)`)}
                 </h3>
                 <button
@@ -4092,7 +4092,7 @@ export function AdminProductEditor({
                       },
                     ])
                   }
-                  className="px-3 py-1.5 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold flex items-center gap-1"
+                  className="px-3 py-1.5 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold flex items-center gap-1"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{tr(language, 'Add Variation', 'ভ্যারিয়েশন যোগ করুন')}</span>
@@ -4105,21 +4105,21 @@ export function AdminProductEditor({
                     placeholder={tr(language, 'Variation Name', 'ভ্যারিয়েশনের নাম')}
                     value={v.variant_name}
                     onChange={(e) => setVariations((p) => p.map((x, i) => (i === idx ? { ...x, variant_name: e.target.value } : x)))}
-                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#11245C] focus:outline-none"
+                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#00249C] focus:outline-none"
                   />
                   <input
                     type="text"
                     placeholder={tr(language, 'Model Number / Name', 'মডেল নম্বর / নাম')}
                     value={v.model_name}
                     onChange={(e) => setVariations((p) => p.map((x, i) => (i === idx ? { ...x, model_name: e.target.value } : x)))}
-                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#11245C] focus:outline-none"
+                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#00249C] focus:outline-none"
                   />
                   <input
                     type="text"
                     placeholder={tr(language, 'Style / Material', 'স্টাইল / উপাদান')}
                     value={v.material}
                     onChange={(e) => setVariations((p) => p.map((x, i) => (i === idx ? { ...x, material: e.target.value } : x)))}
-                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#11245C] focus:outline-none"
+                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#00249C] focus:outline-none"
                   />
                   <input
                     type="text"
@@ -4131,7 +4131,7 @@ export function AdminProductEditor({
                         p.map((x, i) => (i === idx ? { ...x, price: Number(normalizeNumericInput(e.target.value) || 0) } : x))
                       )
                     }
-                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 font-mono focus:border-[#11245C] focus:outline-none"
+                    className="border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 font-mono focus:border-[#00249C] focus:outline-none"
                   />
                   <div className="flex gap-2 items-center">
                     <input
@@ -4146,7 +4146,7 @@ export function AdminProductEditor({
                           )
                         )
                       }
-                      className="w-20 border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 font-mono focus:border-[#11245C] focus:outline-none"
+                      className="w-20 border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 font-mono focus:border-[#00249C] focus:outline-none"
                     />
                     <button
                       type="button"
@@ -4164,35 +4164,35 @@ export function AdminProductEditor({
             {/* 7. Specifications */}
             <section className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-2">
-                <h3 className="text-sm font-semibold text-[#11245C]">
+                <h3 className="text-sm font-semibold text-[#00249C]">
                   {tr(language, '7. Product Specifications', '৭. পণ্যের স্পেসিফিকেশন / গুণাবলী')}
                 </h3>
                 <div className="flex flex-wrap gap-1.5">
                   <button
                     type="button"
                     onClick={() => applySpecTemplate('clothing')}
-                    className="px-2.5 py-1 border border-zinc-300 bg-white text-zinc-600 hover:border-[#11245C] hover:text-zinc-900"
+                    className="px-2.5 py-1 border border-zinc-300 bg-white text-zinc-600 hover:border-[#00249C] hover:text-zinc-900"
                   >
                     {tr(language, '+ Clothing Specs', '+ পোশাকের তথ্য')}
                   </button>
                   <button
                     type="button"
                     onClick={() => applySpecTemplate('electronics')}
-                    className="px-2.5 py-1 border border-zinc-300 bg-white text-zinc-600 hover:border-[#11245C] hover:text-zinc-900"
+                    className="px-2.5 py-1 border border-zinc-300 bg-white text-zinc-600 hover:border-[#00249C] hover:text-zinc-900"
                   >
                     {tr(language, '+ Electronics Specs', '+ ইলেকট্রনিক্স তথ্য')}
                   </button>
                   <button
                     type="button"
                     onClick={() => applySpecTemplate('shoes')}
-                    className="px-2.5 py-1 border border-zinc-300 bg-white text-zinc-600 hover:border-[#11245C] hover:text-zinc-900"
+                    className="px-2.5 py-1 border border-zinc-300 bg-white text-zinc-600 hover:border-[#00249C] hover:text-zinc-900"
                   >
                     {tr(language, '+ Footwear Specs', '+ জুতার তথ্য')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setSpecsList((p) => [...p, { key: '', value: '' }])}
-                    className="px-3 py-1 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold"
+                    className="px-3 py-1 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold"
                   >
                     {tr(language, '+ Custom Spec', '+ কাস্টম তথ্য')}
                   </button>
@@ -4206,14 +4206,14 @@ export function AdminProductEditor({
                       placeholder={tr(language, 'Attribute Name', 'বৈশিষ্ট্যের নাম')}
                       value={sp.key}
                       onChange={(e) => setSpecsList((p) => p.map((x, i) => (i === idx ? { ...x, key: e.target.value } : x)))}
-                      className="w-1/2 border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 font-medium focus:border-[#11245C] focus:outline-none"
+                      className="w-1/2 border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 font-medium focus:border-[#00249C] focus:outline-none"
                     />
                     <input
                       type="text"
                       placeholder={tr(language, 'Value / Detail', 'মান / বিবরণ')}
                       value={sp.value}
                       onChange={(e) => setSpecsList((p) => p.map((x, i) => (i === idx ? { ...x, value: e.target.value } : x)))}
-                      className="w-1/2 border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#11245C] focus:outline-none"
+                      className="w-1/2 border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-2 py-1.5 focus:border-[#00249C] focus:outline-none"
                     />
                     <button
                       type="button"
@@ -4230,7 +4230,7 @@ export function AdminProductEditor({
 
             {/* 8. Packaging & Delivery */}
             <section className="space-y-4">
-              <h3 className="text-sm font-semibold text-[#11245C] border-b border-zinc-200 pb-2">
+              <h3 className="text-sm font-semibold text-[#00249C] border-b border-zinc-200 pb-2">
                 {tr(language, '8. Packaging, Dimensions & Delivery', '৮. প্যাকেজিং, মাপ ও ডেলিভারি তথ্য')}
               </h3>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -4239,7 +4239,7 @@ export function AdminProductEditor({
                   placeholder={tr(language, 'Package Contents', 'প্যাকেজে যা যা থাকছে')}
                   value={packageContents}
                   onChange={(e) => setPackageContents(e.target.value)}
-                  className="col-span-2 border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                  className="col-span-2 border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                 />
                 <input
                   type="text"
@@ -4247,7 +4247,7 @@ export function AdminProductEditor({
                   placeholder={tr(language, 'Number of Pieces', 'পিস সংখ্যা')}
                   value={numberOfPieces}
                   onChange={(e) => setNumberOfPieces(e.target.value)}
-                  className="border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                  className="border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                 />
                 <input
                   type="text"
@@ -4255,28 +4255,28 @@ export function AdminProductEditor({
                   placeholder={tr(language, 'Package Quantity', 'প্যাকেজ পরিমাণ')}
                   value={packageQuantity}
                   onChange={(e) => setPackageQuantity(e.target.value)}
-                  className="border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                  className="border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                 />
                 <input
                   type="text"
                   placeholder={tr(language, 'Length (e.g. 20cm)', 'দৈর্ঘ্য (যেমন: ২০ সেমি)')}
                   value={packageLength}
                   onChange={(e) => setPackageLength(e.target.value)}
-                  className="border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                  className="border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                 />
                 <input
                   type="text"
                   placeholder={tr(language, 'Width', 'প্রস্থ')}
                   value={packageWidth}
                   onChange={(e) => setPackageWidth(e.target.value)}
-                  className="border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                  className="border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                 />
                 <input
                   type="text"
                   placeholder={tr(language, 'Height', 'উচ্চতা')}
                   value={packageHeight}
                   onChange={(e) => setPackageHeight(e.target.value)}
-                  className="border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                  className="border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                 />
                 <input
                   type="text"
@@ -4286,35 +4286,35 @@ export function AdminProductEditor({
                     setPackageWeight(e.target.value);
                     setShippingWeight(e.target.value);
                   }}
-                  className="border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                  className="border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                 />
                 <input
                   type="text"
                   placeholder={tr(language, 'Included Accessories', 'সাথে থাকা আনুষঙ্গিক পণ্য')}
                   value={includedAccessories}
                   onChange={(e) => setIncludedAccessories(e.target.value)}
-                  className="col-span-2 border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                  className="col-span-2 border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                 />
                 <input
                   type="text"
                   placeholder={tr(language, 'Estimated Delivery (e.g. 2–5 Days)', 'সম্ভাব্য ডেলিভারি সময় (যেমন: ২-৫ দিন)')}
                   value={estimatedDelivery}
                   onChange={(e) => setEstimatedDelivery(e.target.value)}
-                  className="col-span-2 border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                  className="col-span-2 border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                 />
                 <input
                   type="text"
                   placeholder={tr(language, 'Shipping Info', 'শিপিং সংক্রান্ত তথ্য')}
                   value={shippingInfo}
                   onChange={(e) => setShippingInfo(e.target.value)}
-                  className="col-span-2 border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                  className="col-span-2 border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                 />
                 <input
                   type="text"
                   placeholder={tr(language, 'Return / Exchange Policy', 'রিটার্ন / পরিবর্তন নীতিমালা')}
                   value={returnPolicy}
                   onChange={(e) => setReturnPolicy(e.target.value)}
-                  className="col-span-2 border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                  className="col-span-2 border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#00249C] focus:outline-none"
                 />
               </div>
             </section>
@@ -4323,9 +4323,9 @@ export function AdminProductEditor({
             <div className="sticky bottom-0 bg-[#F5F7FA] border-t border-zinc-200 pt-4 pb-1 flex flex-wrap items-center justify-between gap-3">
               <span className="text-[11px] text-zinc-500">
                 {retryStatusText ? (
-                  <span className="text-[#11245C] font-semibold">{retryStatusText}</span>
+                  <span className="text-[#00249C] font-semibold">{retryStatusText}</span>
                 ) : validityUnit !== 'none' && Math.round(parseNum(validityValue, 0)) >= 1 ? (
-                  <span className="text-[#11245C] font-medium">
+                  <span className="text-[#00249C] font-medium">
                     {tr(
                       language,
                       `Timed Product — Auto-deletes after ${formatValidityPeriodText(
@@ -4364,7 +4364,7 @@ export function AdminProductEditor({
                     type="button"
                     disabled={saving || mediaUploading}
                     onClick={() => void submitProduct(true)}
-                    className="px-4 sm:px-5 py-2.5 border border-[#11245C] text-[#11245C] hover:bg-[#11245C]/10 disabled:opacity-60 font-semibold transition-colors"
+                    className="px-4 sm:px-5 py-2.5 border border-[#00249C] text-[#00249C] hover:bg-[#00249C]/10 disabled:opacity-60 font-semibold transition-colors"
                   >
                     {saving
                       ? `${retryStatusText || tr(language, 'Saving...', 'সেভ হচ্ছে...')} (${saveTimer.label})`
@@ -4376,7 +4376,7 @@ export function AdminProductEditor({
                 <button
                   type="submit"
                   disabled={saving || mediaUploading}
-                  className="px-5 sm:px-6 py-2.5 bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-60 text-white font-semibold transition-colors"
+                  className="px-5 sm:px-6 py-2.5 bg-[#00249C] hover:bg-[#001A73] disabled:opacity-60 text-white font-semibold transition-colors"
                 >
                   {saving
                     ? `${retryStatusText || tr(language, 'Saving & Verifying...', 'সংরক্ষণ ও যাচাই হচ্ছে...')} (${saveTimer.label})`

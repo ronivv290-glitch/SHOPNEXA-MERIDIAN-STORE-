@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { ShieldCheck, Printer, CheckCircle2, Tag, MapPin, Lock, Copy, Check, X, UserPlus, Clock, RotateCcw, Edit3 } from 'lucide-react';
+import { ShieldCheck, Printer, CheckCircle2, Tag, MapPin, Lock, Copy, Check, X, UserPlus, Clock, RotateCcw } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import type { CustomerAddress, PaymentMethod } from '../types.ts';
 import { SmartImage } from './SmartImage.tsx';
@@ -184,9 +184,6 @@ export function CheckoutView() {
   const [orderNotes, setOrderNotes] = useState(() => initialDraft?.orderNotes || '');
   const [submitting, setSubmitting] = useState(false);
   const [copiedWallet, setCopiedWallet] = useState(false);
-  const [editingPayNum, setEditingPayNum] = useState(false);
-  const [editPayNumValue, setEditPayNumValue] = useState('');
-  const [savingPayNum, setSavingPayNum] = useState(false);
   const [trxAiChecking, setTrxAiChecking] = useState(false);
   const [trxAiResult, setTrxAiResult] = useState<{
     verdict: 'likely_valid' | 'suspicious' | 'invalid';
@@ -452,7 +449,6 @@ export function CheckoutView() {
 
   useEffect(() => {
     setTrxAiResult(null);
-    setEditingPayNum(false);
   }, [paymentMethod, transactionId]);
 
   const handleVerifyTrxWithAi = async () => {
@@ -617,8 +613,8 @@ export function CheckoutView() {
   if (lastCompletedOrder && cart.length === 0) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-12 space-y-8 text-zinc-800">
-        <div className="border border-[#11245C]/45 bg-white text-zinc-900 p-8 space-y-4">
-          <div className="flex items-center gap-3 text-[#11245C]">
+        <div className="border border-[#00249C]/45 bg-white text-zinc-900 p-8 space-y-4">
+          <div className="flex items-center gap-3 text-[#00249C]">
             <CheckCircle2 className="w-7 h-7" />
             <div>
               <p className="text-xs font-semibold tracking-[0.2em]">
@@ -635,7 +631,7 @@ export function CheckoutView() {
               {translateOrderStatus(lastCompletedOrder.order_status, language)}
             </span>{' '}
             · {tr(language, 'Payment:', 'পেমেন্ট:')}{' '}
-            <span className="font-semibold text-[#11245C]">
+            <span className="font-semibold text-[#00249C]">
               {translatePaymentGatewayName(lastCompletedOrder.payment_method, lastCompletedOrder.payment_method, language)}
             </span>{' '}
             ({translatePaymentStatus(lastCompletedOrder.payment_status, language)})
@@ -653,7 +649,7 @@ export function CheckoutView() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="px-4 py-2 border border-zinc-300 text-zinc-700 text-xs font-semibold flex items-center gap-2 hover:border-[#11245C] hover:bg-[#11245C] hover:text-white transition-colors"
+              className="px-4 py-2 border border-zinc-300 text-zinc-700 text-xs font-semibold flex items-center gap-2 hover:border-[#00249C] hover:bg-[#00249C] hover:text-white transition-colors"
             >
               <Printer className="w-4 h-4" />
               <span>{tr(language, 'Print Invoice', 'ইনভয়েস প্রিন্ট করুন')}</span>
@@ -662,7 +658,7 @@ export function CheckoutView() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
             <div className="space-y-1">
-              <p className="font-semibold text-[#11245C]">{tr(language, 'Customer', 'ক্রেতার তথ্য')}</p>
+              <p className="font-semibold text-[#00249C]">{tr(language, 'Customer', 'ক্রেতার তথ্য')}</p>
               <p className="text-zinc-900">{lastCompletedOrder.customer_name}</p>
               <p className="text-zinc-600">{lastCompletedOrder.customer_phone}</p>
               {lastCompletedOrder.customer_email ? (
@@ -670,7 +666,7 @@ export function CheckoutView() {
               ) : null}
             </div>
             <div className="space-y-1">
-              <p className="font-semibold text-[#11245C]">{tr(language, 'Delivery Address', 'ডেলিভারির ঠিকানা')}</p>
+              <p className="font-semibold text-[#00249C]">{tr(language, 'Delivery Address', 'ডেলিভারির ঠিকানা')}</p>
               <p className="text-zinc-700 leading-relaxed">
                 {formatDetailedAddress(lastCompletedOrder.address, language)}
               </p>
@@ -719,13 +715,13 @@ export function CheckoutView() {
             </div>
             <div className="flex justify-between text-base font-semibold text-zinc-900 pt-2 border-t border-zinc-200">
               <span>{tr(language, 'Final Total', 'সর্বমোট মূল্য')}</span>
-              <span className="font-mono tabular-nums text-[#11245C]">{formatPrice(lastCompletedOrder.final_total)}</span>
+              <span className="font-mono tabular-nums text-[#00249C]">{formatPrice(lastCompletedOrder.final_total)}</span>
             </div>
           </div>
 
-          <div className="bg-[#F5F7FA] text-zinc-800 border border-[#11245C]/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="bg-[#F5F7FA] text-zinc-800 border border-[#00249C]/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <p className="text-[11px] font-semibold tracking-[0.18em] text-[#11245C]">
+              <p className="text-[11px] font-semibold tracking-[0.18em] text-[#00249C]">
                 {tr(language, 'BUYER EXCLUSIVE ACCESS', 'ক্রেতা অ্যাপ')}
               </p>
               <p className="text-xs text-zinc-600">
@@ -749,14 +745,14 @@ export function CheckoutView() {
                 setLastCompletedOrder(null);
                 navigate({ page: 'shop', filter: 'own' });
               }}
-              className="px-5 py-2.5 bg-[#11245C] hover:bg-[#0B1A44] text-white text-xs font-semibold transition-colors"
+              className="px-5 py-2.5 bg-[#00249C] hover:bg-[#001A73] text-white text-xs font-semibold transition-colors"
             >
               {tr(language, 'Continue Shopping', 'আরও কেনাকাটা করুন')}
             </button>
             <button
               type="button"
               onClick={() => navigate({ page: 'track', orderNumber: lastCompletedOrder.order_number })}
-              className="px-5 py-2.5 border border-zinc-300 hover:border-[#11245C] text-zinc-900 text-xs font-semibold transition-colors"
+              className="px-5 py-2.5 border border-zinc-300 hover:border-[#00249C] text-zinc-900 text-xs font-semibold transition-colors"
             >
               {tr(language, 'Track Order', 'অর্ডার ট্র্যাক করুন')}
             </button>
@@ -778,7 +774,7 @@ export function CheckoutView() {
         <button
           type="button"
           onClick={() => navigate({ page: 'shop', filter: 'own' })}
-          className="px-6 py-3 bg-[#11245C] hover:bg-[#0B1A44] text-white text-xs font-semibold transition-colors"
+          className="px-6 py-3 bg-[#00249C] hover:bg-[#001A73] text-white text-xs font-semibold transition-colors"
         >
           {tr(language, 'Browse Own Products', 'সকল পণ্য দেখুন')}
         </button>
@@ -788,13 +784,13 @@ export function CheckoutView() {
 
   const selectedGatewayMeta = availableGateways.find((g) => g.gateway === paymentMethod);
   const inputCls =
-    'w-full bg-[#F5F7FA] border border-zinc-300 px-3 py-2.5 text-zinc-900 placeholder:text-zinc-400 focus:border-[#11245C] focus:outline-none';
+    'w-full bg-[#F5F7FA] border border-zinc-300 px-3 py-2.5 text-zinc-900 placeholder:text-zinc-400 focus:border-[#00249C] focus:outline-none';
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 text-zinc-800">
       <div className="border-b border-zinc-200 pb-6 mb-8 space-y-4">
         <div>
-          <p className="text-xs font-semibold tracking-[0.18em] text-[#11245C]">
+          <p className="text-xs font-semibold tracking-[0.18em] text-[#00249C]">
             {tr(language, 'DIRECT CHECKOUT', 'সরাসরি অর্ডার ও চেকআউট')}
           </p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-zinc-900 mt-1">
@@ -802,8 +798,8 @@ export function CheckoutView() {
           </h1>
         </div>
         {draftExpiresAt > 0 && draftRemainingMs > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#11245C]/20 bg-[#F5F7FA] px-4 py-2.5 text-xs">
-            <div className="flex items-center gap-2 text-[#11245C]">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#00249C]/20 bg-[#F5F7FA] px-4 py-2.5 text-xs">
+            <div className="flex items-center gap-2 text-[#00249C]">
               <Clock className="w-4 h-4 shrink-0" />
               <span>
                 {tr(
@@ -814,7 +810,7 @@ export function CheckoutView() {
               </span>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <span className="font-mono font-bold text-[#11245C] bg-white border border-[#11245C]/25 px-2.5 py-1 rounded">
+              <span className="font-mono font-bold text-[#00249C] bg-white border border-[#00249C]/25 px-2.5 py-1 rounded">
                 {formatDraftTimer(draftRemainingMs)}
               </span>
               <button
@@ -834,7 +830,7 @@ export function CheckoutView() {
         {/* Left 7 cols: Personal Info, Dynamic Address, Payment */}
         <div className="lg:col-span-7 space-y-8">
           {(!user || !authToken) && showOptionalRegisterBox && (
-            <div className="relative border border-[#11245C]/25 bg-white p-5 rounded-xl shadow-sm space-y-3">
+            <div className="relative border border-[#00249C]/25 bg-white p-5 rounded-xl shadow-sm space-y-3">
               <button
                 type="button"
                 onClick={() => setShowOptionalRegisterBox(false)}
@@ -844,11 +840,11 @@ export function CheckoutView() {
                 <X className="w-3.5 h-3.5" />
               </button>
               <div className="flex items-start gap-3 pr-8">
-                <div className="w-9 h-9 rounded-lg bg-[#11245C]/10 text-[#11245C] flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-lg bg-[#00249C]/10 text-[#00249C] flex items-center justify-center shrink-0">
                   <UserPlus className="w-4 h-4" />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-xs font-bold text-[#11245C]">
+                  <p className="text-xs font-bold text-[#00249C]">
                     {tr(
                       language,
                       'Buy Without Registering — Or Save Account (Optional)',
@@ -871,7 +867,7 @@ export function CheckoutView() {
                     setPendingAfterAuthRoute({ page: 'checkout' });
                     navigate({ page: 'account', mode: 'register' });
                   }}
-                  className="px-4 py-2 rounded-lg bg-[#11245C] hover:bg-[#0B1A44] text-white text-xs font-semibold transition-colors"
+                  className="px-4 py-2 rounded-lg bg-[#00249C] hover:bg-[#001A73] text-white text-xs font-semibold transition-colors"
                 >
                   {tr(language, 'Register / Login', 'রেজিস্টার / লগইন')}
                 </button>
@@ -888,7 +884,7 @@ export function CheckoutView() {
           {savedAddresses.length > 0 && (
             <div className="border border-zinc-200 bg-white p-5 space-y-3 shadow-lg">
               <div className="flex items-center gap-2 text-xs font-semibold text-zinc-900">
-                <MapPin className="w-4 h-4 text-[#11245C]" />
+                <MapPin className="w-4 h-4 text-[#00249C]" />
                 <span>{tr(language, 'Choose Saved Address', 'সংরক্ষিত ঠিকানা বেছে নিন')}</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -909,8 +905,8 @@ export function CheckoutView() {
                     }}
                     className={`p-3 border text-left text-xs transition-colors ${
                       address.id === sa.id
-                        ? 'border-[#11245C] bg-[#F5F7FA] text-zinc-900'
-                        : 'border-zinc-200 bg-[#F5F7FA] text-zinc-600 hover:border-[#11245C]'
+                        ? 'border-[#00249C] bg-[#F5F7FA] text-zinc-900'
+                        : 'border-zinc-200 bg-[#F5F7FA] text-zinc-600 hover:border-[#00249C]'
                     }`}
                   >
                     <p className="font-semibold text-zinc-900">
@@ -927,7 +923,7 @@ export function CheckoutView() {
 
           {/* Personal Information */}
           <div className="border border-zinc-200 bg-white p-6 space-y-4">
-            <h2 className="text-sm font-semibold text-[#11245C] uppercase tracking-wider">
+            <h2 className="text-sm font-semibold text-[#00249C] uppercase tracking-wider">
               {tr(language, '1. Personal Information', '১. ব্যক্তিগত তথ্য')}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
@@ -977,10 +973,10 @@ export function CheckoutView() {
           {/* Dynamic Delivery Address */}
           <div className="border border-zinc-200 bg-white p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-[#11245C] uppercase tracking-wider">
+              <h2 className="text-sm font-semibold text-[#00249C] uppercase tracking-wider">
                 {tr(language, '2. Bangladesh Detailed Delivery Address', '২. বাংলাদেশের বিস্তারিত ডেলিভারি ঠিকানা')}
               </h2>
-              <span className="border border-[#11245C]/30 px-3 py-1 text-xs font-semibold bg-[#F5F7FA] text-[#11245C]">
+              <span className="border border-[#00249C]/30 px-3 py-1 text-xs font-semibold bg-[#F5F7FA] text-[#00249C]">
                 {tr(language, 'Bangladesh Only (Own Products)', 'শুধু বাংলাদেশ (নিজস্ব পণ্য)')}
               </span>
             </div>
@@ -1024,9 +1020,9 @@ export function CheckoutView() {
                 return (
                   <div className="space-y-4">
                     {/* Top 4 Mandatory Cascading Dropdowns */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs p-3.5 rounded-lg bg-[#F5F7FA] border border-[#11245C]/15">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs p-3.5 rounded-lg bg-[#F5F7FA] border border-[#00249C]/15">
                       <div>
-                        <label className="block font-semibold text-[#11245C] mb-1">
+                        <label className="block font-semibold text-[#00249C] mb-1">
                           {tr(language, 'Country *', 'দেশ *')}
                         </label>
                         <select
@@ -1056,7 +1052,7 @@ export function CheckoutView() {
                       </div>
 
                       <div>
-                        <label className="block font-semibold text-[#11245C] mb-1">
+                        <label className="block font-semibold text-[#00249C] mb-1">
                           {tr(language, 'Division *', 'বিভাগ *')}
                         </label>
                         <select
@@ -1087,7 +1083,7 @@ export function CheckoutView() {
                       </div>
 
                       <div>
-                        <label className="block font-semibold text-[#11245C] mb-1">
+                        <label className="block font-semibold text-[#00249C] mb-1">
                           {tr(language, 'District *', 'জেলা *')}
                         </label>
                         <select
@@ -1119,7 +1115,7 @@ export function CheckoutView() {
                       </div>
 
                       <div>
-                        <label className="block font-semibold text-[#11245C] mb-1">
+                        <label className="block font-semibold text-[#00249C] mb-1">
                           {tr(language, 'Upazila *', 'উপজেলা *')}
                         </label>
                         <select
@@ -1149,7 +1145,7 @@ export function CheckoutView() {
                             </option>
                           ))}
                           {address.district && (
-                            <option value="__OTHER__" className="bg-white text-[#11245C] font-semibold">
+                            <option value="__OTHER__" className="bg-white text-[#00249C] font-semibold">
                               {tr(language, 'Other (Type manually)', 'অন্যান্য (নিজে লিখুন)')}
                             </option>
                           )}
@@ -1449,7 +1445,7 @@ export function CheckoutView() {
                   type="checkbox"
                   checked={saveAddressToAccount}
                   onChange={(e) => setSaveAddressToAccount(e.target.checked)}
-                  className="accent-[#11245C]"
+                  className="accent-[#00249C]"
                 />
                 <span>
                   <BrandWordmark surface="light" text={tr(language, 'Save this delivery address to my SHOPNEXA MERIDIAN STORE account', 'ভবিষ্যতের জন্য এই ঠিকানাটি অ্যাকাউন্টে সংরক্ষণ করুন')} />
@@ -1461,11 +1457,11 @@ export function CheckoutView() {
           {/* Payment Method Selection */}
           <div className="border border-zinc-200 bg-white p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-[#11245C] uppercase tracking-wider">
+              <h2 className="text-sm font-semibold text-[#00249C] uppercase tracking-wider">
                 {tr(language, '3. Payment Method', '৩. পেমেন্ট মাধ্যম')}
               </h2>
               <span className="text-xs text-zinc-500 flex items-center gap-1">
-                <Lock className="w-3.5 h-3.5 text-[#11245C]" />
+                <Lock className="w-3.5 h-3.5 text-[#00249C]" />
                 <span>{tr(language, 'No PIN or OTP collected', 'কোনো পিন বা ওটিপি নেওয়া হয় না')}</span>
               </span>
             </div>
@@ -1478,8 +1474,8 @@ export function CheckoutView() {
                   onClick={() => setPaymentMethod(gw.gateway)}
                   className={`p-3.5 border text-left text-xs transition-colors ${
                     paymentMethod === gw.gateway
-                      ? 'border-[#11245C] bg-[#11245C] text-white'
-                      : 'border-zinc-300 bg-[#F5F7FA] text-zinc-800 hover:border-[#11245C]'
+                      ? 'border-[#00249C] bg-[#00249C] text-white'
+                      : 'border-zinc-300 bg-[#F5F7FA] text-zinc-800 hover:border-[#00249C]'
                   }`}
                 >
                   <p className="font-semibold">{translatePaymentGatewayName(gw.gateway, gw.display_name, language)}</p>
@@ -1503,10 +1499,10 @@ export function CheckoutView() {
                   )}
                 </p>
                 {selectedGatewayMeta.merchant_number && (
-                  <div className="bg-white text-zinc-800 border border-[#11245C]/30 px-4 py-3 space-y-3">
+                  <div className="bg-white text-zinc-800 border border-[#00249C]/30 px-4 py-3 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <p className="text-[11px] uppercase tracking-wider text-[#11245C] font-semibold">
+                        <p className="text-[11px] uppercase tracking-wider text-[#00249C] font-semibold">
                           {translatePaymentGatewayName(selectedGatewayMeta.gateway, selectedGatewayMeta.display_name, language)}{' '}
                           {tr(language, 'Number', 'নম্বর')}
                         </p>
@@ -1515,19 +1511,6 @@ export function CheckoutView() {
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
-                        {adminToken && (paymentMethod === 'bkash' || paymentMethod === 'nagad') && !editingPayNum && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditPayNumValue(selectedGatewayMeta.merchant_number || '');
-                              setEditingPayNum(true);
-                            }}
-                            className="px-3 py-1.5 border border-[#11245C] text-[#11245C] hover:bg-[#F5F7FA] font-semibold inline-flex items-center gap-1.5 transition-colors"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                            <span>{tr(language, 'Edit Number', 'নম্বর এডিট')}</span>
-                          </button>
-                        )}
                         <button
                           type="button"
                           onClick={() => {
@@ -1536,96 +1519,13 @@ export function CheckoutView() {
                             showToast(tr(language, 'Payment number copied', 'পেমেন্ট নম্বর কপি হয়েছে'), 'success');
                             setTimeout(() => setCopiedWallet(false), 2000);
                           }}
-                          className="px-3 py-1.5 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold inline-flex items-center gap-1.5 transition-colors"
+                          className="px-3 py-1.5 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold inline-flex items-center gap-1.5 transition-colors"
                         >
                           {copiedWallet ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                           <span>{copiedWallet ? tr(language, 'Copied', 'কপি হয়েছে') : tr(language, 'Copy Number', 'নম্বর কপি করুন')}</span>
                         </button>
                       </div>
                     </div>
-                    {adminToken && editingPayNum && (paymentMethod === 'bkash' || paymentMethod === 'nagad') && (
-                      <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-zinc-200">
-                        <input
-                          type="tel"
-                          inputMode="tel"
-                          autoFocus
-                          value={editPayNumValue}
-                          onChange={(e) => setEditPayNumValue(e.target.value)}
-                          placeholder="01360054377"
-                          className="flex-1 border border-[#11245C] bg-white text-zinc-900 px-3 py-2 font-mono text-sm font-semibold focus:outline-none"
-                        />
-                        <div className="flex gap-2">
-                          <button
-                            type="button"
-                            disabled={savingPayNum}
-                            onClick={async () => {
-                              const cleanNum = editPayNumValue.replace(/[\s-]+/g, '').trim();
-                              if (!/^\+?\d{8,15}$/.test(cleanNum)) {
-                                showToast(
-                                  tr(language, 'Enter a valid payment number', 'সঠিক পেমেন্ট নম্বর লিখুন (যেমন: 01360054377)'),
-                                  'error'
-                                );
-                                return;
-                              }
-                              setSavingPayNum(true);
-                              try {
-                                const res = await fetch(`/api/admin/payments/${selectedGatewayMeta.gateway}`, {
-                                  method: 'PUT',
-                                  credentials: 'include',
-                                  headers: {
-                                    'Content-Type': 'application/json',
-                                    'X-Requested-With': 'XMLHttpRequest',
-                                    Authorization: `Bearer ${adminToken}`,
-                                  },
-                                  body: JSON.stringify({
-                                    ...selectedGatewayMeta,
-                                    merchant_number: cleanNum,
-                                    instructions: (selectedGatewayMeta.instructions || '').replace(
-                                      /\b01\d{9}\b/g,
-                                      cleanNum
-                                    ),
-                                  }),
-                                });
-                                const d = await res.json().catch(() => ({}));
-                                if (!res.ok) {
-                                  showToast(
-                                    translateApiMessage(d.error, language) ||
-                                      tr(language, 'Failed to update number', 'নম্বর আপডেট করা যায়নি'),
-                                    'error'
-                                  );
-                                  return;
-                                }
-                                await refreshStore(true);
-                                setEditingPayNum(false);
-                                showToast(
-                                  tr(
-                                    language,
-                                    `Payment number updated to ${cleanNum}`,
-                                    `পেমেন্ট নম্বর আপডেট হয়েছে: ${cleanNum}`
-                                  ),
-                                  'success'
-                                );
-                              } finally {
-                                setSavingPayNum(false);
-                              }
-                            }}
-                            className="px-4 py-2 bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-50 text-white font-semibold transition-colors"
-                          >
-                            {savingPayNum
-                              ? tr(language, 'Saving...', 'সেভ হচ্ছে...')
-                              : tr(language, 'Save', 'সেভ করুন')}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={savingPayNum}
-                            onClick={() => setEditingPayNum(false)}
-                            className="px-3 py-2 border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-700 font-semibold transition-colors"
-                          >
-                            {tr(language, 'Cancel', 'বাতিল')}
-                          </button>
-                        </div>
-                      </div>
-                    )}
                   </div>
                 )}
                 {(paymentMethod === 'bkash' || paymentMethod === 'nagad') && (
@@ -1644,13 +1544,13 @@ export function CheckoutView() {
                             ? tr(language, 'Enter bKash Send Money TrxID (never PIN/OTP)', 'বিকাশ সেন্ড মানি TrxID লিখুন (পিন/ওটিপি দেবেন না)')
                             : tr(language, 'Enter Nagad Send Money TrxID (never PIN/OTP)', 'নগদ সেন্ড মানি TrxID লিখুন (পিন/ওটিপি দেবেন না)')
                         }
-                        className="flex-1 border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2.5 font-mono text-xs focus:border-[#11245C] focus:outline-none"
+                        className="flex-1 border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 px-3 py-2.5 font-mono text-xs focus:border-[#00249C] focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={() => void handleVerifyTrxWithAi()}
                         disabled={trxAiChecking || !transactionId.trim()}
-                        className="px-4 py-2.5 bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-50 text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors"
+                        className="px-4 py-2.5 bg-[#00249C] hover:bg-[#001A73] disabled:opacity-50 text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors"
                       >
                         <ShieldCheck className="w-4 h-4" />
                         <span>
@@ -1740,7 +1640,7 @@ export function CheckoutView() {
                         {item.quantity} × {formatPrice(unitPrice, item.product.currency || 'USD')}
                       </p>
                     </div>
-                    <span className="font-mono tabular-nums font-semibold text-[#11245C]">
+                    <span className="font-mono tabular-nums font-semibold text-[#00249C]">
                       {formatPrice(unitPrice * item.quantity, item.product.currency || 'USD')}
                     </span>
                   </div>
@@ -1757,13 +1657,13 @@ export function CheckoutView() {
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value)}
                   placeholder={tr(language, 'Coupon code', 'কুপন কোড লিখুন')}
-                  className="w-full bg-[#F5F7FA] border border-zinc-300 text-zinc-900 placeholder:text-zinc-400 pl-8 pr-3 py-2 text-xs focus:border-[#11245C] focus:outline-none"
+                  className="w-full bg-[#F5F7FA] border border-zinc-300 text-zinc-900 placeholder:text-zinc-400 pl-8 pr-3 py-2 text-xs focus:border-[#00249C] focus:outline-none"
                 />
               </div>
               <button
                 type="button"
                 onClick={(e) => void handleApplyCoupon(e)}
-                className="px-4 py-2 bg-[#F5F7FA] border border-zinc-300 hover:border-[#11245C] text-zinc-900 text-xs font-semibold transition-colors"
+                className="px-4 py-2 bg-[#F5F7FA] border border-zinc-300 hover:border-[#00249C] text-zinc-900 text-xs font-semibold transition-colors"
               >
                 {tr(language, 'Apply', 'প্রয়োগ করুন')}
               </button>
@@ -1798,7 +1698,7 @@ export function CheckoutView() {
               </div>
               <div className="flex justify-between text-base font-semibold text-zinc-900 pt-3 border-t border-zinc-200">
                 <span>{tr(language, 'Final Total', 'সর্বমোট মূল্য')}</span>
-                <span className="font-mono tabular-nums text-[#11245C]">{formatPrice(finalTotal)}</span>
+                <span className="font-mono tabular-nums text-[#00249C]">{formatPrice(finalTotal)}</span>
               </div>
               <p className="text-[11px] text-zinc-500">
                 {tr(language, 'Estimated Delivery:', 'সম্ভাব্য ডেলিভারি সময়:')} {translateEstimatedDelivery(shippingQuote.estimated_days, language)}
@@ -1808,7 +1708,7 @@ export function CheckoutView() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3.5 bg-[#11245C] hover:bg-[#0B1A44] text-white text-xs font-semibold tracking-wide flex items-center justify-center gap-2 transition-colors"
+              className="w-full py-3.5 bg-[#00249C] hover:bg-[#001A73] text-white text-xs font-semibold tracking-wide flex items-center justify-center gap-2 transition-colors"
             >
               <ShieldCheck className="w-4 h-4" />
               <span>

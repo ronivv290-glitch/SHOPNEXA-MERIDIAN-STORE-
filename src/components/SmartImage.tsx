@@ -23,7 +23,7 @@ export function SmartImage({
   if (!src || failed) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-[#F5F7FA] text-[#11245C]/50 p-4 text-center ${className}`}
+        className={`flex flex-col items-center justify-center bg-[#F5F7FA] text-[#00249C]/50 p-4 text-center ${className}`}
         role="img"
         aria-label={alt}
       >

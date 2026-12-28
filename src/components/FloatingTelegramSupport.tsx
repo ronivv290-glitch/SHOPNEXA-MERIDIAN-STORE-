@@ -320,7 +320,7 @@ export function FloatingTelegramSupport() {
           className="w-[calc(100vw-1.75rem)] max-w-[360px] bg-white text-zinc-900 border border-zinc-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[min(72vh,520px)] cursor-default"
         >
           {/* Header */}
-          <div className="bg-[#11245C] text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+          <div className="bg-[#00249C] text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
             <div className="min-w-0">
               <p className="text-xs font-extrabold tracking-wide text-white truncate">
                 {tr(language, 'SHOPNEXA MERIDIAN 24/7 Support', 'SHOPNEXA MERIDIAN ২৪/৭ সাপোর্ট')}
@@ -364,7 +364,7 @@ export function FloatingTelegramSupport() {
               onClick={() => setActiveTab('ai')}
               className={`py-2.5 flex items-center justify-center gap-1.5 transition-colors border-b-2 ${
                 activeTab === 'ai'
-                  ? 'border-[#11245C] text-[#11245C] bg-white'
+                  ? 'border-[#00249C] text-[#00249C] bg-white'
                   : 'border-transparent text-zinc-600 hover:text-zinc-900'
               }`}
             >
@@ -376,7 +376,7 @@ export function FloatingTelegramSupport() {
               onClick={() => setActiveTab('telegram')}
               className={`py-2.5 flex items-center justify-center gap-1.5 transition-colors border-b-2 ${
                 activeTab === 'telegram'
-                  ? 'border-[#11245C] text-[#11245C] bg-white'
+                  ? 'border-[#00249C] text-[#00249C] bg-white'
                   : 'border-transparent text-zinc-600 hover:text-zinc-900'
               }`}
             >
@@ -407,7 +407,7 @@ export function FloatingTelegramSupport() {
                         key={prompt}
                         type="button"
                         onClick={() => void handleSend(prompt)}
-                        className="px-2.5 py-1.5 rounded-full border border-[#11245C]/25 bg-[#F5F7FA] hover:bg-[#11245C] hover:text-white text-[#11245C] text-[11px] font-medium transition-colors text-left"
+                        className="px-2.5 py-1.5 rounded-full border border-[#00249C]/25 bg-[#F5F7FA] hover:bg-[#00249C] hover:text-white text-[#00249C] text-[11px] font-medium transition-colors text-left"
                       >
                         {prompt}
                       </button>
@@ -423,7 +423,7 @@ export function FloatingTelegramSupport() {
                     <div
                       className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap break-words ${
                         m.role === 'user'
-                          ? 'bg-[#11245C] text-white rounded-tr-sm'
+                          ? 'bg-[#00249C] text-white rounded-tr-sm'
                           : m.isError
                           ? 'bg-amber-50 border border-amber-200 text-amber-900 rounded-tl-sm'
                           : 'bg-[#F5F7FA] border border-zinc-200 text-zinc-800 rounded-tl-sm'
@@ -439,7 +439,7 @@ export function FloatingTelegramSupport() {
                         <button
                           type="button"
                           onClick={() => setActiveTab('telegram')}
-                          className="block mt-1.5 text-[11px] font-semibold underline text-[#11245C]"
+                          className="block mt-1.5 text-[11px] font-semibold underline text-[#00249C]"
                         >
                           {tr(language, 'Open Telegram Support →', 'টেলিগ্রাম সাপোর্টে যান →')}
                         </button>
@@ -451,7 +451,7 @@ export function FloatingTelegramSupport() {
                 {sending && (
                   <div className="flex justify-start">
                     <div className="inline-flex items-center gap-2 bg-[#F5F7FA] border border-zinc-200 rounded-2xl rounded-tl-sm px-3.5 py-2 text-xs text-zinc-600">
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-[#11245C]" />
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-[#00249C]" />
                       <span>{tr(language, 'Typing reply...', 'উত্তর লিখছে...')}</span>
                     </div>
                   </div>
@@ -474,13 +474,13 @@ export function FloatingTelegramSupport() {
                     maxLength={600}
                     onChange={(e) => setInput(e.target.value)}
                     placeholder={tr(language, 'Ask anything...', 'আপনার প্রশ্ন লিখুন...')}
-                    className="flex-1 min-w-0 bg-white border border-zinc-300 rounded-xl px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#11245C] focus:outline-none"
+                    className="flex-1 min-w-0 bg-white border border-zinc-300 rounded-xl px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#00249C] focus:outline-none"
                   />
                   <button
                     type="submit"
                     disabled={sending || !input.trim()}
                     aria-label={tr(language, 'Send message', 'মেসেজ পাঠান')}
-                    className="h-9 w-9 rounded-xl bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-45 text-white flex items-center justify-center shrink-0 transition-colors"
+                    className="h-9 w-9 rounded-xl bg-[#00249C] hover:bg-[#001A73] disabled:opacity-45 text-white flex items-center justify-center shrink-0 transition-colors"
                   >
                     <Send className="w-4 h-4" />
                   </button>
@@ -496,7 +496,7 @@ export function FloatingTelegramSupport() {
                       setOpen(false);
                       navigate({ page: 'track' });
                     }}
-                    className="font-semibold text-[#11245C] hover:underline whitespace-nowrap"
+                    className="font-semibold text-[#00249C] hover:underline whitespace-nowrap"
                   >
                     {tr(language, 'Track Order', 'অর্ডার ট্র্যাক')}
                   </button>
@@ -506,7 +506,7 @@ export function FloatingTelegramSupport() {
           ) : (
             <div className="p-4 space-y-3 bg-white">
               <div>
-                <p className="text-xs font-bold text-[#11245C]">
+                <p className="text-xs font-bold text-[#00249C]">
                   <BrandWordmark
                     surface="light"
                     text={tr(
@@ -523,7 +523,7 @@ export function FloatingTelegramSupport() {
                 href={supportUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full py-2.5 px-4 rounded-xl bg-[#11245C] hover:bg-[#0B1A44] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+                className="w-full py-2.5 px-4 rounded-xl bg-[#00249C] hover:bg-[#001A73] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>{tr(language, 'Open Telegram Support', 'টেলিগ্রাম সাপোর্ট খুলুন')}</span>
@@ -561,7 +561,7 @@ export function FloatingTelegramSupport() {
           }}
           style={{ touchAction: 'none' }}
           aria-label={tr(language, '24/7 AI & Telegram Support', '২৪/৭ AI ও টেলিগ্রাম সাপোর্ট')}
-          className={`h-12 w-12 sm:w-auto sm:h-11 sm:px-4 rounded-full bg-[#11245C] hover:bg-[#0B1A44] text-white shadow-lg shadow-[#11245C]/30 flex items-center justify-center gap-2 text-xs font-semibold relative touch-none select-none cursor-grab active:cursor-grabbing ${dragging ? 'scale-105 shadow-xl' : 'transition-colors'}`}
+          className={`h-12 w-12 sm:w-auto sm:h-11 sm:px-4 rounded-full bg-[#00249C] hover:bg-[#001A73] text-white shadow-lg shadow-[#00249C]/30 flex items-center justify-center gap-2 text-xs font-semibold relative touch-none select-none cursor-grab active:cursor-grabbing ${dragging ? 'scale-105 shadow-xl' : 'transition-colors'}`}
         >
           {open ? (
             <X className="w-5 h-5 sm:w-4 sm:h-4 text-white pointer-events-none" />
