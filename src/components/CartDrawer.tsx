@@ -67,10 +67,10 @@ export function CartDrawer() {
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/65 backdrop-blur-[2px]">
-      <div className="w-full max-w-md bg-[#00249C] text-white h-full flex flex-col shadow-2xl border-l border-white/15">
-        <div className="px-6 py-4 bg-[#001E80] text-white flex items-center justify-between border-b border-white/15">
+      <div className="w-full max-w-md bg-[#182948] text-white h-full flex flex-col shadow-2xl border-l border-white/15">
+        <div className="px-6 py-4 bg-[#152440] text-white flex items-center justify-between border-b border-white/15">
           <div className="flex items-center gap-2.5">
-            <ShoppingBag className="w-4 h-4 text-[#FF2A2A]" />
+            <ShoppingBag className="w-4 h-4 text-[#FFD230]" />
             <h2 className="font-display text-xl font-semibold tracking-wide text-white">
               {tr(language, 'Shopping Bag', 'শপিং ব্যাগ')}
             </h2>
@@ -105,7 +105,7 @@ export function CartDrawer() {
                   setCartOpen(false);
                   navigate({ page: 'shop', filter: 'own' });
                 }}
-                className="px-5 py-2.5 rounded-xl bg-white hover:bg-[#EEF2FB] text-[#001D7A] text-xs font-bold transition-colors"
+                className="px-5 py-2.5 rounded-xl bg-white hover:bg-[#EEF2FB] text-[#132441] text-xs font-bold transition-colors"
               >
                 {tr(language, 'Browse Direct Products', 'সরাসরি পণ্য দেখুন')}
               </button>
@@ -121,7 +121,7 @@ export function CartDrawer() {
               const localizedTitle = getLocalizedProductContent(item.product, language).name;
               return (
                 <div key={item.id} className="flex gap-4 pb-5 border-b border-white/15">
-                  <div className="w-20 h-20 rounded-lg bg-[#001F85] border border-white/15 shrink-0 overflow-hidden">
+                  <div className="w-20 h-20 rounded-lg bg-[#162544] border border-white/15 shrink-0 overflow-hidden">
                     <SmartImage src={img} alt={localizedTitle} className="w-full h-full object-cover" />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -131,7 +131,7 @@ export function CartDrawer() {
                         type="button"
                         onClick={() => removeFromCart(item.id)}
                         aria-label={tr(language, 'Remove item', 'আইটেম সরান')}
-                        className="text-[#B0BED6] hover:text-[#FF3B3B] shrink-0"
+                        className="text-[#B0BED6] hover:text-[#FF6B86] shrink-0"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -148,7 +148,7 @@ export function CartDrawer() {
                     </div>
 
                     <div className="mt-3 flex items-center justify-between">
-                      <div className="flex items-center rounded-lg border border-white/25 bg-[#002BA8] text-white">
+                      <div className="flex items-center rounded-lg border border-white/25 bg-[#203255] text-white">
                         <button
                           type="button"
                           onClick={() => updateCartQuantity(item.id, item.quantity - 1)}
@@ -179,7 +179,7 @@ export function CartDrawer() {
         </div>
 
         {cart.length > 0 && (
-          <div className="p-6 bg-[#001E80] border-t border-white/15 space-y-4">
+          <div className="p-6 bg-[#152440] border-t border-white/15 space-y-4">
             <form onSubmit={handleApplyCoupon} className="flex gap-2">
               <div className="relative flex-1">
                 <Tag className="w-3.5 h-3.5 text-[#B0BED6] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -188,12 +188,12 @@ export function CartDrawer() {
                   value={couponInput}
                   onChange={(e) => setCouponInput(e.target.value)}
                   placeholder={tr(language, 'Promo / Coupon code', 'প্রোমো / কুপন কোড')}
-                  className="w-full rounded-lg bg-[#002BA8] border border-white/25 text-white placeholder:text-[#B0BED6] pl-8 pr-3 py-2 text-xs focus:border-white/50 focus:outline-none"
+                  className="w-full rounded-lg bg-[#203255] border border-white/25 text-white placeholder:text-[#B0BED6] pl-8 pr-3 py-2 text-xs focus:border-white/50 focus:outline-none"
                 />
               </div>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-lg bg-[#002EBA]/75 border border-white/25 hover:bg-white hover:text-[#001D7A] text-white text-xs font-semibold transition-colors"
+                className="px-4 py-2 rounded-lg bg-[#343D5A]/75 border border-white/25 hover:bg-white hover:text-[#132441] text-white text-xs font-semibold transition-colors"
               >
                 {tr(language, 'Apply', 'প্রয়োগ করুন')}
               </button>
@@ -231,7 +231,7 @@ export function CartDrawer() {
                 setCartOpen(false);
                 navigate({ page: 'checkout' });
               }}
-              className="w-full py-3 rounded-xl bg-white hover:bg-[#EEF2FB] text-[#001D7A] text-xs font-bold tracking-wide flex items-center justify-center gap-2 transition-colors shadow-lg"
+              className="w-full py-3 rounded-xl bg-white hover:bg-[#EEF2FB] text-[#132441] text-xs font-bold tracking-wide flex items-center justify-center gap-2 transition-colors shadow-lg"
             >
               <span>{tr(language, 'Proceed to Checkout', 'চেকআউট করুন')}</span>
               <ArrowRight className="w-4 h-4" />

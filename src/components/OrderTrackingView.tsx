@@ -64,7 +64,7 @@ export function OrderTrackingView({ initialOrderNumber = '' }: { initialOrderNum
   return (
     <div className="max-w-3xl mx-auto px-4 py-14 space-y-8 text-zinc-800">
       <div className="space-y-2 text-center">
-        <p className="text-xs font-semibold tracking-[0.2em] text-[#00249C]">
+        <p className="text-xs font-semibold tracking-[0.2em] text-[#11245C]">
           {tr(language, 'LOGISTICS & FULFILLMENT', 'ডেলিভারি ও অর্ডার ট্র্যাকিং')}
         </p>
         <h1 className="font-display text-3xl sm:text-4xl font-bold text-zinc-900">
@@ -80,9 +80,9 @@ export function OrderTrackingView({ initialOrderNumber = '' }: { initialOrderNum
       </div>
 
       {lastCompletedOrder && result?.order_number !== lastCompletedOrder.order_number && (
-        <div className="border border-[#00249C]/30 bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="border border-[#11245C]/30 bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2">
-            <Package className="w-4 h-4 text-[#00249C]" />
+            <Package className="w-4 h-4 text-[#11245C]" />
             <span className="text-zinc-600">
               {tr(language, 'Your recent order:', 'আপনার সাম্প্রতিক অর্ডার:')}{' '}
               <strong className="font-mono text-zinc-900">{lastCompletedOrder.order_number}</strong>
@@ -94,7 +94,7 @@ export function OrderTrackingView({ initialOrderNumber = '' }: { initialOrderNum
               setQuery(lastCompletedOrder.order_number);
               void lookupOrder(lastCompletedOrder.order_number);
             }}
-            className="px-3 py-1.5 bg-[#00249C] hover:bg-[#001A73] text-white font-semibold transition-colors"
+            className="px-3 py-1.5 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold transition-colors"
           >
             {tr(language, 'Track Now', 'এখনই ট্র্যাক করুন')}
           </button>
@@ -106,7 +106,7 @@ export function OrderTrackingView({ initialOrderNumber = '' }: { initialOrderNum
           e.preventDefault();
           void lookupOrder(query);
         }}
-        className="flex border border-zinc-200 bg-white focus-within:border-[#00249C]"
+        className="flex border border-zinc-200 bg-white focus-within:border-[#11245C]"
       >
         <input
           type="text"
@@ -118,7 +118,7 @@ export function OrderTrackingView({ initialOrderNumber = '' }: { initialOrderNum
         <button
           type="submit"
           disabled={loading}
-          className="px-6 py-3 bg-[#00249C] hover:bg-[#001A73] text-white text-xs font-semibold flex items-center gap-2 transition-colors"
+          className="px-6 py-3 bg-[#11245C] hover:bg-[#0B1A44] text-white text-xs font-semibold flex items-center gap-2 transition-colors"
         >
           <Search className="w-4 h-4" />
           <span>{loading ? tr(language, 'Searching...', 'খোঁজা হচ্ছে...') : tr(language, 'Track Order', 'অর্ডার ট্র্যাক করুন')}</span>
@@ -141,7 +141,7 @@ export function OrderTrackingView({ initialOrderNumber = '' }: { initialOrderNum
             </div>
             <div className="text-right">
               <p className="text-xs text-zinc-600">{tr(language, 'Current Status', 'বর্তমান অবস্থা')}</p>
-              <p className={`text-sm font-semibold ${isTerminalIssue ? 'text-red-700' : 'text-[#00249C]'}`}>
+              <p className={`text-sm font-semibold ${isTerminalIssue ? 'text-red-700' : 'text-[#11245C]'}`}>
                 {translateOrderStatus(result.order_status, language)}
               </p>
               {result.estimated_delivery && !isTerminalIssue && (
@@ -177,7 +177,7 @@ export function OrderTrackingView({ initialOrderNumber = '' }: { initialOrderNum
                   <div
                     key={st}
                     className={`p-2 border text-center font-medium ${
-                      active ? 'border-[#00249C] bg-[#00249C]/10 text-[#00249C]' : 'border-zinc-200 bg-[#F5F7FA] text-zinc-600'
+                      active ? 'border-[#11245C] bg-[#11245C]/10 text-[#11245C]' : 'border-zinc-200 bg-[#F5F7FA] text-zinc-600'
                     }`}
                   >
                     {translateOrderStatus(st, language)}
@@ -191,7 +191,7 @@ export function OrderTrackingView({ initialOrderNumber = '' }: { initialOrderNum
             <div>
               <p className="text-zinc-600">{tr(language, 'Courier Service', 'কুরিয়ার সার্ভিস')}</p>
               <p className="font-semibold text-zinc-900 flex items-center gap-1 mt-0.5">
-                <Truck className="w-3.5 h-3.5 text-[#00249C]" />
+                <Truck className="w-3.5 h-3.5 text-[#11245C]" />
                 <span>{translateCourierName(result.courier_name, language) || tr(language, 'Awaiting Dispatch', 'পাঠানোর অপেক্ষায়')}</span>
               </p>
             </div>
@@ -205,7 +205,7 @@ export function OrderTrackingView({ initialOrderNumber = '' }: { initialOrderNum
                   href={result.courier_tracking_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#00249C] hover:underline mt-1"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#11245C] hover:underline mt-1"
                 >
                   <span>{tr(language, 'Open Courier Live Tracking', 'কুরিয়ার লাইভ ট্র্যাকিং দেখুন')}</span>
                   <ExternalLink className="w-3 h-3" />
@@ -223,7 +223,7 @@ export function OrderTrackingView({ initialOrderNumber = '' }: { initialOrderNum
           {destinationText && (
             <div className="bg-[#F5F7FA] border border-zinc-200 p-4 text-xs space-y-1">
               <p className="text-zinc-600 flex items-center gap-1.5 font-semibold">
-                <MapPin className="w-3.5 h-3.5 text-[#00249C]" />
+                <MapPin className="w-3.5 h-3.5 text-[#11245C]" />
                 <span>{tr(language, 'Delivery Destination', 'ডেলিভারির ঠিকানা')}</span>
               </p>
               <p className="text-zinc-600 leading-relaxed">{destinationText}</p>
@@ -256,13 +256,13 @@ export function OrderTrackingView({ initialOrderNumber = '' }: { initialOrderNum
             ))}
             <div className="flex justify-between font-semibold text-sm pt-2 text-zinc-900">
               <span>{tr(language, 'Total', 'সর্বমোট')}</span>
-              <span className="font-mono tabular-nums text-[#00249C]">{formatPrice(result.final_total)}</span>
+              <span className="font-mono tabular-nums text-[#11245C]">{formatPrice(result.final_total)}</span>
             </div>
           </div>
 
-          <div className="bg-[#F5F7FA] text-zinc-800 border border-[#00249C]/25 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-[#F5F7FA] text-zinc-800 border border-[#11245C]/25 p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs">
-              <p className="font-semibold text-[#00249C] tracking-wider">
+              <p className="font-semibold text-[#11245C] tracking-wider">
                 {tr(language, 'BUYER APP DOWNLOAD', 'অ্যাপ ডাউনলোড করুন')}
               </p>
               <p className="text-zinc-600 mt-0.5">

@@ -161,7 +161,7 @@ export function HeroStoryVideo({ language, brandName = 'SHOPNEXA MERIDIAN STORE'
               ? tr(language, 'Pause story video', 'ভিডিও থামান')
               : tr(language, 'Play story video', 'ভিডিও চালান')
           }
-          className="pointer-events-auto p-2 rounded-full bg-black/70 hover:bg-[#00249C] text-white border border-white/30 hover:border-[#00249C] transition-colors"
+          className="pointer-events-auto p-2 rounded-full bg-black/70 hover:bg-[#11245C] text-white border border-white/30 hover:border-[#11245C] transition-colors"
         >
           {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
         </button>
@@ -189,7 +189,7 @@ export function HeroStoryVideo({ language, brandName = 'SHOPNEXA MERIDIAN STORE'
                 onClick={() => handleSelectStep(idx)}
                 className={`text-left px-2.5 py-1.5 rounded-lg border text-[10px] sm:text-[11px] font-semibold transition-colors truncate ${
                   active
-                    ? 'bg-[#00249C] border-[#00249C] text-white'
+                    ? 'bg-[#11245C] border-[#11245C] text-white'
                     : 'bg-black/70 border-white/25 text-zinc-100 hover:border-white'
                 }`}
               >

@@ -135,20 +135,20 @@ export function ShopCatalogView({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={tr(language, 'Filter by keyword, brand, SKU...', 'নাম, ব্র্যান্ড বা পণ্য কোড দিয়ে খুঁজুন...')}
-              className="rounded-xl bg-[#002BA8] border border-white/25 text-white placeholder:text-[#B0BED6] pl-9 pr-3 py-2 text-xs w-60 focus:border-white/50 focus:outline-none"
+              className="rounded-xl bg-[#203255] border border-white/25 text-white placeholder:text-[#B0BED6] pl-9 pr-3 py-2 text-xs w-60 focus:border-white/50 focus:outline-none"
             />
           </div>
 
           <select
             value={categoryId === 'all' ? 'all' : String(categoryId)}
             onChange={(e) => setCategoryId(e.target.value === 'all' ? 'all' : Number(e.target.value))}
-            className="rounded-xl border border-white/25 px-3 py-2 text-xs bg-[#002BA8] text-white focus:border-white/50 focus:outline-none"
+            className="rounded-xl border border-white/25 px-3 py-2 text-xs bg-[#203255] text-white focus:border-white/50 focus:outline-none"
           >
-            <option value="all" className="bg-[#00249C] text-white">
+            <option value="all" className="bg-[#182948] text-white">
               {tr(language, `All Categories (${categories.length})`, `সকল ক্যাটাগরি (${categories.length})`)}
             </option>
             {categories.map((c) => (
-              <option key={c.id} value={c.id} className="bg-[#00249C] text-white">
+              <option key={c.id} value={c.id} className="bg-[#182948] text-white">
                 {translateCategory(c.name, language)}
               </option>
             ))}
@@ -157,29 +157,29 @@ export function ShopCatalogView({
           <button
             type="button"
             onClick={() => navigate({ page: 'categories' })}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-[#002EBA]/75 px-3 py-2 text-xs font-semibold text-white hover:bg-white hover:text-[#001D7A] transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-[#343D5A]/75 px-3 py-2 text-xs font-semibold text-white hover:bg-white hover:text-[#132441] transition-colors whitespace-nowrap shrink-0"
           >
             <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
             <span>{tr(language, `${categories.length} Categories`, `${categories.length}টি ক্যাটাগরি`)}</span>
           </button>
 
-          <div className="flex items-center gap-1.5 rounded-xl border border-white/25 px-3 py-2 bg-[#002BA8]">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#FF2A2A]" />
+          <div className="flex items-center gap-1.5 rounded-xl border border-white/25 px-3 py-2 bg-[#203255]">
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#FFD230]" />
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
               className="text-xs bg-transparent text-white focus:outline-none"
             >
-              <option value="newest" className="bg-[#00249C] text-white">
+              <option value="newest" className="bg-[#182948] text-white">
                 {tr(language, 'Newest First', 'সর্বশেষ আপলোড আগে')}
               </option>
-              <option value="price-asc" className="bg-[#00249C] text-white">
+              <option value="price-asc" className="bg-[#182948] text-white">
                 {tr(language, 'Price: Low to High', 'দাম: কম থেকে বেশি')}
               </option>
-              <option value="price-desc" className="bg-[#00249C] text-white">
+              <option value="price-desc" className="bg-[#182948] text-white">
                 {tr(language, 'Price: High to Low', 'দাম: বেশি থেকে কম')}
               </option>
-              <option value="discount" className="bg-[#00249C] text-white">
+              <option value="discount" className="bg-[#182948] text-white">
                 {tr(language, 'Highest Discount', 'সর্বোচ্চ ছাড়')}
               </option>
             </select>
@@ -196,8 +196,8 @@ export function ShopCatalogView({
             onClick={() => setFilter(tab.id)}
             className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors whitespace-nowrap ${
               filter === tab.id
-                ? 'bg-white text-[#001D7A]'
-                : 'bg-[#002BA8] border border-white/18 text-[#E4EAF5] hover:border-white/40 hover:text-white'
+                ? 'bg-white text-[#132441]'
+                : 'bg-[#203255] border border-white/18 text-[#E4EAF5] hover:border-white/40 hover:text-white'
             }`}
           >
             {tab.label}
@@ -221,7 +221,7 @@ export function ShopCatalogView({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="border border-white/18 bg-[#002BA8] rounded-2xl p-12 text-center space-y-3">
+        <div className="border border-white/18 bg-[#203255] rounded-2xl p-12 text-center space-y-3">
           <p className="text-sm sm:text-base font-semibold text-white">
             {tr(language, 'No matching products found', 'কোনো মিল থাকা পণ্য পাওয়া যায়নি')}
           </p>
@@ -248,7 +248,7 @@ export function ShopCatalogView({
                   type="button"
                   disabled={safePage <= 1}
                   onClick={() => changePage(safePage - 1)}
-                  className="px-3 py-2 rounded-lg border border-white/25 bg-[#002BA8] text-white hover:border-white/50 disabled:opacity-40 inline-flex items-center gap-1 transition-colors"
+                  className="px-3 py-2 rounded-lg border border-white/25 bg-[#203255] text-white hover:border-white/50 disabled:opacity-40 inline-flex items-center gap-1 transition-colors"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                   <span>{tr(language, 'Prev', 'আগে')}</span>
@@ -273,8 +273,8 @@ export function ShopCatalogView({
                         onClick={() => changePage(item)}
                         className={`px-3 py-2 rounded-lg font-mono tabular-nums border transition-colors ${
                           item === safePage
-                            ? 'bg-white border-white text-[#001D7A] font-bold'
-                            : 'bg-[#002BA8] border-white/20 text-[#E4EAF5] hover:border-white/50'
+                            ? 'bg-white border-white text-[#132441] font-bold'
+                            : 'bg-[#203255] border-white/20 text-[#E4EAF5] hover:border-white/50'
                         }`}
                       >
                         {item}
@@ -286,7 +286,7 @@ export function ShopCatalogView({
                   type="button"
                   disabled={safePage >= totalPages}
                   onClick={() => changePage(safePage + 1)}
-                  className="px-3 py-2 rounded-lg border border-white/25 bg-[#002BA8] text-white hover:border-white/50 disabled:opacity-40 inline-flex items-center gap-1 transition-colors"
+                  className="px-3 py-2 rounded-lg border border-white/25 bg-[#203255] text-white hover:border-white/50 disabled:opacity-40 inline-flex items-center gap-1 transition-colors"
                 >
                   <span>{tr(language, 'Next', 'পরের')}</span>
                   <ChevronRight className="w-3.5 h-3.5" />

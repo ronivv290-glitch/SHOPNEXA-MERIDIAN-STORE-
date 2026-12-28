@@ -39,7 +39,7 @@ export function AppDownloadSection() {
     <section
       id="app-download-section"
       aria-labelledby="app-download-heading"
-      className="relative bg-[#00249C] text-white border-y border-white/15 overflow-hidden"
+      className="relative bg-[#192A49] text-white border-y border-white/15 overflow-hidden"
     >
       {/* Subtle Architectural Radial Glow — soft slate-navy tone, no photo */}
       <div
@@ -76,7 +76,7 @@ export function AppDownloadSection() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-2 border-t border-white/15">
             <div className="pt-3 space-y-1">
               <div className="flex items-center gap-2 text-xs sm:text-[13px] font-semibold text-white">
-                <Zap className="w-3.5 h-3.5 shrink-0 text-[#FF2A2A]" />
+                <Zap className="w-3.5 h-3.5 shrink-0 text-[#FFD230]" />
                 <span>{tr(language, '01. One-Tap Launch', '০১. এক-ট্যাপে চালু')}</span>
               </div>
               <p className="text-xs text-[#E4EAF5] leading-relaxed">
@@ -85,7 +85,7 @@ export function AppDownloadSection() {
             </div>
             <div className="pt-3 space-y-1">
               <div className="flex items-center gap-2 text-xs sm:text-[13px] font-semibold text-white">
-                <Smartphone className="w-3.5 h-3.5 shrink-0 text-[#FF2A2A]" />
+                <Smartphone className="w-3.5 h-3.5 shrink-0 text-[#FFD230]" />
                 <span>{tr(language, '02. Android APK & PWA', '০২. অ্যান্ড্রয়েড অ্যাপ ও ওয়েব অ্যাপ')}</span>
               </div>
               <p className="text-xs text-[#E4EAF5] leading-relaxed">
@@ -94,7 +94,7 @@ export function AppDownloadSection() {
             </div>
             <div className="pt-3 space-y-1">
               <div className="flex items-center gap-2 text-xs sm:text-[13px] font-semibold text-white">
-                <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-[#FF2A2A]" />
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-[#FFD230]" />
                 <span>{tr(language, '03. Live Order Access', '০৩. লাইভ অর্ডার ট্র্যাকিং')}</span>
               </div>
               <p className="text-xs text-[#E4EAF5] leading-relaxed">
@@ -119,7 +119,7 @@ export function AppDownloadSection() {
               <a
                 href={apkUrl}
                 download="SHOPNEXA-MERIDIAN-STORE.apk"
-                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-3 rounded-xl border border-white/25 bg-[#002EBA]/75 hover:bg-white hover:text-[#001D7A] text-white text-xs sm:text-sm font-semibold transition-all duration-200 whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-3 rounded-xl border border-white/25 bg-[#343D5A]/75 hover:bg-white hover:text-[#132441] text-white text-xs sm:text-sm font-semibold transition-all duration-200 whitespace-nowrap shrink-0"
               >
                 <Download className="w-4 h-4 shrink-0" />
                 <span>{tr(language, 'Download Android APK', 'অ্যান্ড্রয়েড অ্যাপ ডাউনলোড')}</span>
@@ -128,9 +128,9 @@ export function AppDownloadSection() {
               <button
                 type="button"
                 onClick={() => void handleAndroidAction()}
-                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-3 rounded-xl border border-white/25 hover:border-white/45 text-white text-xs sm:text-sm font-semibold transition-all duration-200 whitespace-nowrap shrink-0 bg-[#002EBA]/75 hover:bg-[#0A40E6]"
+                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-3 rounded-xl border border-white/25 hover:border-white/45 text-white text-xs sm:text-sm font-semibold transition-all duration-200 whitespace-nowrap shrink-0 bg-[#343D5A]/75 hover:bg-[#3F4B6E]"
               >
-                <Smartphone className="w-4 h-4 shrink-0 text-[#FF2A2A]" />
+                <Smartphone className="w-4 h-4 shrink-0 text-[#FFD230]" />
                 <span>{tr(language, 'Save to Home Screen Guide', 'হোম স্ক্রিন ইনস্টল গাইড')}</span>
               </button>
             )}
@@ -168,8 +168,8 @@ export function AppDownloadSection() {
 
         {/* Right Column: Stylish Phone Showcase & App Icon Preview */}
         <div className="lg:col-span-5 flex justify-center lg:justify-end">
-          <div className="w-full max-w-[330px] rounded-3xl bg-[#001E80] border border-white/18 p-3 shadow-2xl shadow-black/25">
-            <div className="rounded-2xl bg-[#002BA8] border border-white/15 p-6 flex flex-col items-center text-center space-y-5">
+          <div className="w-full max-w-[330px] rounded-3xl bg-[#152440] border border-white/18 p-3 shadow-2xl shadow-black/25">
+            <div className="rounded-2xl bg-[#203255] border border-white/15 p-6 flex flex-col items-center text-center space-y-5">
               {/* Top Phone Bezel Accent */}
               <div className="w-16 h-1 bg-white/25 rounded-full" aria-hidden="true" />
 
@@ -218,7 +218,7 @@ export function AppDownloadSection() {
                   <a
                     href={apkUrl}
                     download="SHOPNEXA-MERIDIAN-STORE.apk"
-                    className="w-full min-h-[42px] px-4 py-2.5 rounded-xl bg-white hover:bg-[#EEF2FB] text-[#001D7A] text-xs font-bold flex items-center justify-center gap-2 transition-colors"
+                    className="w-full min-h-[42px] px-4 py-2.5 rounded-xl bg-white hover:bg-[#EEF2FB] text-[#132441] text-xs font-bold flex items-center justify-center gap-2 transition-colors"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>{tr(language, 'Get App (APK / PWA)', 'অ্যাপ নিন (অ্যান্ড্রয়েড / ওয়েব অ্যাপ)')}</span>
@@ -252,7 +252,7 @@ export function AppDownloadSection() {
             if (e.target === e.currentTarget) setApkGuideOpen(false);
           }}
         >
-          <div className="w-full max-w-md rounded-2xl bg-[#002BA8] text-white border border-white/20 p-6 space-y-4 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl bg-[#203255] text-white border border-white/20 p-6 space-y-4 shadow-2xl">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-xl bg-[#C4D0E5] border border-white/25 p-1 shrink-0 flex items-center justify-center">
                 <img
@@ -304,7 +304,7 @@ export function AppDownloadSection() {
                     const ok = await install();
                     if (ok) setApkGuideOpen(false);
                   }}
-                  className="px-4 py-2 rounded-lg bg-white hover:bg-[#EEF2FB] text-[#001D7A] text-xs font-bold"
+                  className="px-4 py-2 rounded-lg bg-white hover:bg-[#EEF2FB] text-[#132441] text-xs font-bold"
                 >
                   {tr(language, 'Install Now', 'এখনই ফোনের স্ক্রিনে ইনস্টল করুন')}
                 </button>
@@ -314,7 +314,7 @@ export function AppDownloadSection() {
                   href={`${window.location.origin}/?install=1`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-4 py-2 rounded-lg bg-white hover:bg-[#EEF2FB] text-[#001D7A] text-xs font-bold"
+                  className="px-4 py-2 rounded-lg bg-white hover:bg-[#EEF2FB] text-[#132441] text-xs font-bold"
                 >
                   {tr(language, 'Open Direct Install Link', 'ডাউনলোড লিংক খুলুন (হোম স্ক্রিন)')}
                 </a>
@@ -322,7 +322,7 @@ export function AppDownloadSection() {
               <button
                 type="button"
                 onClick={() => setApkGuideOpen(false)}
-                className="px-4 py-2 rounded-lg border border-white/25 bg-[#002EBA]/75 hover:bg-[#0A40E6] text-xs font-semibold text-white"
+                className="px-4 py-2 rounded-lg border border-white/25 bg-[#343D5A]/75 hover:bg-[#3F4B6E] text-xs font-semibold text-white"
               >
                 {tr(language, 'Close', 'বন্ধ করুন')}
               </button>

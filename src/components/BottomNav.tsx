@@ -28,7 +28,7 @@ export function BottomNav({ mobileMenuOpen, onToggleMenu, onCloseMenu }: BottomN
   return (
     <nav
       aria-label={tr(language, 'Bottom Navigation', 'নিচের নেভিগেশন মেনু')}
-      className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#001E80]/95 backdrop-blur-md border-t border-white/18 shadow-[0_-4px_16px_rgba(12,22,42,0.28)]"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#152440]/95 backdrop-blur-md border-t border-white/18 shadow-[0_-4px_16px_rgba(12,22,42,0.28)]"
     >
       <div className="grid grid-cols-5 h-16 max-w-2xl mx-auto">
         <button
@@ -41,7 +41,7 @@ export function BottomNav({ mobileMenuOpen, onToggleMenu, onCloseMenu }: BottomN
           aria-label={tr(language, 'Menu', 'মেনু')}
         >
           {mobileMenuOpen && (
-            <span aria-hidden="true" className="absolute top-0 inset-x-4 h-0.5 bg-[#FF2A2A] rounded-b-full" />
+            <span aria-hidden="true" className="absolute top-0 inset-x-4 h-0.5 bg-[#FFD230] rounded-b-full" />
           )}
           <Menu className="w-5 h-5" strokeWidth={mobileMenuOpen ? 2.4 : 2} />
           <span className={`text-[11.5px] leading-snug truncate max-w-full px-1 ${mobileMenuOpen ? 'font-bold' : 'font-semibold'}`}>
@@ -58,7 +58,7 @@ export function BottomNav({ mobileMenuOpen, onToggleMenu, onCloseMenu }: BottomN
           aria-current={isShop ? 'page' : undefined}
         >
           {isShop && (
-            <span aria-hidden="true" className="absolute top-0 inset-x-4 h-0.5 bg-[#FF2A2A] rounded-b-full" />
+            <span aria-hidden="true" className="absolute top-0 inset-x-4 h-0.5 bg-[#FFD230] rounded-b-full" />
           )}
           <LayoutGrid className="w-5 h-5" strokeWidth={isShop ? 2.4 : 2} />
           <span className={`text-[11.5px] leading-snug truncate max-w-full px-1 ${isShop ? 'font-bold' : 'font-semibold'}`}>
@@ -75,7 +75,7 @@ export function BottomNav({ mobileMenuOpen, onToggleMenu, onCloseMenu }: BottomN
           aria-current={isHome ? 'page' : undefined}
         >
           {isHome && (
-            <span aria-hidden="true" className="absolute top-0 inset-x-4 h-0.5 bg-[#FF2A2A] rounded-b-full" />
+            <span aria-hidden="true" className="absolute top-0 inset-x-4 h-0.5 bg-[#FFD230] rounded-b-full" />
           )}
           <Home className="w-5 h-5" strokeWidth={isHome ? 2.4 : 2} />
           <span className={`text-[11.5px] leading-snug truncate max-w-full px-1 ${isHome ? 'font-bold' : 'font-semibold'}`}>
@@ -92,11 +92,11 @@ export function BottomNav({ mobileMenuOpen, onToggleMenu, onCloseMenu }: BottomN
           aria-current={isWishlist ? 'page' : undefined}
         >
           {isWishlist && (
-            <span aria-hidden="true" className="absolute top-0 inset-x-4 h-0.5 bg-[#FF2A2A] rounded-b-full" />
+            <span aria-hidden="true" className="absolute top-0 inset-x-4 h-0.5 bg-[#FFD230] rounded-b-full" />
           )}
           <span className="relative inline-flex">
             <Heart className={`w-5 h-5 ${isWishlist ? 'fill-white' : ''}`} strokeWidth={isWishlist ? 2.3 : 2} />
-            <span className="absolute -top-1.5 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-white text-[#001D7A] text-[10px] font-bold flex items-center justify-center tabular-nums ring-2 ring-[#001E80]">
+            <span className="absolute -top-1.5 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-white text-[#132441] text-[10px] font-bold flex items-center justify-center tabular-nums ring-2 ring-[#152440]">
               {wishlistIds.length > 99 ? '99+' : wishlistIds.length}
             </span>
           </span>
@@ -114,7 +114,7 @@ export function BottomNav({ mobileMenuOpen, onToggleMenu, onCloseMenu }: BottomN
           aria-current={isAccount ? 'page' : undefined}
         >
           {isAccount && (
-            <span aria-hidden="true" className="absolute top-0 inset-x-4 h-0.5 bg-[#FF2A2A] rounded-b-full" />
+            <span aria-hidden="true" className="absolute top-0 inset-x-4 h-0.5 bg-[#FFD230] rounded-b-full" />
           )}
           <User className="w-5 h-5" strokeWidth={isAccount ? 2.4 : 2} />
           <span className={`text-[11.5px] leading-snug truncate max-w-full px-1 ${isAccount ? 'font-bold' : 'font-semibold'}`}>

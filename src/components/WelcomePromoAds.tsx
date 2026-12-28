@@ -81,7 +81,7 @@ export const WelcomePromoAds: React.FC = () => {
         if (e.target === e.currentTarget) handleClose();
       }}
     >
-      <div className="relative w-full max-w-lg sm:max-w-xl rounded-2xl overflow-hidden shadow-2xl border border-white/20 bg-[#001354] min-h-[340px] sm:min-h-[390px] flex flex-col justify-between">
+      <div className="relative w-full max-w-lg sm:max-w-xl rounded-2xl overflow-hidden shadow-2xl border border-white/20 bg-[#0B1426] min-h-[340px] sm:min-h-[390px] flex flex-col justify-between">
         {/* Background Artwork */}
         <img
           src={isGlobal ? promoGlobalAd : promoBangladeshAd}
@@ -96,8 +96,8 @@ export const WelcomePromoAds: React.FC = () => {
           aria-hidden="true"
           className={
             isGlobal
-              ? 'absolute inset-0 bg-gradient-to-t from-[#001A73]/95 via-[#001A73]/65 to-[#001A73]/30'
-              : 'absolute inset-0 bg-gradient-to-t from-[#001354]/95 via-[#001354]/65 to-[#001354]/35'
+              ? 'absolute inset-0 bg-gradient-to-t from-[#0B1A44]/95 via-[#0B1A44]/65 to-[#0B1A44]/30'
+              : 'absolute inset-0 bg-gradient-to-t from-[#0B1426]/95 via-[#0B1426]/65 to-[#0B1426]/35'
           }
         />
 
@@ -112,7 +112,7 @@ export const WelcomePromoAds: React.FC = () => {
             type="button"
             onClick={handleClose}
             aria-label={tr(language, 'Close ad', 'বিজ্ঞাপন বন্ধ করুন')}
-            className="w-10 h-10 rounded-full bg-black/65 hover:bg-[#E60000] text-white border border-white/30 flex items-center justify-center shadow-lg transition-colors cursor-pointer"
+            className="w-10 h-10 rounded-full bg-black/65 hover:bg-[#E11D48] text-white border border-white/30 flex items-center justify-center shadow-lg transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -159,7 +159,7 @@ export const WelcomePromoAds: React.FC = () => {
             <button
               type="button"
               onClick={() => handleCta(isGlobal ? 'affiliate' : 'own')}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white hover:bg-[#E60000] text-[#00249C] hover:text-white text-xs sm:text-sm font-bold transition-colors shadow-lg"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white hover:bg-[#E11D48] text-[#11245C] hover:text-white text-xs sm:text-sm font-bold transition-colors shadow-lg"
             >
               <span>
                 {isGlobal

@@ -101,7 +101,7 @@ function StorefrontShell() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-[#001D7A] via-[#0029AD] to-[#0033C4] text-white flex flex-col items-center justify-center gap-3 px-4">
+      <div className="min-h-screen bg-gradient-to-b from-[#132441] via-[#1b2d4f] to-[#24375a] text-white flex flex-col items-center justify-center gap-3 px-4">
         <ShopnexaLogo size="splash" surface="dark" />
         <p className="text-xs sm:text-sm font-medium tracking-[0.14em] text-[#E4EAF5]">{t(language, 'tagline')}</p>
       </div>
@@ -109,7 +109,7 @@ function StorefrontShell() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#001D7A] via-[#0029AD] to-[#0033C4] text-white overflow-x-clip w-full pb-16 lg:pb-0">
+    <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#132441] via-[#1b2d4f] to-[#24375a] text-white overflow-x-clip w-full pb-16 lg:pb-0">
       <Header mobileOpen={mobileMenuOpen} onMobileOpenChange={setMobileMenuOpen} />
 
       <main className="flex-1 min-w-0">

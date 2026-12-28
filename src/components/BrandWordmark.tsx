@@ -22,8 +22,8 @@ export function BrandWordmark({
       : 'font-extrabold uppercase tracking-[0.01em]';
 
   const isLight = surface === 'light';
-  const nexaClass = isLight ? 'text-[#E60000]' : 'text-[#FF2A2A]';
-  const restClass = isLight ? 'text-[#00249C]' : 'text-white';
+  const nexaClass = isLight ? 'text-[#CA8A04]' : 'text-[#FFD230]';
+  const restClass = isLight ? 'text-[#132441]' : 'text-white';
 
   return (
     <span className={className}>

@@ -106,9 +106,9 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
   );
 
   return (
-    <header className="sticky top-0 z-40 bg-[#001E80]/95 backdrop-blur-md text-white border-b border-white/15 shadow-[0_4px_18px_rgba(9,16,32,0.28)] w-full">
+    <header className="sticky top-0 z-40 bg-[#152440]/95 backdrop-blur-md text-white border-b border-white/15 shadow-[0_4px_18px_rgba(9,16,32,0.28)] w-full">
       {settings?.promo_banner_enabled && settings?.promo_banner_text?.trim() && (
-        <div className="bg-[#001A70] border-b border-white/10 text-white px-4 py-1.5 text-xs">
+        <div className="bg-[#12203A] border-b border-white/10 text-white px-4 py-1.5 text-xs">
           <div className="max-w-7xl mx-auto w-full flex items-center justify-center gap-4 text-center">
             <span className="truncate font-semibold tracking-normal text-white/95 leading-snug">
               {translateSiteDefault(settings.promo_banner_text, settings.promo_banner_text, settings.promo_banner_text, language)}
@@ -184,7 +184,7 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
               <ChevronDown className="w-3.5 h-3.5" />
             </button>
             {openMenu === 'home' && (
-              <div className="absolute left-0 top-full w-56 bg-[#002BA8] border border-white/18 rounded-xl shadow-2xl py-2 z-50">
+              <div className="absolute left-0 top-full w-56 bg-[#203255] border border-white/18 rounded-xl shadow-2xl py-2 z-50">
                 {homeItems.map((item) => (
                   <button
                     key={item.label}
@@ -217,7 +217,7 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
               <ChevronDown className="w-3.5 h-3.5" />
             </button>
             {openMenu === 'shop' && (
-              <div className="absolute left-0 top-full w-56 bg-[#002BA8] border border-white/18 rounded-xl shadow-2xl py-2 z-50">
+              <div className="absolute left-0 top-full w-56 bg-[#203255] border border-white/18 rounded-xl shadow-2xl py-2 z-50">
                 {shopItems.map((item) => (
                   <button
                     key={item.label}
@@ -253,7 +253,7 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
               <ChevronDown className="w-3.5 h-3.5" />
             </button>
             {openMenu === 'categories' && (
-              <div className="absolute left-0 top-full w-[540px] bg-[#002BA8] border border-white/18 rounded-2xl shadow-2xl p-4 z-50 space-y-3 normal-case">
+              <div className="absolute left-0 top-full w-[540px] bg-[#203255] border border-white/18 rounded-2xl shadow-2xl p-4 z-50 space-y-3 normal-case">
                 <div className="flex items-center justify-between border-b border-white/15 pb-2">
                   <span className="text-xs font-bold text-white">
                     {tr(language, `All ${categories.length} Categories`, `সকল ${categories.length}টি ক্যাটাগরি`)}
@@ -299,12 +299,12 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder={t(language, 'searchPlaceholder')}
-            className="w-full bg-white/10 border border-white/20 focus:border-white/50 focus:bg-[#002BA8] rounded-full pl-4 pr-10 py-2 text-xs text-white placeholder:text-[#CFD9EC] focus:outline-none transition-colors"
+            className="w-full bg-white/10 border border-white/20 focus:border-white/50 focus:bg-[#203255] rounded-full pl-4 pr-10 py-2 text-xs text-white placeholder:text-[#CFD9EC] focus:outline-none transition-colors"
           />
           <button
             type="submit"
             aria-label={tr(language, 'Search products', 'পণ্য খুঁজুন')}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#E4EAF5] hover:text-[#FF2A2A]"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#E4EAF5] hover:text-[#FFD230]"
           >
             <Search className="w-4 h-4" />
           </button>
@@ -329,7 +329,7 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
               type="button"
               onClick={() => setLanguage('en')}
               className={`px-2 py-1 rounded-full transition-colors ${
-                language === 'en' ? 'bg-white text-[#001D7A]' : 'text-[#E4EAF5] hover:text-white'
+                language === 'en' ? 'bg-white text-[#132441]' : 'text-[#E4EAF5] hover:text-white'
               }`}
               title="Switch to English"
             >
@@ -339,7 +339,7 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
               type="button"
               onClick={() => setLanguage('bn')}
               className={`px-2 py-1 rounded-full transition-colors ${
-                language === 'bn' ? 'bg-white text-[#001D7A]' : 'text-[#E4EAF5] hover:text-white'
+                language === 'bn' ? 'bg-white text-[#132441]' : 'text-[#E4EAF5] hover:text-white'
               }`}
               title="বাংলায় দেখুন"
             >
@@ -369,7 +369,7 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
               className="bg-transparent text-xs font-mono font-semibold text-white focus:outline-none cursor-pointer"
             >
               {CURRENCIES.map((c) => (
-                <option key={c.code} value={c.code} className="bg-[#00249C] text-white">
+                <option key={c.code} value={c.code} className="bg-[#182948] text-white">
                   {language === 'bn' ? getCurrencyLabel(c.code, 'bn') : c.code}
                 </option>
               ))}
@@ -378,17 +378,17 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
 
           {/* Language Select (Desktop) */}
           <div className="hidden xl:flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2.5 py-1.5">
-            <Globe className="w-3.5 h-3.5 text-[#FF2A2A]" />
+            <Globe className="w-3.5 h-3.5 text-[#FFD230]" />
             <select
               aria-label={tr(language, 'Select Language', 'ভাষা নির্বাচন করুন')}
               value={language}
               onChange={(e) => setLanguage(e.target.value as LanguageCode)}
               className="bg-transparent text-xs font-medium text-white focus:outline-none cursor-pointer"
             >
-              <option value="en" className="bg-[#00249C] text-white">English (EN)</option>
-              <option value="bn" className="bg-[#00249C] text-white">বাংলা (BN)</option>
-              <option value="ar" className="bg-[#00249C] text-white">العربية (AR)</option>
-              <option value="es" className="bg-[#00249C] text-white">Español (ES)</option>
+              <option value="en" className="bg-[#182948] text-white">English (EN)</option>
+              <option value="bn" className="bg-[#182948] text-white">বাংলা (BN)</option>
+              <option value="ar" className="bg-[#182948] text-white">العربية (AR)</option>
+              <option value="es" className="bg-[#182948] text-white">Español (ES)</option>
             </select>
           </div>
 
@@ -396,7 +396,7 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
           <button
             type="button"
             onClick={() => navigate({ page: 'track' })}
-            className="hidden md:flex w-9 h-9 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 text-white hover:text-[#FF2A2A] items-center justify-center transition-colors shrink-0"
+            className="hidden md:flex w-9 h-9 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 text-white hover:text-[#FFD230] items-center justify-center transition-colors shrink-0"
             aria-label={t(language, 'trackOrder')}
             title={t(language, 'trackOrder')}
           >
@@ -435,8 +435,8 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
                 onClick={() => navigate({ page: 'upload' })}
                 className={`hidden md:flex w-9 h-9 rounded-full border items-center justify-center transition-colors shrink-0 ${
                   route.page === 'upload'
-                    ? 'border-[#FF2A2A] bg-[#FF2A2A]/15 text-[#FF2A2A]'
-                    : 'border-white/25 bg-white/10 hover:bg-white/20 text-white hover:text-[#FF2A2A]'
+                    ? 'border-[#FFD230] bg-[#FFD230]/15 text-[#FFD230]'
+                    : 'border-white/25 bg-white/10 hover:bg-white/20 text-white hover:text-[#FFD230]'
                 }`}
                 aria-label={tr(language, 'Product Upload', 'প্রোডাক্ট আপলোড')}
                 title={tr(language, 'Product Upload', 'প্রোডাক্ট আপলোড')}
@@ -448,8 +448,8 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
                 onClick={() => navigate({ page: 'admin' })}
                 className={`hidden md:flex w-9 h-9 rounded-full border items-center justify-center transition-colors shrink-0 ${
                   adminToken || route.page === 'admin'
-                    ? 'border-[#FF2A2A] bg-[#FF2A2A]/15 text-[#FF2A2A]'
-                    : 'border-white/25 bg-white/10 hover:bg-white/20 text-white hover:text-[#FF2A2A]'
+                    ? 'border-[#FFD230] bg-[#FFD230]/15 text-[#FFD230]'
+                    : 'border-white/25 bg-white/10 hover:bg-white/20 text-white hover:text-[#FFD230]'
                 }`}
                 aria-label={adminToken ? tr(language, 'Admin Active', 'অ্যাডমিন সক্রিয়') : t(language, 'admin')}
                 title={adminToken ? tr(language, 'Admin Active', 'অ্যাডমিন সক্রিয়') : t(language, 'admin')}
@@ -467,7 +467,7 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
               setMobileSearchOpen(false);
               navigate({ page: 'account' });
             }}
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 text-white hover:text-[#FF2A2A] flex items-center justify-center transition-colors shrink-0"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 text-white hover:text-[#FFD230] flex items-center justify-center transition-colors shrink-0"
             aria-label={tr(language, 'Account', 'অ্যাকাউন্ট')}
             title={tr(language, 'Account', 'অ্যাকাউন্ট')}
           >
@@ -478,12 +478,12 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white hover:bg-[#EEF2FB] text-[#001D7A] shadow-md shadow-black/25 flex items-center justify-center transition-colors shrink-0"
+            className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white hover:bg-[#EEF2FB] text-[#132441] shadow-md shadow-black/25 flex items-center justify-center transition-colors shrink-0"
             aria-label={t(language, 'cart')}
             title={t(language, 'cart')}
           >
             <ShoppingBag className="w-4 h-4" />
-            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E60000] ring-2 ring-[#001E80] text-white text-[10px] font-bold font-mono tabular-nums flex items-center justify-center">
+            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E11D48] ring-2 ring-[#152440] text-white text-[10px] font-bold font-mono tabular-nums flex items-center justify-center">
               {totalCartQty > 99 ? '99+' : totalCartQty}
             </span>
           </button>
@@ -501,7 +501,7 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
 
       {/* Expandable Mobile Search Bar */}
       {mobileSearchOpen && (
-        <div className="md:hidden bg-[#00249C] border-t border-white/15 px-3 py-2.5">
+        <div className="md:hidden bg-[#182948] border-t border-white/15 px-3 py-2.5">
           <form onSubmit={handleSearchSubmit} className="relative flex items-center gap-2">
             <div className="relative flex-1">
               <input
@@ -515,7 +515,7 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
               <button
                 type="submit"
                 aria-label={tr(language, 'Search products', 'পণ্য খুঁজুন')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#FF2A2A]"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#FFD230]"
               >
                 <Search className="w-4 h-4" />
               </button>
@@ -534,7 +534,7 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
 
       {/* Mobile Menu Drawer */}
       {mobileOpen && (
-        <div className="lg:hidden bg-[#00249C] border-t border-white/15 px-4 py-4 pb-24 space-y-4 max-h-[calc(100vh-4rem)] overflow-y-auto shadow-2xl">
+        <div className="lg:hidden bg-[#182948] border-t border-white/15 px-4 py-4 pb-24 space-y-4 max-h-[calc(100vh-4rem)] overflow-y-auto shadow-2xl">
           {!isBuyerAppMode && (
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -543,7 +543,7 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
                   navigate({ page: 'admin' });
                   setMobileOpen(false);
                 }}
-                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-white text-xs font-bold text-[#001D7A] hover:bg-[#EEF2FB] shadow-sm transition-colors"
+                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-white text-xs font-bold text-[#132441] hover:bg-[#EEF2FB] shadow-sm transition-colors"
               >
                 <ShieldCheck className="w-4 h-4 shrink-0" />
                 <span className="truncate">{adminToken ? tr(language, 'Admin Panel', 'অ্যাডমিন প্যানেল') : t(language, 'admin')}</span>
@@ -554,7 +554,7 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
                   navigate({ page: 'upload' });
                   setMobileOpen(false);
                 }}
-                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-white/25 bg-[#002EBA]/75 text-xs font-semibold text-white hover:bg-[#0A40E6] transition-colors"
+                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-white/25 bg-[#343D5A]/75 text-xs font-semibold text-white hover:bg-[#3F4B6E] transition-colors"
               >
                 <Upload className="w-4 h-4 shrink-0" />
                 <span className="truncate">{tr(language, 'Product Upload', 'প্রোডাক্ট আপলোড')}</span>
@@ -583,21 +583,21 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
             <select
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
-              className="bg-[#002BA8] border border-white/20 rounded-xl px-3 py-2 text-xs font-medium text-white focus:outline-none focus:border-white/50"
+              className="bg-[#203255] border border-white/20 rounded-xl px-3 py-2 text-xs font-medium text-white focus:outline-none focus:border-white/50"
             >
               {CURRENCIES.map((c) => (
-                <option key={c.code} value={c.code} className="bg-[#00249C] text-white">{getCurrencyLabel(c.code, language)}</option>
+                <option key={c.code} value={c.code} className="bg-[#182948] text-white">{getCurrencyLabel(c.code, language)}</option>
               ))}
             </select>
             <select
               value={language}
               onChange={(e) => setLanguage(e.target.value as LanguageCode)}
-              className="bg-[#002BA8] border border-white/20 rounded-xl px-3 py-2 text-xs font-medium text-white focus:outline-none focus:border-white/50"
+              className="bg-[#203255] border border-white/20 rounded-xl px-3 py-2 text-xs font-medium text-white focus:outline-none focus:border-white/50"
             >
-              <option value="en" className="bg-[#00249C] text-white">{tr(language, 'English', 'ইংরেজি')}</option>
-              <option value="bn" className="bg-[#00249C] text-white">{tr(language, 'Bengali', 'বাংলা')}</option>
-              <option value="ar" className="bg-[#00249C] text-white">{tr(language, 'Arabic', 'আরবি')}</option>
-              <option value="es" className="bg-[#00249C] text-white">{tr(language, 'Spanish', 'স্প্যানিশ')}</option>
+              <option value="en" className="bg-[#182948] text-white">{tr(language, 'English', 'ইংরেজি')}</option>
+              <option value="bn" className="bg-[#182948] text-white">{tr(language, 'Bengali', 'বাংলা')}</option>
+              <option value="ar" className="bg-[#182948] text-white">{tr(language, 'Arabic', 'আরবি')}</option>
+              <option value="es" className="bg-[#182948] text-white">{tr(language, 'Spanish', 'স্প্যানিশ')}</option>
             </select>
           </div>
 
@@ -678,9 +678,9 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
                   navigate({ page: 'track' });
                   setMobileOpen(false);
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/25 bg-[#002EBA]/75 text-xs font-semibold text-white hover:bg-[#0A40E6]"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/25 bg-[#343D5A]/75 text-xs font-semibold text-white hover:bg-[#3F4B6E]"
               >
-                <Truck className="w-3.5 h-3.5 text-[#FF2A2A]" />
+                <Truck className="w-3.5 h-3.5 text-[#FFD230]" />
                 <span>{t(language, 'trackOrder')}</span>
               </button>
               <button
@@ -689,9 +689,9 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
                   navigate({ page: 'account', tab: 'wishlist' });
                   setMobileOpen(false);
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/25 bg-[#002EBA]/75 text-xs font-semibold text-white hover:bg-[#0A40E6]"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/25 bg-[#343D5A]/75 text-xs font-semibold text-white hover:bg-[#3F4B6E]"
               >
-                <Heart className="w-3.5 h-3.5 text-[#FF2A2A]" />
+                <Heart className="w-3.5 h-3.5 text-[#FFD230]" />
                 <span>{tr(language, 'Wishlist', 'পছন্দ')} ({wishlistIds.length})</span>
               </button>
               <PWAInstallButton variant="header" label={tr(language, 'Download App', 'অ্যাপ ডাউনলোড')} />

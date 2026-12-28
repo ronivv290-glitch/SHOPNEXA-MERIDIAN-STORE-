@@ -270,7 +270,7 @@ export function ProductUploadView() {
       <button
         type="button"
         onClick={() => navigate({ page: 'home' })}
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 hover:text-[#00249C]"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 hover:text-[#11245C]"
       >
         <ArrowLeft className="w-4 h-4" />
         {tr(language, 'Back to Store', 'স্টোরে ফিরে যান')}
@@ -279,7 +279,7 @@ export function ProductUploadView() {
       <div className="bg-white border border-zinc-200 p-5 sm:p-7 shadow-sm space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-[#00249C] text-white flex items-center justify-center">
+            <div className="w-10 h-10 bg-[#11245C] text-white flex items-center justify-center">
               {mode === 'ai' ? <Sparkles className="w-5 h-5" /> : <Upload className="w-5 h-5" />}
             </div>
             <div>
@@ -301,7 +301,7 @@ export function ProductUploadView() {
               type="button"
               onClick={() => setMode('ai')}
               className={`px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 ${
-                mode === 'ai' ? 'bg-white text-[#00249C] shadow-sm' : 'text-zinc-600'
+                mode === 'ai' ? 'bg-white text-[#11245C] shadow-sm' : 'text-zinc-600'
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
@@ -311,7 +311,7 @@ export function ProductUploadView() {
               type="button"
               onClick={() => setMode('manual')}
               className={`px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 ${
-                mode === 'manual' ? 'bg-white text-[#00249C] shadow-sm' : 'text-zinc-600'
+                mode === 'manual' ? 'bg-white text-[#11245C] shadow-sm' : 'text-zinc-600'
               }`}
             >
               <Upload className="w-3.5 h-3.5" />
@@ -333,7 +333,7 @@ export function ProductUploadView() {
                     onClick={() => setAiProductType('own')}
                     className={`px-3 py-1 rounded-md border font-semibold ${
                       aiProductType === 'own'
-                        ? 'bg-[#00249C] text-white border-[#00249C]'
+                        ? 'bg-[#11245C] text-white border-[#11245C]'
                         : 'bg-white text-zinc-700 border-zinc-300'
                     }`}
                   >
@@ -344,7 +344,7 @@ export function ProductUploadView() {
                     onClick={() => setAiProductType('affiliate')}
                     className={`px-3 py-1 rounded-md border font-semibold ${
                       aiProductType === 'affiliate'
-                        ? 'bg-[#00249C] text-white border-[#00249C]'
+                        ? 'bg-[#11245C] text-white border-[#11245C]'
                         : 'bg-white text-zinc-700 border-zinc-300'
                     }`}
                   >
@@ -406,7 +406,7 @@ export function ProductUploadView() {
                   'Paste product details here (name, color, price, stock, or just a quick note)... AI will auto-estimate missing fields & prices.',
                   'পণ্যের নাম, বিবরণ, স্টক বা দাম এখানে মেসেজের মতো লিখে দিন (দাম না লিখলেও AI আনুমানিক ও মূল দাম বসিয়ে সব ঘর পূরণ করবে)...'
                 )}
-                className="w-full px-3.5 py-2.5 text-sm border border-zinc-300 rounded-lg bg-white focus:outline-none focus:border-[#00249C] resize-y"
+                className="w-full px-3.5 py-2.5 text-sm border border-zinc-300 rounded-lg bg-white focus:outline-none focus:border-[#11245C] resize-y"
               />
 
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -423,9 +423,9 @@ export function ProductUploadView() {
                     type="button"
                     disabled={aiPreparing || aiBusy}
                     onClick={() => aiFileInputRef.current?.click()}
-                    className="px-3.5 py-2 bg-white border border-zinc-300 hover:border-[#00249C] text-zinc-800 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5"
+                    className="px-3.5 py-2 bg-white border border-zinc-300 hover:border-[#11245C] text-zinc-800 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5"
                   >
-                    <ImageIcon className="w-4 h-4 text-[#00249C]" />
+                    <ImageIcon className="w-4 h-4 text-[#11245C]" />
                     {tr(language, 'Add Photos (Unlimited)', 'ছবি যোগ করুন (আনলিমিটেড)')}
                   </button>
                 </div>
@@ -434,7 +434,7 @@ export function ProductUploadView() {
                   type="button"
                   disabled={aiBusy || aiPreparing || (!aiMessage.trim() && aiFiles.length === 0)}
                   onClick={() => void handleAiAutoUpload()}
-                  className="px-5 py-2.5 bg-[#00249C] hover:bg-[#001A73] disabled:bg-zinc-300 text-white rounded-lg text-xs font-semibold inline-flex items-center gap-2 transition-colors"
+                  className="px-5 py-2.5 bg-[#11245C] hover:bg-[#0B1A44] disabled:bg-zinc-300 text-white rounded-lg text-xs font-semibold inline-flex items-center gap-2 transition-colors"
                 >
                   <Send className="w-4 h-4" />
                   {aiBusy ? (
@@ -447,7 +447,7 @@ export function ProductUploadView() {
                 </button>
               </div>
               {aiBusy && (
-                <div className="flex items-center gap-2 text-xs text-[#00249C] bg-[#EEF2FF] border border-[#C7D2FE] rounded-lg px-3 py-2">
+                <div className="flex items-center gap-2 text-xs text-[#11245C] bg-[#EEF2FF] border border-[#C7D2FE] rounded-lg px-3 py-2">
                   <Clock className="w-4 h-4 shrink-0" />
                   <span>
                     {tr(
@@ -554,7 +554,7 @@ export function ProductUploadView() {
                       onChange={(e) =>
                         setReviewDraft({ ...reviewDraft, category_id: Number(e.target.value) || (categories[0]?.id ?? 1) })
                       }
-                      className="w-full px-3 py-2 border border-zinc-300 bg-white text-zinc-900 rounded focus:border-[#00249C] focus:outline-none"
+                      className="w-full px-3 py-2 border border-zinc-300 bg-white text-zinc-900 rounded focus:border-[#11245C] focus:outline-none"
                     >
                       {categories.length === 0 ? (
                         <option value={String(reviewDraft.category_id || 1)} className="bg-white text-zinc-900">
@@ -666,7 +666,7 @@ export function ProductUploadView() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-zinc-300 bg-white focus:outline-none focus:border-[#00249C]"
+                  className="w-full px-3 py-2 text-sm border border-zinc-300 bg-white focus:outline-none focus:border-[#11245C]"
                 />
               </label>
               <label className="block space-y-1">
@@ -677,7 +677,7 @@ export function ProductUploadView() {
                   type="text"
                   value={brand}
                   onChange={(e) => setBrand(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-zinc-300 bg-white focus:outline-none focus:border-[#00249C]"
+                  className="w-full px-3 py-2 text-sm border border-zinc-300 bg-white focus:outline-none focus:border-[#11245C]"
                 />
               </label>
             </div>
@@ -694,7 +694,7 @@ export function ProductUploadView() {
                   required
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-zinc-300 bg-white focus:outline-none focus:border-[#00249C]"
+                  className="w-full px-3 py-2 text-sm border border-zinc-300 bg-white focus:outline-none focus:border-[#11245C]"
                 />
               </label>
               <label className="block space-y-1">
@@ -706,7 +706,7 @@ export function ProductUploadView() {
                   min="0"
                   value={stock}
                   onChange={(e) => setStock(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-zinc-300 bg-white focus:outline-none focus:border-[#00249C]"
+                  className="w-full px-3 py-2 text-sm border border-zinc-300 bg-white focus:outline-none focus:border-[#11245C]"
                 />
               </label>
               <label className="block space-y-1">
@@ -716,7 +716,7 @@ export function ProductUploadView() {
                 <select
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-zinc-300 bg-white text-zinc-900 focus:outline-none focus:border-[#00249C]"
+                  className="w-full px-3 py-2 text-sm border border-zinc-300 bg-white text-zinc-900 focus:outline-none focus:border-[#11245C]"
                 >
                   {categories.length === 0 ? (
                     <option value={categoryId || '1'} className="bg-white text-zinc-900">
@@ -741,7 +741,7 @@ export function ProductUploadView() {
                 rows={4}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-zinc-300 bg-white focus:outline-none focus:border-[#00249C]"
+                className="w-full px-3 py-2 text-sm border border-zinc-300 bg-white focus:outline-none focus:border-[#11245C]"
               />
             </label>
 
@@ -761,7 +761,7 @@ export function ProductUploadView() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full sm:w-auto px-6 py-2.5 bg-[#00249C] hover:bg-[#001A73] disabled:bg-zinc-300 text-white text-xs font-semibold tracking-wide transition-colors"
+                className="w-full sm:w-auto px-6 py-2.5 bg-[#11245C] hover:bg-[#0B1A44] disabled:bg-zinc-300 text-white text-xs font-semibold tracking-wide transition-colors"
               >
                 {submitting ? (
                   <span className="font-mono">

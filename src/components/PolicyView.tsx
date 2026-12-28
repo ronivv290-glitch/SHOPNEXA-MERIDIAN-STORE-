@@ -100,12 +100,12 @@ export function PolicyView({ policyKey }: { policyKey: string }) {
       <button
         type="button"
         onClick={() => navigate({ page: 'home' })}
-        className="text-xs font-semibold text-zinc-600 hover:text-[#001A73] transition-colors"
+        className="text-xs font-semibold text-zinc-600 hover:text-[#0B1A44] transition-colors"
       >
         ← {tr(language, 'Back to Homepage', 'হোমপেজে ফিরে যান')}
       </button>
       <div className="border border-zinc-200 p-8 bg-white space-y-4 shadow-xl">
-        <p className="text-xs font-semibold tracking-[0.18em] text-[#00249C]">
+        <p className="text-xs font-semibold tracking-[0.18em] text-[#11245C]">
           <BrandWordmark surface="light" text={tr(language, 'SHOPNEXA MERIDIAN STORE POLICY', 'SHOPNEXA MERIDIAN STORE নীতিমালা')} />
         </p>
         <h1 className="font-display text-3xl sm:text-4xl font-bold text-zinc-900">

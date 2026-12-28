@@ -6,26 +6,26 @@
   --font-sans: "Plus Jakarta Sans", "Hind Siliguri", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  --color-obsidian: #001A70;
-  --color-charcoal: #001D7A;
-  --color-navy: #00249c;
-  --color-navy-mid: #002ba8;
-  --color-navy-dark: #001d7a;
-  --color-brand-red: #e60000;
-  --color-surface: #00249c;
-  --color-surface-border: rgba(255, 255, 255, 0.2);
+  --color-obsidian: #101e36;
+  --color-charcoal: #132441;
+  --color-navy: #182948;
+  --color-navy-mid: #223558;
+  --color-navy-dark: #132441;
+  --color-brand-red: #ffd230;
+  --color-surface: #182948;
+  --color-surface-border: rgba(255, 255, 255, 0.18);
   --color-ink: #ffffff;
   --color-ink-muted: #e4eaf5;
-  --color-gold: #ff2a2a;
-  --color-gold-light: #ff4d4d;
-  --color-gold-dark: #c40000;
+  --color-gold: #ffd230;
+  --color-gold-light: #ffe066;
+  --color-gold-dark: #eab308;
   --color-ivory: #f8fafc;
 }
 
 @layer base {
   html, body {
     font-family: var(--font-sans);
-    background: linear-gradient(180deg, #001d7a 0%, #00249c 52%, #0033c4 100%);
+    background: linear-gradient(180deg, #132441 0%, #1b2d4f 52%, #24375a 100%);
     background-attachment: fixed;
     color: #ffffff;
     line-height: 1.56;
@@ -48,13 +48,13 @@
 }
 
 .gold-gradient-text {
-  background: linear-gradient(135deg, #ff4d4d 0%, #ffffff 100%);
+  background: linear-gradient(135deg, #ffe066 0%, #ffffff 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .gold-shimmer-border {
-  border-color: rgba(230, 0, 0, 0.45);
+  border-color: rgba(255, 210, 48, 0.4);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -275,7 +275,7 @@ export function AdminApprovalsTab({
         <button
           type="button"
           onClick={() => void onRefresh()}
-          className="inline-flex items-center gap-1.5 px-3 py-2 border border-zinc-300 bg-white hover:border-[#00249C] text-xs font-semibold text-zinc-700 hover:text-[#00249C] transition-colors"
+          className="inline-flex items-center gap-1.5 px-3 py-2 border border-zinc-300 bg-white hover:border-[#11245C] text-xs font-semibold text-zinc-700 hover:text-[#11245C] transition-colors"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           <span>{tr(language, 'Refresh', 'রিফ্রেশ')}</span>
@@ -286,7 +286,7 @@ export function AdminApprovalsTab({
       <div className="bg-white border border-zinc-200 p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 bg-[#00249C]/10 text-[#00249C] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 bg-[#11245C]/10 text-[#11245C] flex items-center justify-center shrink-0">
               <KeyRound className="w-5 h-5" />
             </div>
             <div>
@@ -295,7 +295,7 @@ export function AdminApprovalsTab({
                   {tr(language, 'Product Upload Portal Password', 'প্রোডাক্ট আপলোড পাসওয়ার্ড')}
                 </h3>
                 {pmConfig?.envConfigured ? (
-                  <span className="text-[10px] font-bold px-2 py-0.5 bg-blue-100 text-[#00249C]">
+                  <span className="text-[10px] font-bold px-2 py-0.5 bg-blue-100 text-[#11245C]">
                     {tr(language, 'Server Environment', 'সার্ভার এনভায়রনমেন্ট')}
                   </span>
                 ) : pmConfig?.configured ? (
@@ -336,7 +336,7 @@ export function AdminApprovalsTab({
           <button
             type="button"
             onClick={() => void handleCopyLink()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#00249C]/40 bg-white hover:bg-[#00249C] text-[#00249C] hover:text-white text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#11245C]/40 bg-white hover:bg-[#11245C] text-[#11245C] hover:text-white text-xs font-semibold transition-colors"
           >
             <Copy className="w-3.5 h-3.5" />
             <span>
@@ -348,7 +348,7 @@ export function AdminApprovalsTab({
         </div>
 
         {pmConfig?.envConfigured ? (
-          <div className="bg-blue-50 border border-blue-200 p-3 text-xs text-[#00249C] flex items-start gap-2">
+          <div className="bg-blue-50 border border-blue-200 p-3 text-xs text-[#11245C] flex items-start gap-2">
             <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
               {tr(
@@ -372,7 +372,7 @@ export function AdminApprovalsTab({
                     ? tr(language, 'Enter new password (min 6 chars)...', 'নতুন পাসওয়ার্ড লিখুন (কমপক্ষে ৬ অক্ষর)...')
                     : tr(language, 'Set upload password (min 6 chars)...', 'আপলোড পাসওয়ার্ড সেট করুন (কমপক্ষে ৬ অক্ষর)...')
                 }
-                className="w-full pl-9 pr-10 py-2 border border-zinc-300 bg-white text-xs text-zinc-900 focus:border-[#00249C] focus:outline-none"
+                className="w-full pl-9 pr-10 py-2 border border-zinc-300 bg-white text-xs text-zinc-900 focus:border-[#11245C] focus:outline-none"
               />
               <button
                 type="button"
@@ -386,7 +386,7 @@ export function AdminApprovalsTab({
             <button
               type="submit"
               disabled={pwBusy}
-              className="px-4 py-2 bg-[#00249C] hover:bg-[#001A73] disabled:opacity-60 text-white text-xs font-semibold transition-colors"
+              className="px-4 py-2 bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-60 text-white text-xs font-semibold transition-colors"
             >
               {pwBusy
                 ? tr(language, 'Saving...', 'সেভ হচ্ছে...')
@@ -444,8 +444,8 @@ export function AdminApprovalsTab({
                 onClick={() => setFilter(f.id)}
                 className={`px-3 py-1.5 font-semibold border transition-colors ${
                   filter === f.id
-                    ? 'bg-[#00249C] text-white border-[#00249C]'
-                    : 'bg-white text-zinc-600 border-zinc-200 hover:border-[#00249C]'
+                    ? 'bg-[#11245C] text-white border-[#11245C]'
+                    : 'bg-white text-zinc-600 border-zinc-200 hover:border-[#11245C]'
                 }`}
               >
                 {f.label}
@@ -488,7 +488,7 @@ export function AdminApprovalsTab({
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span
                           className={`text-[10px] font-bold px-2 py-0.5 ${
-                            isPartner ? 'bg-[#E60000]/10 text-[#E60000]' : 'bg-[#00249C]/10 text-[#00249C]'
+                            isPartner ? 'bg-[#E11D48]/10 text-[#E11D48]' : 'bg-[#11245C]/10 text-[#11245C]'
                           }`}
                         >
                           {isPartner ? tr(language, 'PARTNER', 'পার্টনার') : tr(language, 'OWN', 'নিজস্ব')}
@@ -544,7 +544,7 @@ export function AdminApprovalsTab({
                           href={p.affiliate_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] text-[#00249C] hover:underline break-all"
+                          className="inline-flex items-center gap-1 text-[11px] text-[#11245C] hover:underline break-all"
                         >
                           <ExternalLink className="w-3 h-3 shrink-0" />
                           <span className="truncate max-w-md">{p.affiliate_url}</span>
@@ -558,7 +558,7 @@ export function AdminApprovalsTab({
                     <button
                       type="button"
                       onClick={() => setExpandedId(isExpanded ? null : sub.id)}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#00249C] hover:underline"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#11245C] hover:underline"
                     >
                       {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                       <span>
@@ -607,7 +607,7 @@ export function AdminApprovalsTab({
                         value={notesById[sub.id] ?? sub.admin_note ?? ''}
                         onChange={(e) => setNotesById((prev) => ({ ...prev, [sub.id]: e.target.value }))}
                         placeholder={tr(language, 'Optional note for uploader...', 'আপলোডারের জন্য নোট (ঐচ্ছিক)...')}
-                        className="flex-1 min-w-[180px] px-3 py-2 border border-zinc-300 bg-white text-xs text-zinc-900 focus:border-[#00249C] focus:outline-none"
+                        className="flex-1 min-w-[180px] px-3 py-2 border border-zinc-300 bg-white text-xs text-zinc-900 focus:border-[#11245C] focus:outline-none"
                       />
                     )}
                     {isAccepted && sub.admin_note && (
@@ -648,7 +648,7 @@ export function AdminApprovalsTab({
                       <button
                         type="button"
                         onClick={() => navigate({ page: 'product', productId: sub.published_product_id! })}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#00249C] text-[#00249C] hover:bg-[#00249C]/5 text-xs font-semibold transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#11245C] text-[#11245C] hover:bg-[#11245C]/5 text-xs font-semibold transition-colors"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>{tr(language, 'View Live', 'লাইভ দেখুন')}</span>

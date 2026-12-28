@@ -19,7 +19,7 @@ export function ShopnexaLogo({ size = 'header', surface = 'dark' }: ShopnexaLogo
       <span
         className={`inline-flex items-center justify-center shrink-0 ${
           isDark
-            ? 'bg-white border border-white/80 rounded-2xl p-1.5 shadow-xl shadow-black/30'
+            ? 'bg-[#C4D0E5] border border-white/30 rounded-2xl p-2 shadow-xl shadow-black/40'
             : ''
         }`}
       >
@@ -28,8 +28,12 @@ export function ShopnexaLogo({ size = 'header', surface = 'dark' }: ShopnexaLogo
           alt="SHOPNEXA MERIDIAN STORE Shopping Bag Logo"
           className={
             isSplash
-              ? 'h-16 w-16 sm:h-24 sm:w-24 object-contain shrink-0'
-              : 'h-7 w-7 sm:h-9 sm:w-9 object-contain shrink-0'
+              ? `h-16 w-16 sm:h-24 sm:w-24 object-contain shrink-0 ${
+                  isDark ? 'mix-blend-multiply brightness-[0.95] contrast-[1.06]' : ''
+                }`
+              : `h-7 w-7 sm:h-9 sm:w-9 object-contain shrink-0 ${
+                  isDark ? 'mix-blend-multiply brightness-[0.95] contrast-[1.06]' : ''
+                }`
           }
         />
       </span>
@@ -40,8 +44,8 @@ export function ShopnexaLogo({ size = 'header', surface = 'dark' }: ShopnexaLogo
             isSplash ? 'text-[34px] sm:text-[52px]' : 'text-[16px] sm:text-[23px] lg:text-[25px]'
           }`}
         >
-          <span className={isDark ? 'text-white' : 'text-[#00249C]'}>SHOP</span>
-          <span className={isDark ? 'text-[#FF2A2A]' : 'text-[#E60000]'}>NEXA</span>
+          <span className={isDark ? 'text-white' : 'text-[#132441]'}>SHOP</span>
+          <span className={isDark ? 'text-[#FFD230]' : 'text-[#CA8A04]'}>NEXA</span>
         </span>
 
         <span
@@ -51,12 +55,12 @@ export function ShopnexaLogo({ size = 'header', surface = 'dark' }: ShopnexaLogo
         >
           <span
             aria-hidden="true"
-            className={`${isDark ? 'bg-white/90' : 'bg-[#00249C]'} rounded-full shrink-0 ${
+            className={`${isDark ? 'bg-white/90' : 'bg-[#132441]'} rounded-full shrink-0 ${
               isSplash ? 'h-[3px] w-6 sm:w-8' : 'h-[2px] w-2 sm:w-3.5'
             }`}
           />
           <span
-            className={`font-brand font-black uppercase ${isDark ? 'text-white' : 'text-[#00249C]'} leading-none tracking-[0.04em] sm:tracking-[0.05em] ${
+            className={`font-brand font-black uppercase ${isDark ? 'text-white' : 'text-[#132441]'} leading-none tracking-[0.04em] sm:tracking-[0.05em] ${
               isSplash ? 'text-[22px] sm:text-[32px]' : 'text-[12px] sm:text-[16px] lg:text-[17.5px]'
             }`}
           >
@@ -64,7 +68,7 @@ export function ShopnexaLogo({ size = 'header', surface = 'dark' }: ShopnexaLogo
           </span>
           <span
             aria-hidden="true"
-            className={`${isDark ? 'bg-white/90' : 'bg-[#00249C]'} rounded-full shrink-0 ${
+            className={`${isDark ? 'bg-white/90' : 'bg-[#132441]'} rounded-full shrink-0 ${
               isSplash ? 'h-[3px] w-6 sm:w-8' : 'h-[2px] w-2 sm:w-3.5'
             }`}
           />
@@ -77,11 +81,11 @@ export function ShopnexaLogo({ size = 'header', surface = 'dark' }: ShopnexaLogo
         >
           <path
             d="M2 12 C62 1, 152 0, 210 6 C150 3, 66 5, 2 12 Z"
-            fill={isDark ? '#FFFFFF' : '#00249C'}
+            fill={isDark ? '#FFFFFF' : '#132441'}
           />
           <path
             d="M36 13 C88 4, 158 4, 218 9 C158 7, 92 8, 36 13 Z"
-            fill={isDark ? '#FF2A2A' : '#E60000'}
+            fill={isDark ? '#FFD230' : '#CA8A04'}
           />
         </svg>
       </span>

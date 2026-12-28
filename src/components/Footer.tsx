@@ -22,7 +22,7 @@ export function Footer() {
   );
 
   return (
-    <footer className="bg-[#001F85] text-[#E4EAF5] border-t border-white/15">
+    <footer className="bg-[#162544] text-[#E4EAF5] border-t border-white/15">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10">
         {/* Customer Service */}
         <div className="space-y-3 text-sm">
@@ -116,7 +116,7 @@ export function Footer() {
           <h3 className={`font-bold text-white ${language === 'bn' ? 'tracking-normal' : 'tracking-wider uppercase'}`}>{tr(language, 'CONTACT', 'যোগাযোগ')}</h3>
           <div className="space-y-2.5 text-[#D5DFF0]">
             <div className="flex items-start gap-2">
-              <Mail className="w-4 h-4 text-[#FF2A2A] shrink-0 mt-0.5" />
+              <Mail className="w-4 h-4 text-[#FFD230] shrink-0 mt-0.5" />
               <a
                 href={`mailto:${settings?.contact_email && settings.contact_email !== 'support@shopnexa.global' ? settings.contact_email : 'shopnexamarketplace@gmail.com'}`}
                 className="hover:text-white transition-colors break-all"
@@ -127,16 +127,16 @@ export function Footer() {
               </a>
             </div>
             <div className="flex items-start gap-2">
-              <MapPin className="w-4 h-4 text-[#FF2A2A] shrink-0 mt-0.5" />
+              <MapPin className="w-4 h-4 text-[#FFD230] shrink-0 mt-0.5" />
               <span>{addressText}</span>
             </div>
             <div className="flex items-start gap-2">
-              <Send className="w-4 h-4 text-[#FF2A2A] shrink-0 mt-0.5" />
+              <Send className="w-4 h-4 text-[#FFD230] shrink-0 mt-0.5" />
               <a
                 href={settings?.telegram_support_url || 'https://t.me/ShoponexaMarketplaceSuport'}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-white font-medium hover:text-[#FF2A2A] hover:underline"
+                className="text-white font-medium hover:text-[#FFD230] hover:underline"
               >
                 {settings?.telegram_support_username || '@ShoponexaMarketplaceSuport'}
               </a>
@@ -150,7 +150,7 @@ export function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-white/12 bg-[#001A70] py-5 px-4 sm:px-6 lg:px-8">
+      <div className="border-t border-white/12 bg-[#12203A] py-5 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-[#D5DFF0]">
           <p className="text-white font-semibold">
             © {new Date().getFullYear()} <BrandWordmark text={settings?.brand_name || 'SHOPNEXA MERIDIAN STORE'} surface="dark" />.{' '}
