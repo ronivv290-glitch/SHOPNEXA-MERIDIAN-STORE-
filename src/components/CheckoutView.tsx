@@ -6,9 +6,6 @@ import { SmartImage } from './SmartImage.tsx';
 import { PWAInstallButton } from './PWAInstallButton.tsx';
 import { BrandWordmark } from './BrandWordmark.tsx';
 import {
-  BD_DIVISIONS,
-  BD_DISTRICTS,
-  DELIVERY_COUNTRIES,
   tr,
   translateOrderStatus,
   translatePaymentStatus,
@@ -21,6 +18,12 @@ import {
   translateColorName,
   formatDetailedAddress,
 } from '../i18n.ts';
+import {
+  BD_ALL_DIVISIONS,
+  getDistrictsByDivision,
+  findDistrictData,
+  getUpazilasByDistrict,
+} from '../data/bangladeshLocations.ts';
 import { getLocalizedProductContent } from '../utils/productText.ts';
 
 const EMPTY_ADDRESS: CustomerAddress = {
@@ -119,7 +122,6 @@ function formatDraftTimer(remainingMs: number): string {
 export function CheckoutView() {
   const {
     language,
-    detectedCountry,
     cart,
     user,
     authToken,
@@ -136,22 +138,35 @@ export function CheckoutView() {
     setPendingAfterAuthRoute,
   } = useStore();
 
-  const defaultCountry = DELIVERY_COUNTRIES.some((c) => c.value === detectedCountry)
-    ? detectedCountry
-    : 'International';
+  const defaultCountry = 'Bangladesh';
 
   const [initialDraft] = useState<CheckoutDraft | null>(() => loadCheckoutDraft());
   const [savedAddresses, setSavedAddresses] = useState<CustomerAddress[]>([]);
-  const [address, setAddress] = useState<CustomerAddress>(() => ({
-    ...EMPTY_ADDRESS,
-    country: defaultCountry,
-    division: '',
-    district: '',
-    full_name: user?.name || '',
-    mobile: user?.phone || '',
-    email: '',
-    ...(initialDraft?.address || {}),
-  }));
+  const [address, setAddress] = useState<CustomerAddress>(() => {
+    const merged: CustomerAddress = {
+      ...EMPTY_ADDRESS,
+      country: defaultCountry,
+      division: '',
+      district: '',
+      upazila: '',
+      full_name: user?.name || '',
+      mobile: user?.phone || '',
+      email: '',
+      ...(initialDraft?.address || {}),
+    };
+    if ((merged.country || '').trim().toLowerCase() !== 'bangladesh') {
+      merged.country = 'Bangladesh';
+    }
+    if (merged.district) {
+      const matchedDist = findDistrictData(merged.district);
+      if (matchedDist) {
+        merged.district = matchedDist.value;
+        if (!merged.division) merged.division = matchedDist.division;
+      }
+    }
+    return merged;
+  });
+  const [upazilaOtherMode, setUpazilaOtherMode] = useState<boolean>(false);
   const [saveAddressToAccount, setSaveAddressToAccount] = useState<boolean>(
     () => (typeof initialDraft?.saveAddressToAccount === 'boolean' ? initialDraft.saveAddressToAccount : true)
   );
@@ -220,6 +235,7 @@ export function CheckoutView() {
         setCouponCode('');
         setAppliedDiscount(null);
         setOrderNotes('');
+        setUpazilaOtherMode(false);
         setSaveAddressToAccount(true);
         setShowOptionalRegisterBox(true);
       }
@@ -506,6 +522,24 @@ export function CheckoutView() {
     if (!address.full_name.trim() || !address.mobile.trim()) {
       showToast(
         tr(language, 'Please enter your full name and mobile number.', 'অনুগ্রহ করে আপনার পুরো নাম ও মোবাইল নম্বর লিখুন।'),
+        'error'
+      );
+      return;
+    }
+
+    if (
+      !address.country?.trim() ||
+      address.country.trim().toLowerCase() !== 'bangladesh' ||
+      !address.division?.trim() ||
+      !address.district?.trim() ||
+      !address.upazila?.trim()
+    ) {
+      showToast(
+        tr(
+          language,
+          'Please select Country, Division, District, and Upazila (all 4 top fields are required).',
+          'অনুগ্রহ করে দেশ, বিভাগ, জেলা এবং উপজেলা — উপরের ৪টি তথ্যই বাধ্যতামূলকভাবে নির্বাচন করুন।'
+        ),
         'error'
       );
       return;
@@ -861,7 +895,17 @@ export function CheckoutView() {
                   <button
                     key={sa.id}
                     type="button"
-                    onClick={() => setAddress({ ...EMPTY_ADDRESS, ...sa })}
+                    onClick={() => {
+                      const matched = sa.district ? findDistrictData(sa.district) : undefined;
+                      setUpazilaOtherMode(false);
+                      setAddress({
+                        ...EMPTY_ADDRESS,
+                        ...sa,
+                        country: 'Bangladesh',
+                        division: sa.division || matched?.division || '',
+                        district: matched ? matched.value : sa.district || '',
+                      });
+                    }}
                     className={`p-3 border text-left text-xs transition-colors ${
                       address.id === sa.id
                         ? 'border-[#11245C] bg-[#F5F7FA] text-zinc-900'
@@ -948,62 +992,194 @@ export function CheckoutView() {
             </p>
 
             {isBangladesh ? (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                <div>
-                  <label className="block font-medium text-zinc-600 mb-1">
-                    {tr(language, 'Division', 'বিভাগ')}
-                  </label>
-                  <select
-                    value={address.division}
-                    onChange={(e) => setAddress({ ...address, id: undefined, division: e.target.value })}
-                    className={inputCls}
-                  >
-                    <option value="" className="bg-white text-zinc-500">
-                      {tr(language, 'Select Division (Optional)', 'বিভাগ বেছে নিন (ঐচ্ছিক)')}
-                    </option>
-                    {BD_DIVISIONS.map((d) => (
-                      <option key={d.value} value={d.value} className="bg-white text-zinc-900">
-                        {language === 'bn' ? d.bn : d.en}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-medium text-zinc-600 mb-1">
-                    {tr(language, 'District', 'জেলা')}
-                  </label>
-                  <input
-                    type="text"
-                    list="bd-checkout-districts"
-                    value={address.district}
-                    onChange={(e) => setAddress({ ...address, id: undefined, district: e.target.value })}
-                    placeholder={tr(language, 'Type any district (e.g. Dhaka, Rangpur)', 'যেকোনো জেলার নাম লিখুন (যেমন: ঢাকা, রংপুর)')}
-                    className={inputCls}
-                  />
-                  <datalist id="bd-checkout-districts">
-                    {BD_DISTRICTS.map((d) => (
-                      <option key={d.en} value={language === 'bn' ? d.bn : d.en}>
-                        {language === 'bn' ? d.bn : d.en}
-                      </option>
-                    ))}
-                  </datalist>
-                </div>
-                <div>
-                  <label className="block font-medium text-zinc-600 mb-1">
-                    {tr(language, 'Upazila', 'উপজেলা')}
-                  </label>
-                  <input
-                    type="text"
-                    value={address.upazila}
-                    onChange={(e) => setAddress({ ...address, id: undefined, upazila: e.target.value })}
-                    placeholder={tr(language, 'e.g. Sadar, Pirgachha', 'যেমন: সদর, পীরগাছা')}
-                    className={inputCls}
-                  />
-                </div>
-                <div>
-                  <label className="block font-medium text-zinc-600 mb-1">
-                    {tr(language, 'Thana / Police Station', 'থানা')}
-                  </label>
+              (() => {
+                const divisionDistricts = address.division
+                  ? getDistrictsByDivision(address.division)
+                  : [];
+                const districtObj = findDistrictData(address.district);
+                const selectedDistrictValue = districtObj ? districtObj.value : address.district;
+                const upazilaOptions = selectedDistrictValue
+                  ? getUpazilasByDistrict(selectedDistrictValue)
+                  : [];
+                const upazilaMatchesPreset = upazilaOptions.some(
+                  (u) =>
+                    u.value.toLowerCase() === (address.upazila || '').trim().toLowerCase() ||
+                    u.en.toLowerCase() === (address.upazila || '').trim().toLowerCase() ||
+                    u.bn === (address.upazila || '').trim()
+                );
+                const selectUpazilaValue = upazilaOtherMode
+                  ? '__OTHER__'
+                  : upazilaMatchesPreset
+                  ? upazilaOptions.find(
+                      (u) =>
+                        u.value.toLowerCase() === (address.upazila || '').trim().toLowerCase() ||
+                        u.en.toLowerCase() === (address.upazila || '').trim().toLowerCase() ||
+                        u.bn === (address.upazila || '').trim()
+                    )?.value || ''
+                  : address.upazila
+                  ? '__OTHER__'
+                  : '';
+
+                return (
+                  <div className="space-y-4">
+                    {/* Top 4 Mandatory Cascading Dropdowns */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs p-3.5 rounded-lg bg-[#F5F7FA] border border-[#11245C]/15">
+                      <div>
+                        <label className="block font-semibold text-[#11245C] mb-1">
+                          {tr(language, 'Country *', 'দেশ *')}
+                        </label>
+                        <select
+                          required
+                          value={address.country}
+                          onChange={(e) => {
+                            const nextCountry = e.target.value;
+                            setAddress({
+                              ...address,
+                              id: undefined,
+                              country: nextCountry,
+                              division: nextCountry ? address.division : '',
+                              district: nextCountry ? address.district : '',
+                              upazila: nextCountry ? address.upazila : '',
+                            });
+                            if (!nextCountry) setUpazilaOtherMode(false);
+                          }}
+                          className={inputCls}
+                        >
+                          <option value="" className="bg-white text-zinc-500">
+                            {tr(language, 'Select Country', 'দেশ নির্বাচন করুন')}
+                          </option>
+                          <option value="Bangladesh" className="bg-white text-zinc-900">
+                            {tr(language, 'Bangladesh (Own Products)', 'বাংলাদেশ (নিজস্ব পণ্য)')}
+                          </option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block font-semibold text-[#11245C] mb-1">
+                          {tr(language, 'Division *', 'বিভাগ *')}
+                        </label>
+                        <select
+                          required
+                          disabled={!address.country}
+                          value={address.division}
+                          onChange={(e) => {
+                            setUpazilaOtherMode(false);
+                            setAddress({
+                              ...address,
+                              id: undefined,
+                              division: e.target.value,
+                              district: '',
+                              upazila: '',
+                            });
+                          }}
+                          className={`${inputCls} disabled:opacity-60 disabled:cursor-not-allowed`}
+                        >
+                          <option value="" className="bg-white text-zinc-500">
+                            {tr(language, 'Select Division', 'বিভাগ নির্বাচন করুন')}
+                          </option>
+                          {BD_ALL_DIVISIONS.map((d) => (
+                            <option key={d.value} value={d.value} className="bg-white text-zinc-900">
+                              {language === 'bn' ? `${d.bn} (${d.value})` : `${d.en} (${d.bn})`}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block font-semibold text-[#11245C] mb-1">
+                          {tr(language, 'District *', 'জেলা *')}
+                        </label>
+                        <select
+                          required
+                          disabled={!address.division}
+                          value={selectedDistrictValue}
+                          onChange={(e) => {
+                            setUpazilaOtherMode(false);
+                            setAddress({
+                              ...address,
+                              id: undefined,
+                              district: e.target.value,
+                              upazila: '',
+                            });
+                          }}
+                          className={`${inputCls} disabled:opacity-60 disabled:cursor-not-allowed`}
+                        >
+                          <option value="" className="bg-white text-zinc-500">
+                            {!address.division
+                              ? tr(language, 'Select division first', 'আগে বিভাগ নির্বাচন করুন')
+                              : tr(language, 'Select District', 'জেলা নির্বাচন করুন')}
+                          </option>
+                          {divisionDistricts.map((d) => (
+                            <option key={d.value} value={d.value} className="bg-white text-zinc-900">
+                              {language === 'bn' ? `${d.bn} (${d.en})` : `${d.en} (${d.bn})`}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block font-semibold text-[#11245C] mb-1">
+                          {tr(language, 'Upazila *', 'উপজেলা *')}
+                        </label>
+                        <select
+                          required
+                          disabled={!address.district}
+                          value={selectUpazilaValue}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (val === '__OTHER__') {
+                              setUpazilaOtherMode(true);
+                              setAddress({ ...address, id: undefined, upazila: '' });
+                            } else {
+                              setUpazilaOtherMode(false);
+                              setAddress({ ...address, id: undefined, upazila: val });
+                            }
+                          }}
+                          className={`${inputCls} disabled:opacity-60 disabled:cursor-not-allowed`}
+                        >
+                          <option value="" className="bg-white text-zinc-500">
+                            {!address.district
+                              ? tr(language, 'Select district first', 'আগে জেলা নির্বাচন করুন')
+                              : tr(language, 'Select Upazila', 'উপজেলা নির্বাচন করুন')}
+                          </option>
+                          {upazilaOptions.map((u) => (
+                            <option key={u.value} value={u.value} className="bg-white text-zinc-900">
+                              {language === 'bn' ? `${u.bn} (${u.en})` : `${u.en} (${u.bn})`}
+                            </option>
+                          ))}
+                          {address.district && (
+                            <option value="__OTHER__" className="bg-white text-[#11245C] font-semibold">
+                              {tr(language, 'Other (Type manually)', 'অন্যান্য (নিজে লিখুন)')}
+                            </option>
+                          )}
+                        </select>
+                        {selectUpazilaValue === '__OTHER__' && (
+                          <input
+                            type="text"
+                            required
+                            value={address.upazila}
+                            onChange={(e) => setAddress({ ...address, id: undefined, upazila: e.target.value })}
+                            placeholder={tr(language, 'Type your Upazila name', 'আপনার উপজেলার নাম লিখুন')}
+                            className={`${inputCls} mt-2`}
+                          />
+                        )}
+                      </div>
+                    </div>
+
+                    <p className="text-[11px] text-zinc-500">
+                      {tr(
+                        language,
+                        'Top 4 fields (Country, Division, District, Upazila) are mandatory. Everything below is optional — whatever you type will be saved exactly as written.',
+                        'উপরের ৪টি তথ্য (দেশ, বিভাগ, জেলা, উপজেলা) বাধ্যতামূলক। নিচের সব তথ্য ঐচ্ছিক — আপনি যা লিখবেন ঠিক তা-ই সেভ হবে।'
+                      )}
+                    </p>
+
+                    {/* All Optional Free-Text Fields Below */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                      <div>
+                        <label className="block font-medium text-zinc-600 mb-1">
+                          {tr(language, 'Thana / Police Station', 'থানা')}
+                        </label>
                   <input
                     type="text"
                     value={address.thana}
@@ -1181,6 +1357,9 @@ export function CheckoutView() {
                   />
                 </div>
               </div>
+                  </div>
+                );
+              })()
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div>

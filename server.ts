@@ -2875,6 +2875,13 @@ app.post('/api/orders', async (req: AuthenticatedRequest, res) => {
       return;
     }
 
+    if (!address.division || !address.district || !address.upazila) {
+      res.status(400).json({
+        error: 'Country, Division, District, and Upazila are all required for Bangladesh delivery.',
+      });
+      return;
+    }
+
     if (!['bkash', 'nagad', 'cod'].includes(paymentMethod)) {
       res.status(400).json({ error: 'Select bKash, Nagad, or Cash on Delivery for Bangladesh orders.' });
       return;
@@ -6396,6 +6403,35 @@ async function startServer(): Promise<void> {
     };
 
     const cachedIndexPayload = cachedIndexHtml ? buildCachedPayload(cachedIndexHtml) : null;
+
+    // Serve root /sw.js with Monetag Multitag verification snippet prepended while preserving VitePWA Workbox SW.
+    const MONETAG_SW_HEADER = [
+      'self.options = {',
+      '    "domain": "5gvci.com",',
+      '    "zoneId": 12584226',
+      '}',
+      'self.lary = ""',
+      "try { importScripts('https://5gvci.com/act/files/service-worker.min.js?r=sw'); } catch (e) {}",
+      '',
+    ].join('\n');
+
+    app.get('/sw.js', (_req, res) => {
+      const swPath = path.join(distDir, 'sw.js');
+      let existingSw = '';
+      try {
+        if (fs.existsSync(swPath)) {
+          existingSw = fs.readFileSync(swPath, 'utf8');
+        }
+      } catch {
+        existingSw = '';
+      }
+      const body = existingSw.includes('5gvci.com/act/files/service-worker.min.js')
+        ? existingSw
+        : `${MONETAG_SW_HEADER}\n${existingSw}`;
+      res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      res.send(body);
+    });
 
     app.use(
       express.static(distDir, {
