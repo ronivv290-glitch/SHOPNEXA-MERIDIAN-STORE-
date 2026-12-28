@@ -80,8 +80,130 @@ interface MockStatement {
   run: (...params: unknown[]) => { changes: number; lastInsertRowid: number };
 }
 
+type MockRow = Record<string, any>;
+
+function splitSqlList(input: string): string[] {
+  const out: string[] = [];
+  let cur = '';
+  let depth = 0;
+  let inSingle = false;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i];
+    if (inSingle) {
+      cur += ch;
+      if (ch === "'") {
+        if (input[i + 1] === "'") {
+          cur += "'";
+          i += 1;
+        } else {
+          inSingle = false;
+        }
+      }
+      continue;
+    }
+    if (ch === "'") {
+      inSingle = true;
+      cur += ch;
+    } else if (ch === '(') {
+      depth += 1;
+      cur += ch;
+    } else if (ch === ')') {
+      depth = Math.max(0, depth - 1);
+      cur += ch;
+    } else if (ch === ',' && depth === 0) {
+      out.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+function nowSqliteIso(): string {
+  return new Date().toISOString().replace('T', ' ').slice(0, 19);
+}
+
+function stripAlias(col: string): string {
+  const parts = col.trim().split('.');
+  return parts[parts.length - 1].replace(/[`"]/g, '').trim();
+}
+
+function unquoteSqlLiteral(raw: string): unknown {
+  const t = raw.trim();
+  if (/^null$/i.test(t)) return null;
+  if (/^datetime\s*\(\s*'now'\s*\)$/i.test(t)) return nowSqliteIso();
+  if (t.startsWith("'") && t.endsWith("'")) {
+    return t.slice(1, -1).replace(/''/g, "'");
+  }
+  if (/^-?\d+(\.\d+)?$/.test(t)) {
+    return Number(t);
+  }
+  return t;
+}
+
+function evalExpr(expr: string, paramsRef: { idx: number; values: unknown[] }, row?: MockRow): unknown {
+  const t = expr.trim();
+  if (t === '?') {
+    const v = paramsRef.values[paramsRef.idx++];
+    return v === undefined ? null : v;
+  }
+  if (/^datetime\s*\(\s*'now'\s*\)$/i.test(t)) {
+    return nowSqliteIso();
+  }
+  if (/^coalesce\s*\(\s*nullif\s*\(\s*\?\s*,\s*''\s*\)\s*,\s*([a-z_][a-z0-9_]*)\s*\)$/i.test(t)) {
+    const col = RegExp.$1;
+    const v = paramsRef.values[paramsRef.idx++];
+    return v !== null && v !== undefined && String(v) !== '' ? v : row ? row[col] : null;
+  }
+  if (/^max\s*\(\s*0\s*,\s*([a-z_][a-z0-9_]*)\s*-\s*\?\s*\)$/i.test(t)) {
+    const col = RegExp.$1;
+    const dec = Number(paramsRef.values[paramsRef.idx++] ?? 0);
+    return Math.max(0, Number(row?.[col] ?? 0) - dec);
+  }
+  if (/^([a-z_][a-z0-9_]*)\s*\+\s*(\d+(\.\d+)?)$/i.test(t)) {
+    const col = RegExp.$1;
+    const inc = Number(RegExp.$2);
+    return Number(row?.[col] ?? 0) + inc;
+  }
+  if (/^([a-z_][a-z0-9_]*)\s*-\s*(\d+(\.\d+)?)$/i.test(t)) {
+    const col = RegExp.$1;
+    const dec = Number(RegExp.$2);
+    return Math.max(0, Number(row?.[col] ?? 0) - dec);
+  }
+  return unquoteSqlLiteral(t);
+}
+
+const KNOWN_TABLES = [
+  'users',
+  'products',
+  'product_colors',
+  'product_sizes',
+  'product_variations',
+  'addresses',
+  'wishlist_items',
+  'cart_items',
+  'notifications',
+  'orders',
+  'order_items',
+  'payment_records',
+  'coupons',
+  'reviews',
+  'affiliate_clicks',
+  'blocked_gmails',
+  'error_logs',
+  'newsletter_subscribers',
+  'customer_auth_logs',
+  'admin_audit_logs',
+] as const;
+
+type KnownTable = (typeof KNOWN_TABLES)[number];
+
+const STORE_JSON_PATH = path.join(DATA_DIR, 'mock-store.json');
+
 class MockDatabase {
-  private readonly categoriesData = [
+  private readonly categoriesData: MockRow[] = [
     { id: 1, name: 'Electronics', slug: 'electronics', parent_id: null, description: 'Curated Electronics collection on SHOPNEXA MERIDIAN STORE.', image_url: '', sort_order: 1, is_featured: 1, product_count: 0 },
     { id: 2, name: 'Mobile Accessories', slug: 'mobile-accessories', parent_id: null, description: 'Curated Mobile Accessories collection on SHOPNEXA MERIDIAN STORE.', image_url: '', sort_order: 2, is_featured: 0, product_count: 0 },
     { id: 3, name: 'Computers', slug: 'computers', parent_id: null, description: 'Curated Computers collection on SHOPNEXA MERIDIAN STORE.', image_url: '', sort_order: 3, is_featured: 0, product_count: 0 },
@@ -100,29 +222,53 @@ class MockDatabase {
     { id: 16, name: 'Other Categories', slug: 'other-categories', parent_id: null, description: 'Curated Other Categories collection on SHOPNEXA MERIDIAN STORE.', image_url: '', sort_order: 16, is_featured: 0, product_count: 0 },
   ];
 
-  private readonly paymentSettingsData = [
+  private readonly paymentSettingsData: MockRow[] = [
     { id: 1, gateway: 'bkash', is_enabled: 1, display_name: 'bKash Send Money', instructions: 'Send Money via bKash to 01360054377 and enter your Transaction ID (TrxID) below. SHOPNEXA MERIDIAN STORE never collects your bKash PIN or OTP.', merchant_number: '01360054377', sandbox_mode: 1 },
     { id: 2, gateway: 'nagad', is_enabled: 1, display_name: 'Nagad Send Money', instructions: 'Send Money via Nagad to 01360054377 and enter your Transaction ID (TrxID) below. SHOPNEXA MERIDIAN STORE never collects your Nagad PIN or OTP.', merchant_number: '01360054377', sandbox_mode: 1 },
     { id: 3, gateway: 'cod', is_enabled: 1, display_name: 'Cash on Delivery (Bangladesh)', instructions: 'Pay in cash upon physical inspection and delivery to your verified Bangladesh address.', merchant_number: '', sandbox_mode: 0 },
     { id: 4, gateway: 'international_card', is_enabled: 0, display_name: 'International Card / Gateway', instructions: 'Disabled — worldwide orders are fulfilled via Trusted Partner products.', merchant_number: '', sandbox_mode: 1 },
   ];
 
-  private readonly shippingZonesData = [
+  private readonly shippingZonesData: MockRow[] = [
     { id: 1, name: 'Rangpur Hub Express', country: 'Bangladesh', district: 'Rangpur', area: 'Rangpur City & Division', base_fee: 1.2, per_kg_fee: 0.4, free_shipping_threshold: 100, estimated_days: '1–2 Business Days', is_active: 1 },
     { id: 2, name: 'Dhaka Metro Express', country: 'Bangladesh', district: 'Dhaka', area: 'All Dhaka Metro', base_fee: 1.5, per_kg_fee: 0.5, free_shipping_threshold: 120, estimated_days: '1–2 Business Days', is_active: 1 },
     { id: 3, name: 'Bangladesh Nationwide', country: 'Bangladesh', district: 'All Districts', area: 'Nationwide', base_fee: 2.5, per_kg_fee: 0.75, free_shipping_threshold: 150, estimated_days: '2–5 Business Days', is_active: 1 },
     { id: 4, name: 'International Priority', country: 'International', district: 'All', area: 'Global', base_fee: 18, per_kg_fee: 4, free_shipping_threshold: 250, estimated_days: '5–10 Business Days', is_active: 1 },
   ];
 
-  private readonly couriersData = [
+  private readonly couriersData: MockRow[] = [
     { id: 1, name: 'Steadfast Courier', contact_phone: '', tracking_url_template: 'https://steadfast.com.bd/t/{tracking}', supported_regions: 'Bangladesh', base_rate: 2.0, is_active: 1 },
     { id: 2, name: 'Pathao Courier', contact_phone: '', tracking_url_template: 'https://merchant.pathao.com/tracking?consignment_id={tracking}', supported_regions: 'Bangladesh', base_rate: 1.8, is_active: 1 },
     { id: 3, name: 'DHL Express International', contact_phone: '', tracking_url_template: 'https://www.dhl.com/en/express/tracking.html?AWB={tracking}', supported_regions: 'Worldwide', base_rate: 22.0, is_active: 1 },
   ];
 
+  private tables: Record<KnownTable, MockRow[]> = {
+    users: [],
+    products: [],
+    product_colors: [],
+    product_sizes: [],
+    product_variations: [],
+    addresses: [],
+    wishlist_items: [],
+    cart_items: [],
+    notifications: [],
+    orders: [],
+    order_items: [],
+    payment_records: [],
+    coupons: [],
+    reviews: [],
+    affiliate_clicks: [],
+    blocked_gmails: [],
+    error_logs: [],
+    newsletter_subscribers: [],
+    customer_auth_logs: [],
+    admin_audit_logs: [],
+  };
+
+  private nextIds: Record<string, number> = {};
   private siteSettingsJson: string | null = null;
   private adminSessionSecret = crypto.randomBytes(32).toString('hex');
-  private adminConfig = {
+  private adminConfig: MockRow = {
     id: 1,
     admin_username: 'Robiul',
     admin_password_hash: '',
@@ -136,6 +282,259 @@ class MockDatabase {
     migrated: 1,
     migratedV5: 0,
   };
+
+  constructor() {
+    this.loadFromDisk();
+  }
+
+  private loadFromDisk(): void {
+    try {
+      if (!fs.existsSync(STORE_JSON_PATH)) return;
+      const raw = fs.readFileSync(STORE_JSON_PATH, 'utf8');
+      if (!raw.trim()) return;
+      const parsed = JSON.parse(raw) as any;
+      if (parsed.tables && typeof parsed.tables === 'object') {
+        for (const t of KNOWN_TABLES) {
+          if (Array.isArray(parsed.tables[t])) {
+            this.tables[t] = parsed.tables[t];
+          }
+        }
+      }
+      if (parsed.nextIds && typeof parsed.nextIds === 'object') {
+        this.nextIds = parsed.nextIds;
+      }
+      if (typeof parsed.siteSettingsJson === 'string') {
+        this.siteSettingsJson = parsed.siteSettingsJson;
+      }
+      if (Array.isArray(parsed.paymentSettingsData) && parsed.paymentSettingsData.length > 0) {
+        for (const saved of parsed.paymentSettingsData) {
+          const target = this.paymentSettingsData.find((p) => p.gateway === saved.gateway);
+          if (target) Object.assign(target, saved);
+        }
+      }
+      if (parsed.adminConfig && typeof parsed.adminConfig === 'object') {
+        this.adminConfig = { ...this.adminConfig, ...parsed.adminConfig };
+      }
+      if (typeof parsed.adminSessionSecret === 'string' && parsed.adminSessionSecret) {
+        this.adminSessionSecret = parsed.adminSessionSecret;
+      }
+    } catch {
+      // ignore corrupted/missing cache file and start clean
+    }
+  }
+
+  private persistToDisk(): void {
+    try {
+      const payload = JSON.stringify({
+        tables: this.tables,
+        nextIds: this.nextIds,
+        siteSettingsJson: this.siteSettingsJson,
+        paymentSettingsData: this.paymentSettingsData,
+        adminConfig: this.adminConfig,
+        adminSessionSecret: this.adminSessionSecret,
+      });
+      const tmpPath = `${STORE_JSON_PATH}.tmp`;
+      fs.writeFileSync(tmpPath, payload, 'utf8');
+      fs.renameSync(tmpPath, STORE_JSON_PATH);
+    } catch {
+      // non-fatal on read-only environments
+    }
+  }
+
+  private getNextId(table: string): number {
+    const arr = (this.tables as Record<string, MockRow[]>)[table] || [];
+    const maxExisting = arr.reduce((mx, r) => Math.max(mx, Number(r?.id || 0)), 0);
+    const next = Math.max(Number(this.nextIds[table] || 0), maxExisting) + 1;
+    this.nextIds[table] = next;
+    return next;
+  }
+
+  private getTableRows(table: string): MockRow[] | null {
+    const t = table.toLowerCase();
+    if (t === 'categories') return this.categoriesData;
+    if (t === 'payment_settings') return this.paymentSettingsData;
+    if (t === 'shipping_zones') return this.shippingZonesData;
+    if (t === 'couriers') return this.couriersData;
+    if ((KNOWN_TABLES as readonly string[]).includes(t)) {
+      return this.tables[t as KnownTable];
+    }
+    return null;
+  }
+
+  private defaultRowFields(table: string): MockRow {
+    const ts = nowSqliteIso();
+    switch (table) {
+      case 'users':
+        return { phone: '', avatar_url: '', role: 'customer', status: 'active', reset_token: '', reset_expires: 0, login_count: 0, last_login_at: null, created_at: ts };
+      case 'products':
+        return {
+          product_code: '', sku: '', brand: '', manufacturer: '', product_type: 'own', subcategory: '',
+          short_description: '', full_description: '', highlights_json: '[]', country_of_origin: '',
+          images_json: '[]', video_url: '', status: 'active', is_featured: 1, is_new_arrival: 1,
+          is_trending: 0, is_best_seller: 0, is_special_offer: 0, is_recommended: 1, collection_tag: '',
+          original_price: 0, selling_price: 0, discount_amount: 0, discount_percentage: 0, sale_price: 0,
+          currency: 'BDT', wholesale_price: 0, shipping_cost: 0, tax_rate: 0, tax_info: '',
+          package_contents: '', number_of_pieces: 0, package_quantity: 0, package_length: '',
+          package_width: '', package_height: '', package_weight: '', shipping_weight: '',
+          included_accessories: '', specs_json: '{}', size_chart_json: '[]', total_stock: 0,
+          low_stock_threshold: 0, affiliate_url: '', estimated_delivery: '', shipping_info: '',
+          return_policy: '', validity_value: 0, validity_unit: 'none', expires_at: null,
+          rating_avg: 0, review_count: 0, sales_count: 0, view_count: 0,
+          bn_translation_json: '', translations_json: '', request_id: null,
+          created_at: ts, updated_at: ts,
+        };
+      case 'notifications':
+        return { is_read: 0, created_at: ts };
+      case 'orders':
+        return { courier_id: null, tracking_number: '', tracking_url: '', gateway_reference: '', payment_status: 'pending', order_status: 'Pending', created_at: ts, updated_at: ts };
+      case 'payment_records':
+        return { verified_by: '', verified_at: null, created_at: ts };
+      case 'coupons':
+        return { used_count: 0, is_active: 1, created_at: ts };
+      case 'addresses':
+        return { is_default: 0, created_at: ts };
+      default:
+        return { created_at: ts };
+    }
+  }
+
+  private compileWhere(
+    whereSql: string,
+    values: unknown[]
+  ): { predicate: (row: MockRow) => boolean; consumed: number } {
+    if (!whereSql || !whereSql.trim()) {
+      return { predicate: () => true, consumed: 0 };
+    }
+    const clean = whereSql
+      .replace(/\s+order\s+by\s+.+$/i, '')
+      .replace(/\s+limit\s+\d+.*$/i, '')
+      .trim();
+
+    // Split top-level AND clauses
+    const parts: string[] = [];
+    let cur = '';
+    let depth = 0;
+    let inSingle = false;
+    for (let i = 0; i < clean.length; i++) {
+      const ch = clean[i];
+      if (inSingle) {
+        cur += ch;
+        if (ch === "'") inSingle = false;
+        continue;
+      }
+      if (ch === "'") {
+        inSingle = true;
+        cur += ch;
+        continue;
+      }
+      if (ch === '(') depth += 1;
+      else if (ch === ')') depth = Math.max(0, depth - 1);
+
+      if (depth === 0 && clean.slice(i).match(/^\s+AND\s+/i)) {
+        const m = clean.slice(i).match(/^\s+AND\s+/i)!;
+        parts.push(cur.trim());
+        cur = '';
+        i += m[0].length - 1;
+        continue;
+      }
+      cur += ch;
+    }
+    if (cur.trim()) parts.push(cur.trim());
+
+    const ref = { idx: 0, values };
+    const checks: Array<(row: MockRow) => boolean> = [];
+
+    for (const part of parts) {
+      let m: RegExpMatchArray | null;
+      if ((m = part.match(/^([a-z0-9_.]+)\s+NOT\s+IN\s*\(\s*SELECT\s+DISTINCT\s+product_id\s+FROM\s+order_items\s*\)$/i))) {
+        const col = stripAlias(m[1]);
+        const orderedIds = new Set(this.tables.order_items.map((oi) => Number(oi.product_id)));
+        checks.push((row) => !orderedIds.has(Number(row[col])));
+      } else if ((m = part.match(/^([a-z0-9_.]+)\s+IN\s*\(([^)]+)\)$/i))) {
+        const col = stripAlias(m[1]);
+        const items = splitSqlList(m[2]).map((e) => evalExpr(e, ref));
+        checks.push((row) => items.some((it) => String(row[col]) === String(it)));
+      } else if ((m = part.match(/^([a-z0-9_.]+)\s+IS\s+NOT\s+NULL$/i))) {
+        const col = stripAlias(m[1]);
+        checks.push((row) => row[col] !== null && row[col] !== undefined);
+      } else if ((m = part.match(/^([a-z0-9_.]+)\s+IS\s+NULL$/i))) {
+        const col = stripAlias(m[1]);
+        checks.push((row) => row[col] === null || row[col] === undefined);
+      } else if ((m = part.match(/^UPPER\s*\(\s*TRIM\s*\(\s*([a-z0-9_.]+)\s*\)\s*\)\s*=\s*(.+)$/i))) {
+        const col = stripAlias(m[1]);
+        const rhs = evalExpr(m[2], ref);
+        checks.push((row) => String(row[col] ?? '').trim().toUpperCase() === String(rhs ?? '').trim().toUpperCase());
+      } else if ((m = part.match(/^UPPER\s*\(\s*([a-z0-9_.]+)\s*\)\s*=\s*(.+)$/i))) {
+        const col = stripAlias(m[1]);
+        const rhs = evalExpr(m[2], ref);
+        checks.push((row) => String(row[col] ?? '').toUpperCase() === String(rhs ?? '').toUpperCase());
+      } else if ((m = part.match(/^LOWER\s*\(\s*([a-z0-9_.]+)\s*\)\s*=\s*(.+)$/i))) {
+        const col = stripAlias(m[1]);
+        const rhs = evalExpr(m[2], ref);
+        checks.push((row) => String(row[col] ?? '').toLowerCase() === String(rhs ?? '').toLowerCase());
+      } else if ((m = part.match(/^([a-z0-9_.]+)\s*!=\s*(.+)$/i))) {
+        const col = stripAlias(m[1]);
+        const rhs = evalExpr(m[2], ref);
+        checks.push((row) => String(row[col] ?? '') !== String(rhs ?? ''));
+      } else if ((m = part.match(/^([a-z0-9_.]+)\s*=\s*(.+)$/i))) {
+        const col = stripAlias(m[1]);
+        const rhs = evalExpr(m[2], ref);
+        checks.push((row) => {
+          const lv = row[col];
+          if (lv === rhs) return true;
+          if (lv === null || lv === undefined || rhs === null || rhs === undefined) return false;
+          return String(lv) === String(rhs);
+        });
+      }
+    }
+
+    return {
+      predicate: (row) => checks.every((fn) => fn(row)),
+      consumed: ref.idx,
+    };
+  }
+
+  private sortAndLimit(rows: MockRow[], sql: string): MockRow[] {
+    let result = [...rows];
+    const orderMatch = sql.match(/\bORDER\s+BY\s+(.+?)(?:\s+LIMIT\s+\d+)?$/i);
+    if (orderMatch) {
+      const specs = splitSqlList(orderMatch[1]).map((s) => {
+        const m = s.trim().match(/^([a-z0-9_.]+)(?:\s+(ASC|DESC))?$/i);
+        return m ? { col: stripAlias(m[1]), desc: (m[2] || '').toUpperCase() === 'DESC' } : null;
+      }).filter(Boolean) as Array<{ col: string; desc: boolean }>;
+
+      if (specs.length > 0) {
+        result.sort((a, b) => {
+          for (const sp of specs) {
+            const av = a[sp.col];
+            const bv = b[sp.col];
+            if (av === bv) continue;
+            const an = Number(av);
+            const bn = Number(bv);
+            const cmp = !Number.isNaN(an) && !Number.isNaN(bn)
+              ? an - bn
+              : String(av ?? '').localeCompare(String(bv ?? ''));
+            if (cmp !== 0) return sp.desc ? -cmp : cmp;
+          }
+          return 0;
+        });
+      }
+    }
+    const limitMatch = sql.match(/\bLIMIT\s+(\d+)/i);
+    if (limitMatch) {
+      result = result.slice(0, Number(limitMatch[1]));
+    }
+    return result;
+  }
+
+  private hydrateCategoriesWithCounts(): MockRow[] {
+    return this.categoriesData.map((cat) => ({
+      ...cat,
+      product_count: this.tables.products.filter(
+        (p) => Number(p.category_id) === Number(cat.id) && p.status !== 'draft'
+      ).length,
+    }));
+  }
 
   pragma(str: string): unknown[] {
     if (/quick_check/i.test(str)) return [{ quick_check: 'ok' }];
@@ -152,70 +551,114 @@ class MockDatabase {
   }
 
   async backup(_dest: string): Promise<void> {
-    // no-op in mock mode
+    this.persistToDisk();
   }
 
   close(): void {
-    // no-op in mock mode
+    this.persistToDisk();
   }
 
   prepare(sql: string): MockStatement {
     const normalized = sql.replace(/\s+/g, ' ').trim();
     const lower = normalized.toLowerCase();
+
+    const executeSelectAll = (params: unknown[]): MockRow[] => {
+      if (lower.includes('pragma quick_check')) return [{ quick_check: 'ok' }];
+      if (lower.includes('pragma table_info')) return [];
+      if (lower.includes('select value_json from site_settings')) {
+        return this.siteSettingsJson ? [{ key: 'main', value_json: this.siteSettingsJson }] : [];
+      }
+      if (lower.includes('select session_secret from admin_config')) {
+        return [{ session_secret: this.adminSessionSecret }];
+      }
+      if (lower.includes('from admin_config')) {
+        return [{ ...this.adminConfig, session_secret: this.adminSessionSecret }];
+      }
+      if (lower.includes('from payment_settings')) {
+        const whereM = normalized.match(/\bWHERE\s+(.+)$/i);
+        if (whereM) {
+          const { predicate } = this.compileWhere(whereM[1], params);
+          return this.paymentSettingsData.filter(predicate);
+        }
+        return [...this.paymentSettingsData];
+      }
+      if (lower.includes('from shipping_zones')) {
+        if (lower.includes("district = 'rangpur'")) return [{ id: 1 }];
+        return [...this.shippingZonesData];
+      }
+      if (lower.includes('from couriers')) {
+        const whereM = normalized.match(/\bWHERE\s+(.+)$/i);
+        if (whereM) {
+          const { predicate } = this.compileWhere(whereM[1], params);
+          return this.couriersData.filter(predicate);
+        }
+        return [...this.couriersData];
+      }
+      if (lower.includes('from categories') && !lower.includes('left join categories')) {
+        const cats = this.hydrateCategoriesWithCounts();
+        const whereM = normalized.match(/\bWHERE\s+(.+)$/i);
+        if (whereM) {
+          const { predicate } = this.compileWhere(whereM[1], params);
+          return cats.filter(predicate);
+        }
+        return cats;
+      }
+
+      const fromM = normalized.match(/\bFROM\s+([a-z0-9_]+)(?:\s+(?:AS\s+)?[a-z0-9_]+)?/i);
+      if (!fromM) return [];
+      const tableName = fromM[1].toLowerCase();
+      const rows = this.getTableRows(tableName);
+      if (!rows) return [];
+
+      // Special COUNT(*) / AVG(rating) queries
+      if (lower.includes('select count(*)') && lower.includes('avg(rating)')) {
+        const whereM = normalized.match(/\bWHERE\s+(.+)$/i);
+        const filtered = whereM ? rows.filter(this.compileWhere(whereM[1], params).predicate) : rows;
+        const avg =
+          filtered.length > 0
+            ? filtered.reduce((acc, r) => acc + Number(r.rating || 0), 0) / filtered.length
+            : 0;
+        return [{ cnt: filtered.length, avg_rating: avg }];
+      }
+      if (/^select\s+count\s*\(\s*\*\s*\)/i.test(lower)) {
+        const whereM = normalized.match(/\bWHERE\s+(.+)$/i);
+        const filtered = whereM ? rows.filter(this.compileWhere(whereM[1], params).predicate) : rows;
+        return [{ cnt: filtered.length, count: filtered.length, total: filtered.length }];
+      }
+
+      const whereM = normalized.match(/\bWHERE\s+(.+)$/i);
+      let filtered = whereM ? rows.filter(this.compileWhere(whereM[1], params).predicate) : [...rows];
+      filtered = this.sortAndLimit(filtered, normalized);
+
+      if (tableName === 'products' && lower.includes('left join categories')) {
+        const catMap = new Map(this.categoriesData.map((c) => [Number(c.id), c.name]));
+        return filtered.map((r) => ({ ...r, category_name: catMap.get(Number(r.category_id)) || '' }));
+      }
+      return filtered.map((r) => ({ ...r }));
+    };
+
     return {
       get: (...params: unknown[]) => {
         if (lower.includes('pragma table_info')) return undefined;
-        if (lower.includes('select value_json from site_settings')) {
-          return this.siteSettingsJson ? { key: 'main', value_json: this.siteSettingsJson } : undefined;
-        }
-        if (lower.includes('select session_secret from admin_config')) {
-          return { session_secret: this.adminSessionSecret };
-        }
-        if (lower.includes('select count(*)') && lower.includes('avg(rating)')) {
-          return { cnt: 0, avg_rating: 0 };
-        }
-        if (lower.includes('select count(*)')) {
+        if (lower.includes('select count(*)') && !lower.includes('avg(rating)')) {
           if (lower.includes('from categories')) return { cnt: this.categoriesData.length };
           if (lower.includes('from payment_settings')) return { cnt: this.paymentSettingsData.length };
           if (lower.includes('from shipping_zones')) return { cnt: this.shippingZonesData.length };
           if (lower.includes('from couriers')) return { cnt: this.couriersData.length };
-          return { cnt: 0, count: 0, total: 0 };
         }
-        if (lower.includes('from admin_config')) {
-          return {
-            ...this.adminConfig,
-            session_secret: this.adminSessionSecret,
-          };
-        }
-        if (lower.includes('from shipping_zones') && lower.includes("district = 'rangpur'")) {
-          return { id: 1 };
-        }
-        if (lower.includes('from payment_settings') && lower.includes('where gateway =')) {
-          const gw = String(params[0] || '');
-          return this.paymentSettingsData.find((p) => p.gateway === gw);
-        }
-        if (lower.includes('from categories') && lower.includes('where slug =')) {
-          const cat = this.categoriesData.find((c) => c.slug === String(params[0] || ''));
-          return cat ? { id: cat.id } : { id: 1 };
-        }
-        return undefined;
+        const rows = executeSelectAll(params);
+        return rows[0];
       },
-      all: () => {
-        if (lower.includes('pragma quick_check')) return [{ quick_check: 'ok' }];
-        if (lower.includes('pragma table_info')) return [];
-        if (lower.includes('from categories')) return [...this.categoriesData];
-        if (lower.includes('from payment_settings')) return [...this.paymentSettingsData];
-        if (lower.includes('from shipping_zones')) return [...this.shippingZonesData];
-        if (lower.includes('from couriers')) return [...this.couriersData];
-        return [];
-      },
+      all: (...params: unknown[]) => executeSelectAll(params),
       run: (...params: unknown[]) => {
         if (lower.includes('insert into site_settings')) {
           this.siteSettingsJson = String(params[0] ?? '{}');
+          this.persistToDisk();
           return { changes: 1, lastInsertRowid: 1 };
         }
         if (lower.includes('update admin_config set session_secret')) {
           this.adminSessionSecret = String(params[0] || this.adminSessionSecret);
+          this.persistToDisk();
           return { changes: 1, lastInsertRowid: 1 };
         }
         if (lower.includes('update admin_config set login_verification_mode')) {
@@ -223,6 +666,7 @@ class MockDatabase {
           if (params.length > 1 && typeof params[1] === 'string') {
             this.adminConfig.admin_secret_number_hash = params[1];
           }
+          this.persistToDisk();
           return { changes: 1, lastInsertRowid: 1 };
         }
         if (
@@ -234,15 +678,10 @@ class MockDatabase {
           this.adminConfig.admin_username = String(params[0] || 'Robiul');
           this.adminConfig.admin_password_hash = String(params[1] || '');
           this.adminConfig.admin_email_hash = String(params[2] || '');
-          if (lower.includes('setup_completed = 1')) {
-            this.adminConfig.setup_completed = 1;
-          }
-          if (lower.includes('brevo_api_key_enc = ?')) {
-            this.adminConfig.brevo_api_key_enc = String(params[3] || '');
-          }
-          if (lower.includes('smtp_pass_enc = ?')) {
-            this.adminConfig.smtp_pass_enc = String(params[4] || '');
-          }
+          if (lower.includes('setup_completed = 1')) this.adminConfig.setup_completed = 1;
+          if (lower.includes('brevo_api_key_enc = ?')) this.adminConfig.brevo_api_key_enc = String(params[3] || '');
+          if (lower.includes('smtp_pass_enc = ?')) this.adminConfig.smtp_pass_enc = String(params[4] || '');
+          this.persistToDisk();
           return { changes: 1, lastInsertRowid: 1 };
         }
         if (
@@ -250,13 +689,10 @@ class MockDatabase {
           lower.includes('gmail_v5_robiul_migrated = 1')
         ) {
           this.adminConfig.admin_email_hash = String(params[0] || '');
-          if (lower.includes('brevo_api_key_enc = ?')) {
-            this.adminConfig.brevo_api_key_enc = String(params[1] || '');
-          }
-          if (lower.includes('smtp_pass_enc = ?')) {
-            this.adminConfig.smtp_pass_enc = String(params[2] || '');
-          }
+          if (lower.includes('brevo_api_key_enc = ?')) this.adminConfig.brevo_api_key_enc = String(params[1] || '');
+          if (lower.includes('smtp_pass_enc = ?')) this.adminConfig.smtp_pass_enc = String(params[2] || '');
           this.adminConfig.migratedV5 = 1;
+          this.persistToDisk();
           return { changes: 1, lastInsertRowid: 1 };
         }
         if (lower.includes('update payment_settings') && lower.includes('where gateway = ?')) {
@@ -268,8 +704,112 @@ class MockDatabase {
           target.instructions = String(params[2] ?? target.instructions);
           target.merchant_number = String(params[3] ?? target.merchant_number);
           target.sandbox_mode = Number(params[4]) ? 1 : 0;
+          this.persistToDisk();
           return { changes: 1, lastInsertRowid: target.id };
         }
+
+        // Generic INSERT INTO <table> (<cols>) VALUES (<exprs>)
+        const insM = normalized.match(/^INSERT(?:\s+OR\s+(IGNORE|REPLACE))?\s+INTO\s+([a-z0-9_]+)\s*\(([^)]+)\)\s*VALUES\s*\((.+)\)$/i);
+        if (insM) {
+          const mode = (insM[1] || '').toUpperCase();
+          const tableName = insM[2].toLowerCase();
+          const rows = this.getTableRows(tableName);
+          if (rows) {
+            const cols = splitSqlList(insM[3]).map(stripAlias);
+            const exprs = splitSqlList(insM[4]);
+            const ref = { idx: 0, values: params };
+            const newRow: MockRow = { ...this.defaultRowFields(tableName) };
+            for (let i = 0; i < cols.length; i++) {
+              newRow[cols[i]] = evalExpr(exprs[i] ?? 'NULL', ref);
+            }
+
+            // Unique checks
+            if (tableName === 'users' && newRow.email) {
+              const dup = rows.find((r) => String(r.email || '').toLowerCase() === String(newRow.email).toLowerCase());
+              if (dup) {
+                if (mode === 'IGNORE') return { changes: 0, lastInsertRowid: dup.id };
+                throw new Error('UNIQUE constraint failed: users.email');
+              }
+            }
+            if (tableName === 'blocked_gmails' && newRow.email) {
+              const dup = rows.find((r) => String(r.email || '').toLowerCase() === String(newRow.email).toLowerCase());
+              if (dup) {
+                if (mode === 'IGNORE') return { changes: 0, lastInsertRowid: dup.id };
+                return { changes: 0, lastInsertRowid: dup.id };
+              }
+            }
+            if (tableName === 'products' && newRow.product_code) {
+              const dup = rows.find((r) => r.product_code && String(r.product_code) === String(newRow.product_code));
+              if (dup) {
+                throw new Error('UNIQUE constraint failed: products.product_code');
+              }
+            }
+
+            newRow.id = this.getNextId(tableName);
+            rows.push(newRow);
+            this.persistToDisk();
+            return { changes: 1, lastInsertRowid: newRow.id };
+          }
+        }
+
+        // Generic UPDATE <table> SET <assignments> [WHERE <cond>]
+        const updM = normalized.match(/^UPDATE\s+([a-z0-9_]+)\s+SET\s+(.+?)(?:\s+WHERE\s+(.+))?$/i);
+        if (updM) {
+          const tableName = updM[1].toLowerCase();
+          const rows = this.getTableRows(tableName);
+          if (rows) {
+            const setPairs = splitSqlList(updM[2]).map((assign) => {
+              const eqIdx = assign.indexOf('=');
+              return {
+                col: stripAlias(assign.slice(0, eqIdx)),
+                expr: assign.slice(eqIdx + 1).trim(),
+              };
+            });
+            // Count placeholders used in SET clause so WHERE params align cleanly
+            let setParamCount = 0;
+            for (const sp of setPairs) {
+              const qMatches = sp.expr.match(/\?/g);
+              if (qMatches) setParamCount += qMatches.length;
+            }
+            const setParams = params.slice(0, setParamCount);
+            const whereParams = params.slice(setParamCount);
+            const { predicate } = this.compileWhere(updM[3] || '', whereParams);
+
+            let changes = 0;
+            let lastId = 0;
+            for (const row of rows) {
+              if (!predicate(row)) continue;
+              const ref = { idx: 0, values: setParams };
+              for (const sp of setPairs) {
+                row[sp.col] = evalExpr(sp.expr, ref, row);
+              }
+              changes += 1;
+              lastId = Number(row.id || 0);
+            }
+            if (changes > 0) this.persistToDisk();
+            return { changes, lastInsertRowid: lastId };
+          }
+        }
+
+        // Generic DELETE FROM <table> [WHERE <cond>]
+        const delM = normalized.match(/^DELETE\s+FROM\s+([a-z0-9_]+)(?:\s+WHERE\s+(.+))?$/i);
+        if (delM) {
+          const tableName = delM[1].toLowerCase();
+          const rows = this.getTableRows(tableName);
+          if (rows) {
+            const { predicate } = this.compileWhere(delM[2] || '', params);
+            const before = rows.length;
+            const kept = rows.filter((r) => !predicate(r));
+            const removed = before - kept.length;
+            if (removed > 0) {
+              rows.length = 0;
+              rows.push(...kept);
+              this.persistToDisk();
+            }
+            return { changes: removed, lastInsertRowid: 0 };
+          }
+        }
+
         return { changes: 0, lastInsertRowid: 1 };
       },
     };

@@ -1168,48 +1168,72 @@ app.post('/api/upload', requireAuth, (req, res) => {
 
 // ---------- CUSTOMER AUTHENTICATION ----------
 app.post('/api/auth/register', authLimiter, (req, res) => {
-  const name = sanitizeString(req.body.name, 120);
-  const email = sanitizeString(req.body.email, 160).toLowerCase();
-  const phone = sanitizeString(req.body.phone, 40);
-  const password = typeof req.body.password === 'string' ? req.body.password : '';
+  try {
+    const name = sanitizeString(req.body?.name, 120);
+    const email = sanitizeString(req.body?.email, 160).toLowerCase();
+    const phone = sanitizeString(req.body?.phone, 40);
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
-  if (!name || !email || !email.includes('@') || password.length < 6) {
-    res.status(400).json({ error: 'Valid name, email, and password (min 6 characters) are required.' });
-    return;
+    if (!name || !email || !email.includes('@') || password.length < 6) {
+      res.status(400).json({ error: 'Valid name, email, and password (min 6 characters) are required.' });
+      return;
+    }
+
+    const blockedEmail = db.prepare(`SELECT id FROM blocked_gmails WHERE email = ?`).get(email);
+    if (blockedEmail) {
+      res.status(403).json({ error: 'This Gmail address has been blocked due to unauthorized admin access activity.' });
+      return;
+    }
+
+    const existing = db.prepare(`SELECT id FROM users WHERE email = ?`).get(email);
+    if (existing) {
+      res.status(409).json({ error: 'An account with this email already exists.' });
+      return;
+    }
+
+    const passwordHash = hashPassword(password);
+    const result = db
+      .prepare(`INSERT INTO users (name, email, phone, password_hash, role, status) VALUES (?, ?, ?, ?, 'customer', 'active')`)
+      .run(name, email, phone, passwordHash);
+
+    const userId = Number(result.lastInsertRowid);
+    if (!userId) {
+      res.status(500).json({ error: 'Could not create account right now. Please try again.' });
+      return;
+    }
+
+    try {
+      createNotification(
+        userId,
+        'registration',
+        'Welcome to SHOPNEXA MERIDIAN STORE',
+        `Your customer account (${email}) is active. Enjoy direct checkout and order tracking.`
+      );
+    } catch {
+      // non-fatal notification failure
+    }
+    void sendTelegramAlert('new_customer', `New Customer Registered: ${name} (${email})`);
+
+    const user = db
+      .prepare(`SELECT id, name, email, phone, role, avatar_url, status, created_at FROM users WHERE id = ?`)
+      .get(userId) as any;
+
+    if (!user || !user.id) {
+      res.status(500).json({ error: 'Account was saved but could not be loaded. Please try logging in.' });
+      return;
+    }
+
+    const token = signToken({ userId: user.id, email: user.email, role: 'customer' });
+    res.status(201).json({ token, user });
+  } catch (err: any) {
+    const rawMsg = err instanceof Error ? err.message : '';
+    if (rawMsg.includes('UNIQUE constraint failed: users.email')) {
+      res.status(409).json({ error: 'An account with this email already exists.' });
+      return;
+    }
+    logServerError('/api/auth/register POST', err);
+    res.status(500).json({ error: 'Registration failed on the server. Please try again.' });
   }
-
-  const blockedEmail = db.prepare(`SELECT id FROM blocked_gmails WHERE email = ?`).get(email);
-  if (blockedEmail) {
-    res.status(403).json({ error: 'This Gmail address has been blocked due to unauthorized admin access activity.' });
-    return;
-  }
-
-  const existing = db.prepare(`SELECT id FROM users WHERE email = ?`).get(email);
-  if (existing) {
-    res.status(409).json({ error: 'An account with this email already exists.' });
-    return;
-  }
-
-  const passwordHash = hashPassword(password);
-  const result = db
-    .prepare(`INSERT INTO users (name, email, phone, password_hash, role, status) VALUES (?, ?, ?, ?, 'customer', 'active')`)
-    .run(name, email, phone, passwordHash);
-
-  const userId = Number(result.lastInsertRowid);
-  createNotification(
-    userId,
-    'registration',
-    'Welcome to SHOPNEXA MERIDIAN STORE',
-    `Your customer account (${email}) is active. Enjoy direct checkout and order tracking.`
-  );
-  void sendTelegramAlert('new_customer', `New Customer Registered: ${name} (${email})`);
-
-  const user = db
-    .prepare(`SELECT id, name, email, phone, role, avatar_url, status, created_at FROM users WHERE id = ?`)
-    .get(userId) as any;
-
-  const token = signToken({ userId: user.id, email: user.email, role: 'customer' });
-  res.status(201).json({ token, user });
 });
 
 app.post('/api/auth/login', authLimiter, (req, res) => {
@@ -4614,6 +4638,199 @@ app.post('/api/admin/products', requireAdmin, async (req, res) => {
       'সব বাধ্যতামূলক তথ্য (নাম, দাম, ক্যাটাগরি) সঠিকভাবে পূরণ করে আবার চেষ্টা করুন।'
     );
   }
+});
+
+// Public / seller product submission endpoints (saved safely as 'draft' pending admin review)
+app.post('/api/products/ai-auto-upload', (req, res) => {
+  upload.array('images', 6)(req, res, async (uploadErr: any) => {
+    if (uploadErr) {
+      res.status(400).json({ error: uploadErr.message || 'Image upload failed.' });
+      return;
+    }
+    try {
+      const message = sanitizeString(req.body?.message, 2000);
+      const productType: 'own' | 'affiliate' =
+        String(req.body?.product_type || 'own').toLowerCase() === 'affiliate' ? 'affiliate' : 'own';
+      const files = Array.isArray(req.files) ? (req.files as Express.Multer.File[]) : [];
+      const images = files.map((f) => `/uploads/${f.filename}`);
+
+      if (!message && images.length === 0) {
+        res.status(400).json({ error: 'কমপক্ষে একটি ছবি অথবা পণ্যের বিবরণ দিন।' });
+        return;
+      }
+
+      const defaultCat = (db.prepare(`SELECT id, name FROM categories ORDER BY sort_order ASC LIMIT 1`).get() as any) || {
+        id: 1,
+        name: 'General',
+      };
+      const priceMatch = message.match(/(?:৳|tk|bdt|\$)?\s*(\d{2,6}(?:\.\d{1,2})?)/i);
+      const parsedPrice = priceMatch ? Math.max(0, Number(priceMatch[1]) || 0) : 0;
+      const firstLine = message.split(/\r?\n/)[0]?.trim() || '';
+      const fallbackName = (firstLine || 'New Product Draft').slice(0, 100);
+
+      const draft = {
+        name: fallbackName,
+        brand: '',
+        category_id: Number(defaultCat.id) || 1,
+        category_name: String(defaultCat.name || 'General'),
+        subcategory: '',
+        country_of_origin: productType === 'own' ? 'Bangladesh' : 'Global',
+        collection_tag: 'New Arrival',
+        original_price: parsedPrice > 0 ? Math.round(parsedPrice * 1.15) : 0,
+        selling_price: parsedPrice,
+        discount_amount: parsedPrice > 0 ? Math.round(parsedPrice * 0.15) : 0,
+        discount_percentage: parsedPrice > 0 ? 13 : 0,
+        currency: 'BDT',
+        total_stock: 10,
+        package_weight: '',
+        estimated_delivery: productType === 'own' ? '2-5 business days' : '7-14 business days',
+        short_description: message.slice(0, 180) || 'Review and edit product details before saving.',
+        full_description: message || 'Review and edit product details before saving.',
+        highlights: message ? [message.slice(0, 100)] : [],
+        specs: [],
+        product_type: productType,
+        images,
+      };
+
+      res.status(200).json({ ok: true, draft });
+    } catch (err: any) {
+      logServerError('/api/products/ai-auto-upload POST', err);
+      res.status(500).json({ error: 'ড্রাফট তৈরি করা যায়নি। ম্যানুয়াল ফর্ম ব্যবহার করে আবার চেষ্টা করুন।' });
+    }
+  });
+});
+
+app.post('/api/products/upload', (req, res) => {
+  upload.array('images', 6)(req, res, async (uploadErr: any) => {
+    if (uploadErr) {
+      res.status(400).json({ error: uploadErr.message || 'Image upload failed.' });
+      return;
+    }
+    try {
+      const name = sanitizeString(req.body?.name, 500);
+      const brand = sanitizeString(req.body?.brand, 200);
+      const sellingPrice = Math.max(0, parseSafeNumber(req.body?.selling_price, 0));
+      const originalPrice = Math.max(sellingPrice, parseSafeNumber(req.body?.original_price, sellingPrice));
+      const totalStock = Math.max(0, Math.round(parseSafeNumber(req.body?.total_stock, 10)));
+      const rawCatId = Math.round(parseSafeNumber(req.body?.category_id, 1));
+      const catRow = db.prepare(`SELECT id FROM categories WHERE id = ?`).get(rawCatId) as any;
+      const categoryId = catRow?.id
+        ? Number(catRow.id)
+        : Number((db.prepare(`SELECT id FROM categories ORDER BY sort_order ASC LIMIT 1`).get() as any)?.id || 1);
+      const description = sanitizeString(req.body?.description, 20000);
+      const thumbnailUrl = sanitizeString(req.body?.thumbnailUrl, 600);
+      const productType: 'own' | 'affiliate' =
+        String(req.body?.product_type || 'own').toLowerCase() === 'affiliate' ? 'affiliate' : 'own';
+
+      if (!name) {
+        res.status(400).json({ error: 'পণ্যের নাম দেওয়া আবশ্যক।' });
+        return;
+      }
+      if (!Number.isFinite(sellingPrice) || sellingPrice < 0) {
+        res.status(400).json({ error: 'সঠিক বিক্রয় মূল্য লিখুন।' });
+        return;
+      }
+
+      const files = Array.isArray(req.files) ? (req.files as Express.Multer.File[]) : [];
+      const uploadedImages = files.map((f) => `/uploads/${f.filename}`);
+      const images = uploadedImages.length > 0 ? uploadedImages : thumbnailUrl ? [thumbnailUrl] : [];
+
+      const uniqueSuffix = `${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+      const productCode = `SUB-${uniqueSuffix}`;
+      const sku = `SKU-${uniqueSuffix}`;
+      const discountAmount = Math.max(0, originalPrice - sellingPrice);
+      const discountPercentage = originalPrice > 0 ? Math.round((discountAmount / originalPrice) * 100) : 0;
+
+      // Saved as 'draft' so admin can review before going live
+      const ins = db
+        .prepare(
+          `INSERT INTO products (
+            product_code, sku, name, brand, manufacturer, product_type, category_id, subcategory,
+            short_description, full_description, highlights_json, country_of_origin, images_json, video_url,
+            status, is_featured, is_new_arrival, is_trending, is_best_seller, is_special_offer, is_recommended, collection_tag,
+            original_price, selling_price, discount_amount, discount_percentage, sale_price, currency, wholesale_price, shipping_cost, tax_rate, tax_info,
+            package_contents, number_of_pieces, package_quantity, package_length, package_width, package_height, package_weight, shipping_weight, included_accessories,
+            specs_json, size_chart_json, total_stock, low_stock_threshold, affiliate_url, estimated_delivery, shipping_info, return_policy, validity_value, validity_unit, expires_at, request_id
+          ) VALUES (
+            ?, ?, ?, ?, ?, ?, ?, ?,
+            ?, ?, ?, ?, ?, ?,
+            ?, ?, ?, ?, ?, ?, ?, ?,
+            ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+            ?, ?, ?, ?, ?, ?, ?, ?, ?,
+            ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+          )`
+        )
+        .run(
+          productCode,
+          sku,
+          name,
+          brand,
+          '',
+          productType,
+          categoryId,
+          '',
+          description.slice(0, 240),
+          description,
+          JSON.stringify([]),
+          productType === 'own' ? 'Bangladesh' : 'Global',
+          JSON.stringify(images),
+          '',
+          'draft',
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          'Submitted',
+          originalPrice,
+          sellingPrice,
+          discountAmount,
+          discountPercentage,
+          sellingPrice,
+          'BDT',
+          0,
+          0,
+          0,
+          '',
+          '',
+          0,
+          0,
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          JSON.stringify({}),
+          JSON.stringify([]),
+          totalStock,
+          2,
+          '',
+          productType === 'own' ? '2-5 business days' : '7-14 business days',
+          '',
+          '',
+          0,
+          'none',
+          null,
+          null
+        );
+
+      const newId = Number(ins.lastInsertRowid);
+      const created = getProductById(newId);
+      invalidateStoreCache({ productId: newId });
+      res.status(201).json({
+        ok: true,
+        id: newId,
+        status: 'draft',
+        message: 'পণ্যটি অ্যাডমিন রিভিউয়ের জন্য ড্রাফট হিসেবে জমা হয়েছে।',
+        product: created,
+      });
+    } catch (err: any) {
+      logServerError('/api/products/upload POST', err);
+      res.status(500).json({ error: 'পণ্য জমা করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।' });
+    }
+  });
 });
 
 app.put('/api/admin/products/:id', requireAdmin, async (req, res) => {

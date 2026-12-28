@@ -235,7 +235,7 @@ export async function generateProductDraftWithGemini(input: ProductAiDraftInput)
 
   let rawJsonText = '';
   let lastErr: unknown = null;
-  for (const model of ['gemini-helium', 'gemini-3.5-flash-lite'] as const) {
+  for (const model of ['gemini-3.5-flash-lite', 'gemini-helium'] as const) {
     try {
       const interaction = await ai.interactions.create({
         model,
@@ -496,7 +496,7 @@ export async function chatWithProductAiAssistant(input: ProductAiChatInput): Pro
 
   let rawJsonText = '';
   let lastErr: unknown = null;
-  for (const model of ['gemini-helium', 'gemini-3.5-flash-lite'] as const) {
+  for (const model of ['gemini-3.5-flash-lite', 'gemini-helium'] as const) {
     try {
       const interaction = await ai.interactions.create({
         model,

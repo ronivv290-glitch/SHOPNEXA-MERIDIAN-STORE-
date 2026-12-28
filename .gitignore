@@ -4,8 +4,10 @@ dist/
 dev-dist/
 coverage/
 backups/
-data/
-uploads/
+/data/
+!/src/data/
+!/src/data/**
+/uploads/
 bun.lock
 .DS_Store
 *.log

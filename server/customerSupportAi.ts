@@ -2,6 +2,7 @@ import type { Express, Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import { GoogleGenAI } from '@google/genai';
 import { sanitizeString } from './security.ts';
+import { generateWithFreeBackupProviders, getFreeAiProviderStatus } from './freeAiFallback.ts';
 
 interface SupportDbLike {
   prepare(sql: string): {
@@ -15,7 +16,7 @@ interface ChatTurnInput {
   text: string;
 }
 
-const SUPPORT_MODELS = ['gemini-helium', 'gemini-3.5-flash-lite'] as const;
+const SUPPORT_MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-helium'] as const;
 const MAX_HISTORY_TURNS = 8;
 const MAX_MESSAGE_LEN = 600;
 const MAX_HISTORY_TEXT_LEN = 500;
@@ -330,8 +331,10 @@ export function registerCustomerSupportRoute(app: Express, db: SupportDbLike): v
       const ctx = buildLiveStoreContext(db);
       const { text: orderNote } = lookupPublicOrderStatus(db, rawMessage);
       const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+      const backupStatus = getFreeAiProviderStatus();
+      const hasAnyProvider = Boolean(apiKey) || backupStatus.groqConfigured || backupStatus.openRouterConfigured;
 
-      if (!apiKey) {
+      if (!hasAnyProvider) {
         const faqReply = buildDirectStoreFaqReply(rawMessage, preferredLang, ctx, orderNote);
         if (faqReply) {
           res.json({
@@ -339,17 +342,17 @@ export function registerCustomerSupportRoute(app: Express, db: SupportDbLike): v
             model: 'store-faq',
             source: 'store-faq',
             aiUsed: false,
-            noticeBn: 'লাইভ স্টোর তথ্য (পূর্ণ AI চ্যাটের জন্য Render Environment-এ GEMINI_API_KEY চালু থাকলেই কাজ করবে)',
-            noticeEn: 'Live store info (set GEMINI_API_KEY in Render Environment for full Gemini AI replies)',
+            noticeBn: 'লাইভ স্টোর তথ্য (পূর্ণ AI চ্যাটের জন্য Render Environment-এ GEMINI_API_KEY, GROQ_API_KEY বা OPENROUTER_API_KEY চালু থাকলেই কাজ করবে)',
+            noticeEn: 'Live store info (set GEMINI_API_KEY, GROQ_API_KEY, or OPENROUTER_API_KEY in Render Environment for full AI replies)',
           });
           return;
         }
         res.status(503).json({
           error:
             preferredLang === 'bn'
-              ? `এই প্রশ্নটির জন্য লাইভ Gemini AI চালু নেই (GEMINI_API_KEY সেট নেই)। তবে বিকাশ/নগদ নম্বর, ডেলিভারি বা অর্ডার আইডি (SN-...) লিখে জানতে পারবেন, অথবা টেলিগ্রাম সাপোর্টে (${ctx.telegramUser}) মেসেজ করুন।`
-              : `Live Gemini AI is not configured here (GEMINI_API_KEY missing). You can still ask about bKash/Nagad numbers, delivery, or Order ID (SN-...), or message Telegram (${ctx.telegramUser}).`,
-          errorEn: `Live Gemini AI is not configured (GEMINI_API_KEY missing). Ask about payments, delivery, or Order ID, or contact Telegram (${ctx.telegramUser}).`,
+              ? `এই প্রশ্নটির জন্য লাইভ AI চালু নেই (কোনো API Key সেট নেই)। তবে বিকাশ/নগদ নম্বর, ডেলিভারি বা অর্ডার আইডি (SN-...) লিখে জানতে পারবেন, অথবা টেলিগ্রাম সাপোর্টে (${ctx.telegramUser}) মেসেজ করুন।`
+              : `Live AI is not configured here (API key missing). You can still ask about bKash/Nagad numbers, delivery, or Order ID (SN-...), or message Telegram (${ctx.telegramUser}).`,
+          errorEn: `Live AI is not configured (API key missing). Ask about payments, delivery, or Order ID, or contact Telegram (${ctx.telegramUser}).`,
           code: 'AI_KEY_MISSING',
         });
         return;
@@ -402,11 +405,6 @@ export function registerCustomerSupportRoute(app: Express, db: SupportDbLike): v
         .filter(Boolean)
         .join('\n');
 
-      const ai = new GoogleGenAI({
-        apiKey,
-        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-      });
-
       const conversationTranscript = history
         .map((t) => `${t.role === 'user' ? 'Customer' : 'Support AI'}: ${t.text}`)
         .join('\n');
@@ -421,31 +419,56 @@ export function registerCustomerSupportRoute(app: Express, db: SupportDbLike): v
 
       let reply = '';
       let usedModel: string = SUPPORT_MODELS[0];
+      let usedSource: string = 'gemini';
       let lastError: unknown = null;
 
-      for (const model of SUPPORT_MODELS) {
-        try {
-          const interaction = await ai.interactions.create({
-            model,
-            store: false,
-            system_instruction: systemInstruction,
-            input: inputParts,
-            generation_config: {
-              thinking_level: 'low',
-            },
-          });
-          const text = interaction.output_text?.trim() || '';
-          if (!text) {
-            throw new Error('Empty response from Gemini AI');
-          }
-          reply = text;
-          usedModel = model;
-          break;
-        } catch (err) {
-          lastError = err;
-          if (!isLikelyTransientError(err)) {
+      if (apiKey) {
+        const ai = new GoogleGenAI({
+          apiKey,
+          httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+        });
+        for (const model of SUPPORT_MODELS) {
+          try {
+            const interaction = await ai.interactions.create({
+              model,
+              store: false,
+              system_instruction: systemInstruction,
+              input: inputParts,
+              generation_config: {
+                thinking_level: 'low',
+              },
+            });
+            const text = interaction.output_text?.trim() || '';
+            if (!text) {
+              throw new Error('Empty response from Gemini AI');
+            }
+            reply = text;
+            usedModel = model;
+            usedSource = 'gemini';
             break;
+          } catch (err) {
+            lastError = err;
+            if (!isLikelyTransientError(err)) {
+              break;
+            }
           }
+        }
+      }
+
+      if (!reply && (backupStatus.groqConfigured || backupStatus.openRouterConfigured)) {
+        const backupPrompt = [orderNote ? `${orderNote}\n` : '', `Customer message: ${rawMessage}`]
+          .filter(Boolean)
+          .join('\n');
+        const backup = await generateWithFreeBackupProviders({
+          systemInstruction,
+          userPrompt: backupPrompt,
+          history,
+          maxTokens: 800,
+        });
+        if (backup?.text) {
+          reply = backup.text;
+          usedModel = backup.model;
+          usedSource = backup.provider;
         }
       }
 
@@ -477,7 +500,7 @@ export function registerCustomerSupportRoute(app: Express, db: SupportDbLike): v
       res.json({
         reply,
         model: usedModel,
-        source: 'gemini',
+        source: usedSource,
         aiUsed: true,
       });
     } catch (err) {

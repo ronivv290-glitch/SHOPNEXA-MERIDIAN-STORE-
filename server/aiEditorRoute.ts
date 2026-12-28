@@ -1,13 +1,18 @@
 import type { Express, NextFunction, Request, Response } from 'express';
 import { GoogleGenAI, Type } from '@google/genai';
+import { generateWithFreeBackupProviders, getFreeAiProviderStatus } from './freeAiFallback.ts';
 
 type Middleware = (req: Request, res: Response, next: NextFunction) => void;
 
-const AI_EDITOR_MODELS = ['gemini-3.5-flash-lite', 'gemini-helium'] as const;
+const AI_EDITOR_MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-helium'] as const;
 const MAX_VISION_IMAGES_PER_REQUEST = 16;
 const MAX_INSPECTED_FILES = 10;
 const MAX_FILE_CHARS_FOR_PROMPT = 400_000;
 const MAX_DIFF_PREVIEW_LINES = 140;
+
+// In-memory cooldown tracker so a quota-exhausted model (HTTP 429) is skipped cleanly
+// instead of repeatedly burning failed requests.
+const MODEL_COOLDOWN_UNTIL = new Map<string, number>();
 
 const BLOCKED_PATH_PATTERNS = [
   /^\.env/i,
@@ -20,8 +25,6 @@ const BLOCKED_PATH_PATTERNS = [
   /\.db($|-)/i,
   /firebase-applet-config\.json$/i,
   /^server\/security\.ts$/i,
-  /^render\.yaml$/i,
-  /^firestore\.rules$/i,
   /^package-lock\.json$/i,
   /^google[a-z0-9]+\.html$/i,
 ];
@@ -304,6 +307,18 @@ async function validateProposedFileChange(
       }
     } catch (e) {
       errors.push(`Invalid JSON in ${safePath}: ${e instanceof Error ? e.message : 'parse error'}`);
+    }
+  }
+
+  if (safePath.toLowerCase() === 'render.yaml') {
+    if (!/\bservices\s*:/i.test(newContent) || !/\bbuildCommand\s*:/i.test(newContent)) {
+      errors.push('render.yaml safety check: "services:" and "buildCommand:" must stay intact so Render deploy never breaks.');
+    }
+  }
+
+  if (safePath.toLowerCase() === 'firestore.rules') {
+    if (!/\brules_version\b/i.test(newContent) || !/\bservice\s+cloud\.firestore\b/i.test(newContent)) {
+      errors.push('firestore.rules safety check: "rules_version" and "service cloud.firestore" must stay intact.');
     }
   }
 
@@ -661,22 +676,142 @@ function parseDataUrl(raw: string): { mimeType: string; data: string } | null {
   return { mimeType, data };
 }
 
+function isQuotaError(err: unknown): boolean {
+  const status = Number((err as any)?.status || (err as any)?.code || 0);
+  const raw = err instanceof Error ? err.message : String(err || '');
+  return status === 429 || /\b429\b|RESOURCE_EXHAUSTED|quota exceeded|rate limit/i.test(raw);
+}
+
+function parseCooldownMs(err: unknown): number {
+  const raw = err instanceof Error ? err.message : String(err || '');
+  const retryDelaySec = raw.match(/"retryDelay"\s*:\s*"(\d+)s?"/i);
+  if (retryDelaySec) {
+    return Math.min(Number(retryDelaySec[1]) * 1000, 30 * 60 * 1000);
+  }
+  const hmsMatch = raw.match(/retry in\s+(?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/i);
+  if (hmsMatch && (hmsMatch[1] || hmsMatch[2] || hmsMatch[3])) {
+    const ms =
+      Number(hmsMatch[1] || 0) * 3600_000 +
+      Number(hmsMatch[2] || 0) * 60_000 +
+      Number(hmsMatch[3] || 0) * 1000;
+    if (ms > 0) return Math.min(ms, 30 * 60 * 1000);
+  }
+  return 10 * 60 * 1000;
+}
+
+function hasAnyAiKey(): boolean {
+  const backup = getFreeAiProviderStatus();
+  return Boolean((process.env.GEMINI_API_KEY || '').trim()) || backup.groqConfigured || backup.openRouterConfigured;
+}
+
+function stripJsonCodeFence(raw: string): string {
+  const trimmed = String(raw || '').trim();
+  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  return fenced ? fenced[1].trim() : trimmed;
+}
+
+function formatAiEditorError(err: unknown): { status: number; message: string } {
+  const raw = err instanceof Error ? err.message : String(err || 'AI Editor error');
+  if (isQuotaError(err)) {
+    const modelMatch = raw.match(/"model"\s*:\s*"([^"]+)"/) || raw.match(/model:\s*([a-z0-9.\-]+)/i);
+    const modelName = modelMatch ? modelMatch[1] : 'Gemini';
+    const retryMatch = raw.match(/Please retry in\s+([0-9hms.]+)/i);
+    const retryHint = retryMatch ? ` (পুনরায় চেষ্টা: ~${retryMatch[1]})` : '';
+    const backup = getFreeAiProviderStatus();
+    const backupHint =
+      backup.groqConfigured || backup.openRouterConfigured
+        ? ' ব্যাকআপ ফ্রি AI (Groq/OpenRouter)-ও এই মুহূর্তে ব্যস্ত রয়েছে।'
+        : ' ফ্রি ব্যাকআপ চালু করতে Render Environment-এ GROQ_API_KEY অথবা OPENROUTER_API_KEY যুক্ত করুন (কোনো কার্ড লাগবে না)।';
+    return {
+      status: 429,
+      message:
+        `Google Gemini ফ্রি কোটা (${modelName}) সাময়িকভাবে শেষ হয়ে গেছে${retryHint}।` +
+        backupHint +
+        ` অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।`,
+    };
+  }
+  if (/API_KEY_INVALID|PERMISSION_DENIED|\b403\b/i.test(raw)) {
+    return {
+      status: 403,
+      message: 'GEMINI_API_KEY সঠিক নয় বা অনুমতি নেই। Render Environment Variables-এ আপনার API Key চেক করুন।',
+    };
+  }
+  return { status: 500, message: raw };
+}
+
+function createGeminiClient(apiKey: string): GoogleGenAI {
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  });
+}
+
 async function generateWithFallback(
   ai: GoogleGenAI,
   buildParams: (model: string) => Parameters<typeof ai.models.generateContent>[0]
 ) {
+  const now = Date.now();
+  const readyModels = AI_EDITOR_MODELS.filter((m) => (MODEL_COOLDOWN_UNTIL.get(m) || 0) <= now);
+  // If every model is in cooldown, still try primary once in case quota just reset
+  const modelsToTry = readyModels.length > 0 ? readyModels : AI_EDITOR_MODELS;
+
   let lastErr: unknown = null;
-  for (const model of AI_EDITOR_MODELS) {
+  for (const model of modelsToTry) {
     try {
       const response = await ai.models.generateContent(buildParams(model));
       const text = (response.text || '').trim();
-      if (text) return response;
+      if (text) {
+        MODEL_COOLDOWN_UNTIL.delete(model);
+        return response;
+      }
     } catch (err) {
       lastErr = err;
+      if (isQuotaError(err)) {
+        MODEL_COOLDOWN_UNTIL.set(model, Date.now() + parseCooldownMs(err));
+      }
     }
   }
   if (lastErr) throw lastErr;
   throw new Error('Gemini returned an empty response.');
+}
+
+async function generateTextWithAiAndBackup(options: {
+  geminiAi: GoogleGenAI | null;
+  buildGeminiParams: (model: string) => Parameters<GoogleGenAI['models']['generateContent']>[0];
+  backupSystemInstruction?: string;
+  backupUserPrompt: string;
+  jsonMode?: boolean;
+  maxTokens?: number;
+}): Promise<{ text: string; provider: string; model?: string }> {
+  let geminiErr: unknown = null;
+  if (options.geminiAi) {
+    try {
+      const response = await generateWithFallback(options.geminiAi, options.buildGeminiParams);
+      const text = (response.text || '').trim();
+      if (text) {
+        return { text: options.jsonMode ? stripJsonCodeFence(text) : text, provider: 'gemini' };
+      }
+    } catch (err) {
+      geminiErr = err;
+    }
+  }
+
+  const backup = await generateWithFreeBackupProviders({
+    systemInstruction: options.backupSystemInstruction,
+    userPrompt: options.backupUserPrompt,
+    jsonMode: options.jsonMode,
+    maxTokens: options.maxTokens,
+  });
+  if (backup && backup.text.trim()) {
+    return {
+      text: options.jsonMode ? stripJsonCodeFence(backup.text) : backup.text,
+      provider: backup.provider,
+      model: backup.model,
+    };
+  }
+
+  if (geminiErr) throw geminiErr;
+  throw new Error('কোনো AI প্রোভাইডার (Gemini, Groq বা OpenRouter) এখন উত্তর দিতে পারছে না।');
 }
 
 async function smartPickFilesWithAi(
@@ -692,11 +827,11 @@ async function smartPickFilesWithAi(
 
   if (candidates.length === 0) return heuristic;
 
-  // Use AI file picker whenever screenshots are attached OR prompt is broad/ambiguous
+  // Save Gemini quota: only call the AI file-picker when screenshots need vision inspection
+  // OR when heuristic scoring failed to match enough candidate files.
   const shouldAskAiPicker =
-    visionParts.length > 0 ||
-    message.length < 40 ||
-    !/\.[a-z]{2,4}\b/i.test(message);
+    (visionParts.length > 0 && heuristic.length < 3) ||
+    (heuristic.length === 0 && message.length >= 8);
 
   if (!shouldAskAiPicker) return heuristic;
 
@@ -874,29 +1009,31 @@ export async function handleAiEditor(req: Request, res: Response) {
   try {
     const { prompt, currentContent } = req.body || {};
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-    if (!apiKey) {
-      return res.status(500).json({ error: 'GEMINI_API_KEY is not configured.' });
+    if (!hasAnyAiKey()) {
+      return res.status(500).json({ error: 'GEMINI_API_KEY, GROQ_API_KEY, or OPENROUTER_API_KEY is not configured.' });
     }
 
-    const ai = new GoogleGenAI({ apiKey });
-    const response = await generateWithFallback(ai, (model) => ({
-      model,
-      contents: [
-        {
-          role: 'user',
-          parts: [
-            {
-              text: `You are an expert full-stack AI website editor for SHOPNEXA MERIDIAN STORE. Modify ONLY what is requested without removing or breaking any existing code. Output the complete updated content. Prompt: ${prompt}. Current Content: ${currentContent}`,
-            },
-          ],
-        },
-      ],
-    }));
+    const ai = apiKey ? createGeminiClient(apiKey) : null;
+    const promptBody = `You are an expert full-stack AI website editor for SHOPNEXA MERIDIAN STORE. You have full permission to edit website code cleanly. NEVER delete any file, NEVER remove unrelated existing code, and NEVER break the website. Output the complete updated content. Prompt: ${prompt}. Current Content: ${currentContent}`;
+    const response = await generateTextWithAiAndBackup({
+      geminiAi: ai,
+      buildGeminiParams: (model) => ({
+        model,
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: promptBody }],
+          },
+        ],
+      }),
+      backupUserPrompt: promptBody,
+      maxTokens: 8192,
+    });
 
-    res.json({ success: true, result: response.text });
+    res.json({ success: true, result: response.text, provider: response.provider });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'AI Editor error';
-    res.status(500).json({ error: message });
+    const formatted = formatAiEditorError(error);
+    res.status(formatted.status).json({ error: formatted.message });
   }
 }
 
@@ -907,12 +1044,14 @@ export function registerAiEditorRoute(
   // Status check for Admin AI Editor Panel
   app.get('/api/admin/github/status', requireAdminMiddleware, (_req: Request, res: Response) => {
     const geminiConfigured = Boolean((process.env.GEMINI_API_KEY || '').trim());
+    const freeBackup = getFreeAiProviderStatus();
     const githubConfigured = Boolean((process.env.GITHUB_TOKEN || '').trim());
     const databaseConfigured = Boolean(
       (process.env.DATABASE_URL || process.env.POSTGRES_URL || '').trim()
     );
     res.json({
       geminiConfigured,
+      ...freeBackup,
       githubConfigured,
       databaseConfigured,
       firebaseConfigured: true,
@@ -960,7 +1099,9 @@ export function registerAiEditorRoute(
   app.post('/api/admin/ai/edit-file', requireAdminMiddleware, async (req: Request, res: Response) => {
     try {
       const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-      if (!apiKey) return res.status(500).json({ error: 'GEMINI_API_KEY is missing in environment variables.' });
+      if (!hasAnyAiKey()) {
+        return res.status(500).json({ error: 'GEMINI_API_KEY (or free backup GROQ_API_KEY / OPENROUTER_API_KEY) is missing in environment variables.' });
+      }
 
       const filePath = normalizeSafeFilePath(req.body?.filePath);
       const originalContent = String(req.body?.content ?? '');
@@ -1001,7 +1142,7 @@ export function registerAiEditorRoute(
         '7. Write `summary` clearly in Bengali (Bangla) unless the instruction is strictly in English.',
       ].join('\n');
 
-      const ai = new GoogleGenAI({ apiKey });
+      const ai = apiKey ? createGeminiClient(apiKey) : null;
       let retryNote = '';
       let finalContent = '';
       let finalSummary = 'Updated safely.';
@@ -1018,34 +1159,41 @@ export function registerAiEditorRoute(
 
         const parts: Array<Record<string, any>> = [...visionParts, { text: textPrompt }];
 
-        const response = await generateWithFallback(ai, (model) => ({
-          model,
-          contents: [{ role: 'user', parts }],
-          config: {
-            systemInstruction: systemPrompt,
-            responseMimeType: 'application/json',
-            responseSchema: {
-              type: Type.OBJECT,
-              properties: {
-                summary: { type: Type.STRING },
-                edits: {
-                  type: Type.ARRAY,
-                  items: {
-                    type: Type.OBJECT,
-                    properties: {
-                      find: { type: Type.STRING },
-                      replace: { type: Type.STRING },
+        const response = await generateTextWithAiAndBackup({
+          geminiAi: ai,
+          buildGeminiParams: (model) => ({
+            model,
+            contents: [{ role: 'user', parts }],
+            config: {
+              systemInstruction: systemPrompt,
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: Type.OBJECT,
+                properties: {
+                  summary: { type: Type.STRING },
+                  edits: {
+                    type: Type.ARRAY,
+                    items: {
+                      type: Type.OBJECT,
+                      properties: {
+                        find: { type: Type.STRING },
+                        replace: { type: Type.STRING },
+                      },
+                      required: ['find', 'replace'],
                     },
-                    required: ['find', 'replace'],
                   },
+                  fullContent: { type: Type.STRING },
                 },
-                fullContent: { type: Type.STRING },
+                required: ['summary'],
               },
-              required: ['summary'],
+              maxOutputTokens: 16384,
             },
-            maxOutputTokens: 16384,
-          },
-        }));
+          }),
+          backupSystemInstruction: `${systemPrompt}\n\nReturn strictly valid JSON with shape: {"summary": string, "edits": [{"find": string, "replace": string}], "fullContent": string (only for new files)}.`,
+          backupUserPrompt: textPrompt,
+          jsonMode: true,
+          maxTokens: 8192,
+        });
 
         const parsed = JSON.parse((response.text || '{}').trim()) as {
           summary?: string;
@@ -1100,7 +1248,8 @@ export function registerAiEditorRoute(
         diffPreview: diff.diffPreview,
       });
     } catch (err) {
-      return res.status(500).json({ error: err instanceof Error ? err.message : 'AI edit failed.' });
+      const formatted = formatAiEditorError(err);
+      return res.status(formatted.status).json({ error: formatted.message });
     }
   });
 
@@ -1108,7 +1257,9 @@ export function registerAiEditorRoute(
   app.post('/api/admin/ai/chat', requireAdminMiddleware, async (req: Request, res: Response) => {
     try {
       const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-      if (!apiKey) return res.status(500).json({ error: 'GEMINI_API_KEY is missing in environment variables.' });
+      if (!hasAnyAiKey()) {
+        return res.status(500).json({ error: 'GEMINI_API_KEY (or free backup GROQ_API_KEY / OPENROUTER_API_KEY) is missing in environment variables.' });
+      }
 
       const message = String(req.body?.message || '').trim();
       const rawImages: string[] = [];
@@ -1133,7 +1284,7 @@ export function registerAiEditorRoute(
       const repo = normalizeRepo(req.body?.repo);
       const branch = normalizeBranch(req.body?.branch);
 
-      const ai = new GoogleGenAI({ apiKey });
+      const ai = apiKey ? createGeminiClient(apiKey) : null;
 
       const visionParts: Array<Record<string, any>> = [];
       let attachedVisionCount = 0;
@@ -1155,7 +1306,9 @@ export function registerAiEditorRoute(
         try {
           const tree = await fetchRepoTree(repo, branch, token);
           treeSummary = tree.slice(0, 300).map((f) => f.path).join('\n');
-          inspectedFiles = await smartPickFilesWithAi(ai, message, visionParts, tree);
+          inspectedFiles = ai
+            ? await smartPickFilesWithAi(ai, message, visionParts, tree)
+            : selectRelevantFilesHeuristic(message, tree);
           const loadedChunks: string[] = [];
           for (const p of inspectedFiles) {
             try {
@@ -1210,12 +1363,14 @@ export function registerAiEditorRoute(
         '- Firebase: src/lib/firebase.ts (project ronju-b33f3) syncs AI chat/push logs in sites/{siteId}/aiLogs. Never overwrite src/lib/firebase.ts config or break Firestore rule fields (ownerId, siteId, kind, prompt, result, createdAt).',
         '- Telegram: server/telegram.ts sends optional outside-the-website phone alerts when TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID are set.',
         '- Respect FIREBASE SYNCED MEMORY (previous chats & pushes) so you never undo, redo, or conflict with finished changes.',
+        '- Full Editing Permission: You have FULL permission to edit any website file (`src/`, `server/`, `index.html`, `package.json`, `render.yaml`, `firestore.rules`, `.gitignore`, etc.) directly to fulfill the admin request — do NOT refuse or ask the admin to edit code manually.',
+        '- ZERO DELETION & NO BREAKAGE RULE: NEVER delete any file, NEVER delete unrelated existing code/features/imports/exports/routes/props/types, and NEVER break the TypeScript build or live website.',
         'STRICT SURGICAL & NON-DESTRUCTIVE RULES:',
         '1. For EXISTING files (in INSPECTED FILE CONTENTS), ALWAYS use `action: "patch"` with exact `edits: [{ find, replace }]` copied verbatim from the file. Include 2-5 unique surrounding lines in `find` so it matches only once.',
         '2. NEVER omit or shorten existing code using comments like "// ... existing code".',
         '3. For NEW files that do not exist yet, use `action: "create"` with complete valid content.',
         '4. Only use `action: "update"` with full `content` for very small files (<12K chars). Large files (>12K) are strictly blocked from full overwrite.',
-        '5. NEVER delete unrelated features, imports, exports, routes, props, or types. Keep all existing exports intact.',
+        '5. NEVER delete any file or unrelated existing code. Keep all existing exports intact.',
         '6. Double-check valid TypeScript/TSX/JSX tags, braces, commas, imports, and JSON syntax.',
         '7. CRITICAL — ACTION-FIRST AUTO-PUSH RULE: Whenever the admin asks to change, fix, add, update, style, remove, or set ANYTHING (or sends a screenshot), NEVER reply with advice/instructions-only text. ALWAYS include exact executable `changes` (`action: "patch"` or `"create"`) in this response so the GitHub Push button appears automatically without the admin asking again. Only return `changes: []` for greetings or pure questions.',
         '8. AUTONOMOUS FILE FETCHING: If you need ANY additional file from REPO FILES that is NOT yet in INSPECTED FILE CONTENTS, NEVER ask the admin to open or name it. Put its exact path(s) in `inspectMoreFiles` (up to 4 files) and leave `changes: []` — the server will immediately load them for you and re-run so you finish the entire task in one go.',
@@ -1268,51 +1423,58 @@ export function registerAiEditorRoute(
 
         const parts: Array<Record<string, any>> = [...visionParts, { text: promptText }];
 
-        const response = await generateWithFallback(ai, (model) => ({
-          model,
-          contents: [{ role: 'user', parts }],
-          config: {
-            systemInstruction,
-            responseMimeType: 'application/json',
-            responseSchema: {
-              type: Type.OBJECT,
-              properties: {
-                reply: { type: Type.STRING },
-                commitMessage: { type: Type.STRING },
-                inspectMoreFiles: {
-                  type: Type.ARRAY,
-                  items: { type: Type.STRING },
-                },
-                changes: {
-                  type: Type.ARRAY,
-                  items: {
-                    type: Type.OBJECT,
-                    properties: {
-                      path: { type: Type.STRING },
-                      action: { type: Type.STRING, enum: ['patch', 'update', 'create'] },
-                      reason: { type: Type.STRING },
-                      edits: {
-                        type: Type.ARRAY,
-                        items: {
-                          type: Type.OBJECT,
-                          properties: {
-                            find: { type: Type.STRING },
-                            replace: { type: Type.STRING },
+        const response = await generateTextWithAiAndBackup({
+          geminiAi: ai,
+          buildGeminiParams: (model) => ({
+            model,
+            contents: [{ role: 'user', parts }],
+            config: {
+              systemInstruction,
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: Type.OBJECT,
+                properties: {
+                  reply: { type: Type.STRING },
+                  commitMessage: { type: Type.STRING },
+                  inspectMoreFiles: {
+                    type: Type.ARRAY,
+                    items: { type: Type.STRING },
+                  },
+                  changes: {
+                    type: Type.ARRAY,
+                    items: {
+                      type: Type.OBJECT,
+                      properties: {
+                        path: { type: Type.STRING },
+                        action: { type: Type.STRING, enum: ['patch', 'update', 'create'] },
+                        reason: { type: Type.STRING },
+                        edits: {
+                          type: Type.ARRAY,
+                          items: {
+                            type: Type.OBJECT,
+                            properties: {
+                              find: { type: Type.STRING },
+                              replace: { type: Type.STRING },
+                            },
+                            required: ['find', 'replace'],
                           },
-                          required: ['find', 'replace'],
                         },
+                        content: { type: Type.STRING },
                       },
-                      content: { type: Type.STRING },
+                      required: ['path', 'action', 'reason'],
                     },
-                    required: ['path', 'action', 'reason'],
                   },
                 },
+                required: ['reply', 'commitMessage', 'changes'],
               },
-              required: ['reply', 'commitMessage', 'changes'],
+              maxOutputTokens: 16384,
             },
-            maxOutputTokens: 16384,
-          },
-        }));
+          }),
+          backupSystemInstruction: `${systemInstruction}\n\nReturn strictly valid JSON with shape: {"reply": string, "commitMessage": string, "inspectMoreFiles": string[], "changes": [{"path": string, "action": "patch"|"update"|"create", "reason": string, "edits": [{"find": string, "replace": string}], "content": string}]}.`,
+          backupUserPrompt: promptText,
+          jsonMode: true,
+          maxTokens: 8192,
+        });
 
         const parsed = JSON.parse((response.text || '{}').trim()) as {
           reply?: string;
@@ -1516,7 +1678,8 @@ export function registerAiEditorRoute(
         },
       });
     } catch (err) {
-      return res.status(500).json({ error: err instanceof Error ? err.message : 'AI chat failed.' });
+      const formatted = formatAiEditorError(err);
+      return res.status(formatted.status).json({ error: formatted.message });
     }
   });
 
@@ -1673,8 +1836,8 @@ export function registerAiEditorRoute(
   app.post('/api/ai-editor', requireAdminMiddleware, async (req: Request, res: Response) => {
     try {
       const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-      if (!apiKey) {
-        return res.status(500).json({ error: 'GEMINI_API_KEY is missing in environment variables.' });
+      if (!hasAnyAiKey()) {
+        return res.status(500).json({ error: 'GEMINI_API_KEY (or free backup GROQ_API_KEY / OPENROUTER_API_KEY) is missing in environment variables.' });
       }
 
       const {
@@ -1696,41 +1859,48 @@ export function registerAiEditorRoute(
           : '') +
         `ADMIN INSTRUCTION:\n${prompt}`;
 
-      const ai = new GoogleGenAI({ apiKey });
-      const response = await generateWithFallback(ai, (model) => ({
-        model,
-        contents: fullPrompt,
-        config: {
-          systemInstruction: String(systemInstruction || ''),
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              reply: { type: Type.STRING },
-              actionType: {
-                type: Type.STRING,
-                enum: Array.isArray(actionTypes) && actionTypes.length > 0 ? actionTypes.map(String) : ['none'],
+      const ai = apiKey ? createGeminiClient(apiKey) : null;
+      const response = await generateTextWithAiAndBackup({
+        geminiAi: ai,
+        buildGeminiParams: (model) => ({
+          model,
+          contents: fullPrompt,
+          config: {
+            systemInstruction: String(systemInstruction || ''),
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                reply: { type: Type.STRING },
+                actionType: {
+                  type: Type.STRING,
+                  enum: Array.isArray(actionTypes) && actionTypes.length > 0 ? actionTypes.map(String) : ['none'],
+                },
+                summary: { type: Type.STRING },
+                settingsPatchJson: { type: Type.STRING },
+                productPatchJson: { type: Type.STRING },
+                entityPatchJson: { type: Type.STRING },
               },
-              summary: { type: Type.STRING },
-              settingsPatchJson: { type: Type.STRING },
-              productPatchJson: { type: Type.STRING },
-              entityPatchJson: { type: Type.STRING },
+              required: ['reply', 'actionType'],
             },
-            required: ['reply', 'actionType'],
+            maxOutputTokens: 8192,
           },
-          maxOutputTokens: 8192,
-        },
-      }));
+        }),
+        backupSystemInstruction: `${String(systemInstruction || '')}\n\nReturn strictly valid JSON with keys: reply, actionType (one of ${JSON.stringify(Array.isArray(actionTypes) && actionTypes.length > 0 ? actionTypes.map(String) : ['none'])}), summary, settingsPatchJson, productPatchJson, entityPatchJson.`,
+        backupUserPrompt: fullPrompt,
+        jsonMode: true,
+        maxTokens: 4096,
+      });
 
       const rawJson = (response.text || '').trim();
       if (!rawJson) {
-        return res.status(502).json({ error: 'Gemini returned an empty response.' });
+        return res.status(502).json({ error: 'AI returned an empty response.' });
       }
 
-      return res.json({ rawJson });
+      return res.json({ rawJson, provider: response.provider });
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Server error';
-      return res.status(500).json({ error: message });
+      const formatted = formatAiEditorError(err);
+      return res.status(formatted.status).json({ error: formatted.message });
     }
   });
 }

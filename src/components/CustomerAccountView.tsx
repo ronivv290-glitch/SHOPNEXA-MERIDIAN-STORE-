@@ -161,7 +161,7 @@ export function CustomerAccountView({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password }),
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           showToast(translateApiMessage(data.error, language) || tr(language, 'Login failed', 'লগইন ব্যর্থ হয়েছে'), 'error');
           return;
@@ -179,7 +179,7 @@ export function CustomerAccountView({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name, email, phone, password }),
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           showToast(translateApiMessage(data.error, language) || tr(language, 'Registration failed', 'নিবন্ধন ব্যর্থ হয়েছে'), 'error');
           return;
@@ -197,7 +197,7 @@ export function CustomerAccountView({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email }),
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         showToast(
           data.resetCodePreview
             ? tr(language, `Reset code generated: ${data.resetCodePreview}`, `রিসেট কোড: ${data.resetCodePreview}`)
@@ -211,7 +211,7 @@ export function CustomerAccountView({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, resetCode, newPassword: password }),
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           showToast(translateApiMessage(data.error, language) || tr(language, 'Reset failed', 'রিসেট ব্যর্থ হয়েছে'), 'error');
           return;
@@ -219,6 +219,15 @@ export function CustomerAccountView({
         showToast(translateApiMessage(data.message, language) || tr(language, 'Password reset successful', 'পাসওয়ার্ড রিসেট হয়েছে'), 'success');
         setAuthMode('login');
       }
+    } catch {
+      showToast(
+        tr(
+          language,
+          'Could not reach server. Please check your connection and try again.',
+          'সার্ভারের সাথে সংযোগ করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।'
+        ),
+        'error'
+      );
     } finally {
       setAuthLoading(false);
     }

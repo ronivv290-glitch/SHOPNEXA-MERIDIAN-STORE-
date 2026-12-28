@@ -271,47 +271,56 @@ export async function analyzeTrxIdWithAi(params: {
       httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
     });
 
-    const interaction = await ai.interactions.create({
-      model: 'gemini-helium',
-      store: false,
-      system_instruction:
-        'You are a careful Bangladesh mobile-money (bKash Send Money / Nagad Send Money) TrxID format and fraud-pattern checker. ' +
-        'You CANNOT confirm whether actual money was received in the wallet—never claim money arrived or payment is settled. ' +
-        'Only assess whether the TrxID format looks realistic (bKash is usually 10 uppercase alphanumeric chars mixing letters & digits; Nagad is usually 8 uppercase alphanumeric chars) or suspicious/invalid. ' +
-        'Keep reasonBn (short natural Bengali) and reasonEn (short English) to 1 clear sentence each.',
-      input: JSON.stringify({
-        gateway: gwLabelEn,
-        trxId: cleanTrx,
-        amountUsd: typeof params.amount === 'number' && Number.isFinite(params.amount) ? Number(params.amount.toFixed(2)) : null,
-        length: cleanTrx.length,
-        formatValid,
-        hasLettersAndDigits: /[A-Z]/.test(cleanTrx) && /\d/.test(cleanTrx),
-        repeatedChars,
-        obviousFake,
-        isDuplicate: false,
-      }),
-      response_format: {
-        type: 'text',
-        mime_type: 'application/json',
-        schema: {
-          type: 'object',
-          properties: {
-            verdict: { type: 'string', enum: ['likely_valid', 'suspicious', 'invalid'] },
-            riskLevel: { type: 'string', enum: ['low', 'medium', 'high'] },
-            reasonBn: { type: 'string' },
-            reasonEn: { type: 'string' },
+    let interaction: any = null;
+    let lastAiErr: unknown = null;
+    for (const model of ['gemini-3.5-flash-lite', 'gemini-helium'] as const) {
+      try {
+        interaction = await ai.interactions.create({
+          model,
+          store: false,
+          system_instruction:
+            'You are a careful Bangladesh mobile-money (bKash Send Money / Nagad Send Money) TrxID format and fraud-pattern checker. ' +
+            'You CANNOT confirm whether actual money was received in the wallet—never claim money arrived or payment is settled. ' +
+            'Only assess whether the TrxID format looks realistic (bKash is usually 10 uppercase alphanumeric chars mixing letters & digits; Nagad is usually 8 uppercase alphanumeric chars) or suspicious/invalid. ' +
+            'Keep reasonBn (short natural Bengali) and reasonEn (short English) to 1 clear sentence each.',
+          input: JSON.stringify({
+            gateway: gwLabelEn,
+            trxId: cleanTrx,
+            amountUsd: typeof params.amount === 'number' && Number.isFinite(params.amount) ? Number(params.amount.toFixed(2)) : null,
+            length: cleanTrx.length,
+            formatValid,
+            hasLettersAndDigits: /[A-Z]/.test(cleanTrx) && /\d/.test(cleanTrx),
+            repeatedChars,
+            obviousFake,
+            isDuplicate: false,
+          }),
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: {
+              type: 'object',
+              properties: {
+                verdict: { type: 'string', enum: ['likely_valid', 'suspicious', 'invalid'] },
+                riskLevel: { type: 'string', enum: ['low', 'medium', 'high'] },
+                reasonBn: { type: 'string' },
+                reasonEn: { type: 'string' },
+              },
+              required: ['verdict', 'riskLevel', 'reasonBn', 'reasonEn'],
+            },
           },
-          required: ['verdict', 'riskLevel', 'reasonBn', 'reasonEn'],
-        },
-      },
-      generation_config: {
-        thinking_level: 'low',
-      },
-    });
+          generation_config: {
+            thinking_level: 'low',
+          },
+        });
+        if (interaction?.output_text?.trim()) break;
+      } catch (e) {
+        lastAiErr = e;
+      }
+    }
 
-    const rawJson = interaction.output_text?.trim();
+    const rawJson = interaction?.output_text?.trim();
     if (!rawJson) {
-      throw new Error('Empty AI verification response');
+      throw lastAiErr || new Error('Empty AI verification response');
     }
     const parsed = JSON.parse(rawJson) as {
       verdict?: string;

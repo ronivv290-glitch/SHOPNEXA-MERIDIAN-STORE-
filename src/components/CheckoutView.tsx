@@ -23,7 +23,7 @@ import {
   getDistrictsByDivision,
   findDistrictData,
   getUpazilasByDistrict,
-} from '../data/bangladeshLocations.ts';
+} from '../utils/bangladeshLocations.ts';
 import { getLocalizedProductContent } from '../utils/productText.ts';
 
 const EMPTY_ADDRESS: CustomerAddress = {
