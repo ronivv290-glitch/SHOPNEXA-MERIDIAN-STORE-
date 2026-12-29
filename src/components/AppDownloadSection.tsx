@@ -110,14 +110,14 @@ export function AppDownloadSection() {
               label={
                 platform === 'ios'
                   ? tr(language, 'Save to Home Screen', 'হোম স্ক্রিনে সেভ করুন')
-                  : tr(language, 'Download App', 'অ্যাপ ডাউনলোড করুন')
+                  : tr(language, 'Download & Install App', 'ডাউনলোড ও ইনস্টল অ্যাপ')
               }
               alwaysVisible
             />
 
             <a
-              href={apkUrl || "/shopnexa-order-story.mp4"}
-              download="SHOPNEXA-MERIDIAN-STORE-APP.apk"
+              href={apkUrl || "/shopnexa-bag-icon.png"}
+              download="SHOPNEXA-MERIDIAN-STORE.apk"
               className="inline-flex items-center justify-center gap-2 min-h-[46px] px-7 py-3 rounded-xl bg-white hover:bg-[#EEF2FB] text-[#132441] text-xs sm:text-sm font-bold transition-all duration-200 whitespace-nowrap shrink-0 shadow-lg"
             >
               <Download className="w-4 h-4 shrink-0" />
