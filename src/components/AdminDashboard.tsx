@@ -5291,11 +5291,13 @@ export function AdminDashboard() {
               <div className="bg-white text-zinc-900 border border-[#11245C]/25 p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
-                    <img
-                      src="/shopnexa-bag-icon.png"
-                      alt="SHOPNEXA MERIDIAN STORE App Icon"
-                      className="w-14 h-14 rounded-2xl bg-white border border-[#11245C]/30 shadow-lg shrink-0 object-contain"
-                    />
+                    <span className="w-14 h-14 rounded-2xl bg-[#C4D0E5] border border-[#132441]/25 p-1.5 shadow-lg shrink-0 flex items-center justify-center">
+                      <img
+                        src="/shopnexa-bag-icon.png"
+                        alt="SHOPNEXA MERIDIAN STORE App Icon"
+                        className="w-full h-full object-contain mix-blend-multiply brightness-[0.95] contrast-[1.06]"
+                      />
+                    </span>
                     <div>
                       <p className="text-[11px] font-semibold tracking-[0.2em] text-[#11245C]">
                         {tr(language, 'COMPLETE MOBILE & DESKTOP APP (WITH ADMIN)', 'পরিপূর্ণ মোবাইল ও ডেস্কটপ অ্যাপ (অ্যাডমিনসহ)')}

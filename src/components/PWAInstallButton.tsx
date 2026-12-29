@@ -117,12 +117,14 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white text-zinc-800 border border-zinc-200 p-6 sm:p-7 space-y-5 shadow-2xl">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3.5">
-                <img
-                  src="/shopnexa-bag-icon.png"
-                  alt={tr(language, 'SHOPNEXA MERIDIAN STORE App Icon', 'SHOPNEXA MERIDIAN STORE অ্যাপ আইকন')}
-                  referrerPolicy="no-referrer"
-                  className="w-14 h-14 rounded-2xl bg-white border border-[#11245C]/30 shadow-lg shrink-0 object-contain"
-                />
+                <span className="w-14 h-14 rounded-2xl bg-[#C4D0E5] border border-[#132441]/25 p-1.5 shadow-lg shrink-0 flex items-center justify-center">
+                  <img
+                    src="/shopnexa-bag-icon.png"
+                    alt={tr(language, 'SHOPNEXA MERIDIAN STORE App Icon', 'SHOPNEXA MERIDIAN STORE অ্যাপ আইকন')}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-contain mix-blend-multiply brightness-[0.95] contrast-[1.06]"
+                  />
+                </span>
                 <div>
                   <p className="text-[11px] font-semibold tracking-[0.18em] text-[#11245C]">
                     <BrandWordmark surface="light" text={tr(language, 'SHOPNEXA MERIDIAN STORE APP', 'SHOPNEXA MERIDIAN STORE অ্যাপ')} />

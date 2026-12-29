@@ -50,11 +50,13 @@ export const HomeScreenInstallModal: React.FC = () => {
       <div className="w-full max-w-md rounded-2xl bg-white text-zinc-800 border border-zinc-200 p-6 space-y-5 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3.5">
-            <img
-              src="/shopnexa-bag-icon.png"
-              alt={`${brandName} Icon`}
-              className="w-16 h-16 rounded-2xl bg-white border border-[#11245C]/45 shadow-lg object-contain shrink-0"
-            />
+            <span className="w-16 h-16 rounded-2xl bg-[#C4D0E5] border border-[#132441]/25 p-1.5 shadow-lg shrink-0 flex items-center justify-center">
+              <img
+                src="/shopnexa-bag-icon.png"
+                alt={`${brandName} Icon`}
+                className="w-full h-full object-contain mix-blend-multiply brightness-[0.95] contrast-[1.06]"
+              />
+            </span>
             <div>
               <p className="text-[11px] font-semibold tracking-[0.18em] text-[#11245C]">
                 <BrandWordmark surface="light" text={brandName} />
@@ -100,7 +102,7 @@ export const HomeScreenInstallModal: React.FC = () => {
                   const ok = await install();
                   if (ok) setOpen(false);
                 }}
-                className="w-full py-3.5 px-5 rounded-xl bg-[#11245C] hover:bg-[#0B1A44] text-white text-sm font-bold flex items-center justify-center gap-2.5 shadow-md transition-colors"
+                className="w-full py-3.5 px-5 rounded-xl bg-[#192A49] hover:bg-[#132441] border border-[#FFD230]/35 text-white text-sm font-bold flex items-center justify-center gap-2.5 shadow-md transition-colors"
               >
                 <Download className="w-4 h-4" />
                 <span>
