@@ -32,6 +32,15 @@ export function AppDownloadSection() {
       const ok = await install();
       if (ok) return;
     }
+    if (apkUrl) {
+      const link = document.createElement('a');
+      link.href = apkUrl;
+      link.download = 'SHOPNEXA-MERIDIAN-STORE.apk';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return;
+    }
     setApkGuideOpen(true);
   };
 
