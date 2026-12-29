@@ -31,7 +31,8 @@ export function AppDownloadSection() {
     if (apkUrl) {
       const link = document.createElement('a');
       link.href = apkUrl;
-      link.download = 'SHOPNEXA-MERIDIAN-STORE.apk';
+      link.setAttribute('download', 'SHOPNEXA-MERIDIAN-STORE.apk');
+      link.setAttribute('target', '_blank');
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

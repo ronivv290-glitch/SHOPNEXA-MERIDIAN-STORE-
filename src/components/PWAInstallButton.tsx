@@ -65,7 +65,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
     if (apkTarget) {
       const link = document.createElement('a');
       link.href = apkTarget;
-      link.download = 'SHOPNEXA-MERIDIAN-STORE.apk';
+      link.setAttribute('download', 'SHOPNEXA-MERIDIAN-STORE.apk');
+      link.setAttribute('target', '_blank');
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
