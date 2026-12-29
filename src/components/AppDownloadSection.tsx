@@ -175,12 +175,12 @@ export function AppDownloadSection() {
 
               {/* Stylish App Icon Emblem */}
               <div className="relative pt-1">
-                <div className="w-24 h-24 rounded-2xl bg-[#182948] border border-[#FFD230]/40 p-1.5 shadow-lg shadow-black/25 flex items-center justify-center overflow-hidden">
+                <div className="w-24 h-24 rounded-2xl bg-[#C4D0E5] border border-[#FFD230]/45 p-2 shadow-lg shadow-black/25 flex items-center justify-center overflow-hidden">
                   <img
                     src="/shopnexa-bag-icon.png"
                     alt={`${brandName} Mobile App Icon`}
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover rounded-xl"
+                    className="w-full h-full object-contain mix-blend-multiply brightness-[0.95] contrast-[1.06]"
                   />
                 </div>
               </div>

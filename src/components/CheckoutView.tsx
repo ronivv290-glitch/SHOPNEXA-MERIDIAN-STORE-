@@ -788,7 +788,7 @@ export function CheckoutView() {
 
   const selectedGatewayMeta = availableGateways.find((g) => g.gateway === paymentMethod);
   const inputCls =
-    'w-full bg-white border border-zinc-300 px-3 py-2.5 text-zinc-900 placeholder:text-zinc-400 focus:border-[#11245C] focus:outline-none';
+    'w-full bg-white border border-zinc-300 px-3 py-2.5 text-zinc-900 placeholder:text-zinc-500 focus:border-[#11245C] focus:outline-none';
 
   return (
     <div className="w-full bg-white text-zinc-900 min-h-[75vh]">
@@ -1168,7 +1168,7 @@ export function CheckoutView() {
                       </div>
                     </div>
 
-                    <p className="text-[11px] text-zinc-500">
+                    <p className="text-[11px] text-zinc-600 font-medium">
                       {tr(
                         language,
                         'Top 4 fields (Country, Division, District, Upazila) are mandatory. Everything below is optional — whatever you type will be saved exactly as written.',
@@ -1657,13 +1657,13 @@ export function CheckoutView() {
             <div className="flex gap-2">
               <div className="relative flex-1">
                 <Tag className="w-3.5 h-3.5 text-zinc-600 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={couponCode}
-                  onChange={(e) => setCouponCode(e.target.value)}
-                  placeholder={tr(language, 'Coupon code', 'কুপন কোড লিখুন')}
-                  className="w-full bg-white border border-zinc-300 text-zinc-900 placeholder:text-zinc-400 pl-8 pr-3 py-2 text-xs focus:border-[#11245C] focus:outline-none"
-                />
+              <input
+                type="text"
+                value={couponCode}
+                onChange={(e) => setCouponCode(e.target.value)}
+                placeholder={tr(language, 'Coupon code', 'কুপন কোড লিখুন')}
+                className="w-full bg-white border border-zinc-300 text-zinc-900 placeholder:text-zinc-500 pl-8 pr-3 py-2 text-xs focus:border-[#11245C] focus:outline-none"
+              />
               </div>
               <button
                 type="button"
@@ -1675,7 +1675,7 @@ export function CheckoutView() {
             </div>
 
             <div className="space-y-2 text-xs border-t border-zinc-200 pt-4">
-              <div className="flex justify-between text-zinc-600">
+              <div className="flex justify-between text-zinc-700">
                 <span>{tr(language, 'Subtotal', 'উপমোট')}</span>
                 <span className="font-mono tabular-nums">{formatPrice(subtotal)}</span>
               </div>
@@ -1697,7 +1697,7 @@ export function CheckoutView() {
                     : formatPrice(shippingQuote.shipping_charge)}
                 </span>
               </div>
-              <div className="flex justify-between text-zinc-600">
+              <div className="flex justify-between text-zinc-700">
                 <span>{tr(language, 'Tax', 'ট্যাক্স / ভ্যাট')}</span>
                 <span className="font-mono tabular-nums">{formatPrice(0)}</span>
               </div>
@@ -1705,7 +1705,7 @@ export function CheckoutView() {
                 <span>{tr(language, 'Final Total', 'সর্বমোট মূল্য')}</span>
                 <span className="font-mono tabular-nums text-[#11245C]">{formatPrice(finalTotal)}</span>
               </div>
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-[11px] text-zinc-600 font-medium">
                 {tr(language, 'Estimated Delivery:', 'সম্ভাব্য ডেলিভারি সময়:')} {translateEstimatedDelivery(shippingQuote.estimated_days, language)}
               </p>
             </div>
