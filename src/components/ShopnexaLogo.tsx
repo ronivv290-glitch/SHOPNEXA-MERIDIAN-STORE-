@@ -17,9 +17,9 @@ export function ShopnexaLogo({ size = 'header', surface = 'dark' }: ShopnexaLogo
       aria-label="SHOPNEXA MERIDIAN STORE"
     >
       <span
-        className={`inline-flex items-center justify-center shrink-0 ${
+        className={`inline-flex items-center justify-center shrink-0 overflow-hidden ${
           isDark
-            ? 'bg-[#C4D0E5] border border-white/30 rounded-2xl p-2 shadow-xl shadow-black/40'
+            ? 'bg-[#182948] border border-[#FFD230]/40 rounded-2xl p-1.5 shadow-xl shadow-black/40'
             : ''
         }`}
       >
@@ -28,12 +28,8 @@ export function ShopnexaLogo({ size = 'header', surface = 'dark' }: ShopnexaLogo
           alt="SHOPNEXA MERIDIAN STORE Shopping Bag Logo"
           className={
             isSplash
-              ? `h-16 w-16 sm:h-24 sm:w-24 object-contain shrink-0 ${
-                  isDark ? 'mix-blend-multiply brightness-[0.95] contrast-[1.06]' : ''
-                }`
-              : `h-7 w-7 sm:h-9 sm:w-9 object-contain shrink-0 ${
-                  isDark ? 'mix-blend-multiply brightness-[0.95] contrast-[1.06]' : ''
-                }`
+              ? 'h-16 w-16 sm:h-24 sm:w-24 object-cover shrink-0 rounded-xl'
+              : 'h-7 w-7 sm:h-9 sm:w-9 object-cover shrink-0 rounded-lg'
           }
         />
       </span>

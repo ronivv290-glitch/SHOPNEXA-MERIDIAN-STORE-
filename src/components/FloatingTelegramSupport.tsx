@@ -323,7 +323,7 @@ export function FloatingTelegramSupport() {
           <div className="bg-[#11245C] text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
             <div className="min-w-0">
               <p className="text-xs font-extrabold tracking-wide text-white truncate">
-                {tr(language, 'SHOPNEXA MERIDIAN 24/7 Support', 'SHOPNEXA MERIDIAN ২৪/৭ সাপোর্ট')}
+                <BrandWordmark surface="dark" text={tr(language, 'SHOPNEXA MERIDIAN STORE 24/7 Support', 'SHOPNEXA MERIDIAN STORE ২৪/৭ সাপোর্ট')} />
               </p>
               <p className="text-[11px] text-white/85 flex items-center gap-1.5 mt-0.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />

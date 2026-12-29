@@ -229,15 +229,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [exchangeRates, setExchangeRates] = useState<Record<string, number>>(DEFAULT_RATES);
   const [currency, setCurrencyState] = useState<string>(() => {
     try {
-      return localStorage.getItem('shopnexa_currency') || 'BDT';
+      const saved = localStorage.getItem('shopnexa_currency');
+      if (saved) return saved;
+      const detected = detectClientLocale();
+      return detected.currency || 'USD';
     } catch {
-      return 'BDT';
+      return 'USD';
     }
   });
   const [language, setLanguageState] = useState<LanguageCode>(() => {
     try {
       const saved = localStorage.getItem('shopnexa_lang');
-      return isValidLang(saved) ? saved : 'en';
+      if (isValidLang(saved)) return saved;
+      const detected = detectClientLocale();
+      return detected.language || 'en';
     } catch {
       return 'en';
     }
@@ -585,6 +590,24 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           setDetectedCountry(data.detectedCountry);
         }
       }
+      try {
+        const locRes = await fetch('/api/visitor/locale').catch(() => null);
+        if (locRes && locRes.ok) {
+          const locData = await locRes.json();
+          if (locData && typeof locData === 'object') {
+            if (!localStorage.getItem('shopnexa_lang') && isValidLang(locData.language)) {
+              setLanguageState(locData.language);
+            }
+            if (!localStorage.getItem('shopnexa_currency') && typeof locData.currency === 'string') {
+              setCurrencyState(locData.currency);
+            }
+            if (typeof locData.countryCode === 'string') {
+              setDetectedCountry(locData.countryCode);
+            }
+          }
+        }
+      } catch {}
+      
       if (ratesRes && ratesRes.ok) {
         const ratesData = await ratesRes.json();
         const rawRates = ratesData?.rates || ratesData;

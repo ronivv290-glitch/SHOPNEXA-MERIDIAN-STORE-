@@ -1,9 +1,13 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" style="background-color:#182948;color-scheme:dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#162544" />
+    <meta name="theme-color" content="#182948" />
+    <meta name="color-scheme" content="dark" />
+    <style>
+      html, body { background-color:#182948; background-image:linear-gradient(180deg,#132441 0%,#1b2d4f 52%,#24375a 100%); background-attachment:fixed; color:#ffffff; margin:0; }
+    </style>
     <meta name="msapplication-TileColor" content="#132441" />
     <meta name="msapplication-TileImage" content="/pwa-192x192.png" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -130,7 +134,19 @@
     </script>
   </head>
   <body class="bg-[#182948] text-white antialiased selection:bg-[#FFD230]/25 selection:text-white">
-    <div id="root"></div>
+    <div id="root">
+      <div style="position:fixed;inset:0;background:linear-gradient(180deg,#132441 0%,#1b2d4f 52%,#24375a 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;font-family:'Plus Jakarta Sans',sans-serif;color:#fff;text-align:center;padding:24px;">
+        <div style="width:84px;height:84px;border-radius:20px;background:#182948;border:1px solid rgba(255,255,255,0.25);display:flex;align-items:center;justify-content:center;margin-bottom:16px;box-shadow:0 12px 32px rgba(0,0,0,0.4);">
+          <img src="/pwa-512x512.png" alt="SHOPNEXA MERIDIAN STORE" style="width:64px;height:64px;object-fit:cover;" />
+        </div>
+        <div style="font-weight:800;font-size:28px;letter-spacing:-0.025em;line-height:1;">
+          <span>SHOP</span><span style="color:#FFD230;">NEXA</span>
+        </div>
+        <div style="font-weight:900;font-size:15px;letter-spacing:0.04em;text-transform:uppercase;margin-top:6px;opacity:0.95;">
+          — MERIDIAN STORE —
+        </div>
+      </div>
+    </div>
     <noscript>
       <main class="max-w-2xl mx-auto my-10 p-6 font-sans text-zinc-900 bg-white border border-zinc-200 rounded-xl space-y-3">
         <h1 class="text-xl font-bold">SHOPNEXA MERIDIAN STORE – THE FUTURE OF SHOPPING</h1>

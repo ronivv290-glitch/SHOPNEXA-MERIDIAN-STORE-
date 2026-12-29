@@ -144,11 +144,11 @@ export function Header({ mobileOpen: controlledOpen, onMobileOpenChange }: Heade
           >
             {settings?.logo_url ? (
               <>
-                <span className="inline-flex items-center justify-center shrink-0 rounded-lg bg-[#C4D0E5] border border-white/25 p-0.5 shadow-sm shadow-black/25">
+                <span className="inline-flex items-center justify-center shrink-0 rounded-lg bg-[#182948] border border-[#FFD230]/40 p-0.5 shadow-sm shadow-black/25 overflow-hidden">
                   <img
                     src={settings.logo_url}
                     alt={settings.brand_name || 'SHOPNEXA MERIDIAN STORE Brand Logo'}
-                    className="h-7 sm:h-9 w-auto object-contain shrink-0 mix-blend-multiply brightness-[0.95] contrast-[1.06]"
+                    className="h-7 sm:h-9 w-auto object-contain shrink-0"
                     referrerPolicy="no-referrer"
                   />
                 </span>

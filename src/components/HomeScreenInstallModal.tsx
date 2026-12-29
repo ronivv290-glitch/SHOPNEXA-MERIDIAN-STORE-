@@ -50,11 +50,11 @@ export const HomeScreenInstallModal: React.FC = () => {
       <div className="w-full max-w-md rounded-2xl bg-white text-zinc-800 border border-zinc-200 p-6 space-y-5 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3.5">
-            <span className="w-16 h-16 rounded-2xl bg-[#C4D0E5] border border-[#132441]/25 p-1.5 shadow-lg shrink-0 flex items-center justify-center">
+            <span className="w-16 h-16 rounded-2xl bg-[#182948] border border-[#FFD230]/40 p-1.5 shadow-lg shrink-0 flex items-center justify-center overflow-hidden">
               <img
                 src="/shopnexa-bag-icon.png"
                 alt={`${brandName} Icon`}
-                className="w-full h-full object-contain mix-blend-multiply brightness-[0.95] contrast-[1.06]"
+                className="w-full h-full object-cover rounded-xl"
               />
             </span>
             <div>
