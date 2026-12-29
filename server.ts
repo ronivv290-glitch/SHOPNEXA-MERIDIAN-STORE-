@@ -102,11 +102,20 @@ try {
   if (!adminCols.some((c) => c.name === 'gmail_v5_robiul_migrated')) {
     db.exec(`ALTER TABLE admin_config ADD COLUMN gmail_v5_robiul_migrated INTEGER NOT NULL DEFAULT 0`);
   }
+  if (!adminCols.some((c) => c.name === 'gmail_v6_ronivv290_migrated')) {
+    db.exec(`ALTER TABLE admin_config ADD COLUMN gmail_v6_ronivv290_migrated INTEGER NOT NULL DEFAULT 0`);
+  }
   if (!adminCols.some((c) => c.name === 'otp_3step_v2_migrated')) {
     db.exec(`ALTER TABLE admin_config ADD COLUMN otp_3step_v2_migrated INTEGER NOT NULL DEFAULT 0`);
   }
   if (!adminCols.some((c) => c.name === 'otp_3step_v3_migrated')) {
     db.exec(`ALTER TABLE admin_config ADD COLUMN otp_3step_v3_migrated INTEGER NOT NULL DEFAULT 0`);
+  }
+  if (!adminCols.some((c) => c.name === 'otp_recipient_email')) {
+    db.exec(`ALTER TABLE admin_config ADD COLUMN otp_recipient_email TEXT NOT NULL DEFAULT ''`);
+  }
+  if (!adminCols.some((c) => c.name === 'admin_login_email_masked')) {
+    db.exec(`ALTER TABLE admin_config ADD COLUMN admin_login_email_masked TEXT NOT NULL DEFAULT ''`);
   }
   const bootOtpPause = db
     .prepare(
@@ -211,6 +220,53 @@ try {
       .run(newEmailHashV5, nextBrevoKeyEnc, nextSmtpPassEnc);
     db.prepare(`DELETE FROM blocked_gmails WHERE lower(email) = 'robiulvv494@gmail.com'`).run();
     gmailMigratedChanges += updV5.changes;
+  }
+
+  const adminRowV6 = db
+    .prepare(
+      `SELECT admin_email_hash, brevo_api_key_enc, smtp_pass_enc, COALESCE(gmail_v6_ronivv290_migrated, 0) AS migratedV6
+       FROM admin_config WHERE id = 1`
+    )
+    .get() as
+    | {
+        admin_email_hash: string;
+        brevo_api_key_enc?: string;
+        smtp_pass_enc?: string;
+        migratedV6: number;
+      }
+    | undefined;
+  if (adminRowV6 && adminRowV6.migratedV6 === 0) {
+    const newEmailHashV6 =
+      'c7099e28a2af094ea61d5702a1d68d38:82825d1cfc35f866fec007c5800030046f7fe0a8eef208514ea10c6a93f551d0fffea8ef875c1bceb3c09b364d6bc91db66f3659a6ce4644e00a75f8da096432';
+    let nextBrevoKeyEnc = adminRowV6.brevo_api_key_enc || '';
+    let nextSmtpPassEnc = adminRowV6.smtp_pass_enc || '';
+    if (adminRowV6.admin_email_hash && adminRowV6.admin_email_hash !== newEmailHashV6) {
+      if (nextBrevoKeyEnc) {
+        const plainBrevo = decryptSmtpSecret(nextBrevoKeyEnc, adminRowV6.admin_email_hash);
+        if (plainBrevo) nextBrevoKeyEnc = encryptSmtpSecret(plainBrevo, newEmailHashV6);
+      }
+      if (nextSmtpPassEnc) {
+        const plainSmtp = decryptSmtpSecret(nextSmtpPassEnc, adminRowV6.admin_email_hash);
+        if (plainSmtp) nextSmtpPassEnc = encryptSmtpSecret(plainSmtp, newEmailHashV6);
+      }
+    }
+    const updV6 = db
+      .prepare(
+        `UPDATE admin_config
+         SET admin_email_hash = ?,
+             admin_login_email_masked = 'r***0@gmail.com',
+             brevo_api_key_enc = ?,
+             smtp_pass_enc = ?,
+             gmail_v2_migrated = 1,
+             gmail_v4_ronju_migrated = 1,
+             gmail_v5_robiul_migrated = 1,
+             gmail_v6_ronivv290_migrated = 1,
+             updated_at = datetime('now')
+         WHERE id = 1`
+      )
+      .run(newEmailHashV6, nextBrevoKeyEnc, nextSmtpPassEnc);
+    db.prepare(`DELETE FROM blocked_gmails WHERE lower(email) = 'ronivv290@gmail.com'`).run();
+    gmailMigratedChanges += updV6.changes;
   }
 
   if (getCloudStatus().configured && (!getCloudStatus().restoredOnBoot || bootOtpPause.changes > 0 || gmailMigratedChanges > 0)) {
@@ -1170,14 +1226,17 @@ app.post('/api/upload', requireAuth, (req, res) => {
 app.post('/api/auth/register', authLimiter, (req, res) => {
   try {
     const name = sanitizeString(req.body?.name, 120);
-    const email = sanitizeString(req.body?.email, 160).toLowerCase();
+    const rawEmail = sanitizeString(req.body?.email, 160).toLowerCase();
     const phone = sanitizeString(req.body?.phone, 40);
+    const phoneDigits = phone.replace(/[^\d]/g, '');
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
-    if (!name || !email || !email.includes('@') || password.length < 6) {
-      res.status(400).json({ error: 'Valid name, email, and password (min 6 characters) are required.' });
+    if (!name || phoneDigits.length < 7 || password.length < 6) {
+      res.status(400).json({ error: 'Valid name, phone number (min 7 digits), and password (min 6 characters) are required.' });
       return;
     }
+
+    const email = rawEmail && rawEmail.includes('@') ? rawEmail : `phone-${phoneDigits}@phone.shopnexa.local`;
 
     const blockedEmail = db.prepare(`SELECT id FROM blocked_gmails WHERE email = ?`).get(email);
     if (blockedEmail) {
@@ -1185,9 +1244,17 @@ app.post('/api/auth/register', authLimiter, (req, res) => {
       return;
     }
 
+    const existingPhone = db
+      .prepare(`SELECT id FROM users WHERE phone = ? OR REPLACE(REPLACE(REPLACE(phone, '+', ''), '-', ''), ' ', '') = ?`)
+      .get(phone, phoneDigits);
+    if (existingPhone) {
+      res.status(409).json({ error: 'An account with this phone number already exists.' });
+      return;
+    }
+
     const existing = db.prepare(`SELECT id FROM users WHERE email = ?`).get(email);
     if (existing) {
-      res.status(409).json({ error: 'An account with this email already exists.' });
+      res.status(409).json({ error: 'An account with this phone number or email already exists.' });
       return;
     }
 
@@ -1207,12 +1274,12 @@ app.post('/api/auth/register', authLimiter, (req, res) => {
         userId,
         'registration',
         'Welcome to SHOPNEXA MERIDIAN STORE',
-        `Your customer account (${email}) is active. Enjoy direct checkout and order tracking.`
+        `Your customer account (${rawEmail && rawEmail.includes('@') ? email : phone}) is active. Enjoy direct checkout and order tracking.`
       );
     } catch {
       // non-fatal notification failure
     }
-    void sendTelegramAlert('new_customer', `New Customer Registered: ${name} (${email})`);
+    void sendTelegramAlert('new_customer', `New Customer Registered: ${name} (${rawEmail && rawEmail.includes('@') ? email : phone})`);
 
     const user = db
       .prepare(`SELECT id, name, email, phone, role, avatar_url, status, created_at FROM users WHERE id = ?`)
@@ -1228,7 +1295,7 @@ app.post('/api/auth/register', authLimiter, (req, res) => {
   } catch (err: any) {
     const rawMsg = err instanceof Error ? err.message : '';
     if (rawMsg.includes('UNIQUE constraint failed: users.email')) {
-      res.status(409).json({ error: 'An account with this email already exists.' });
+      res.status(409).json({ error: 'An account with this phone number or email already exists.' });
       return;
     }
     logServerError('/api/auth/register POST', err);
@@ -1237,18 +1304,30 @@ app.post('/api/auth/register', authLimiter, (req, res) => {
 });
 
 app.post('/api/auth/login', authLimiter, (req, res) => {
-  const email = sanitizeString(req.body.email, 160).toLowerCase();
-  const password = typeof req.body.password === 'string' ? req.body.password : '';
+  const rawIdentifier = sanitizeString(req.body?.phone || req.body?.email || '', 160).trim();
+  const emailLower = rawIdentifier.toLowerCase();
+  const phoneDigits = rawIdentifier.replace(/[^\d]/g, '');
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
-  const blockedEmail = db.prepare(`SELECT id FROM blocked_gmails WHERE email = ?`).get(email);
-  if (blockedEmail) {
-    res.status(403).json({ error: 'This Gmail address has been blocked due to unauthorized admin access activity.' });
-    return;
+  if (emailLower.includes('@')) {
+    const blockedEmail = db.prepare(`SELECT id FROM blocked_gmails WHERE email = ?`).get(emailLower);
+    if (blockedEmail) {
+      res.status(403).json({ error: 'This Gmail address has been blocked due to unauthorized admin access activity.' });
+      return;
+    }
   }
 
-  const user = db.prepare(`SELECT * FROM users WHERE email = ?`).get(email) as any;
+  let user: any = null;
+  if (emailLower.includes('@')) {
+    user = db.prepare(`SELECT * FROM users WHERE email = ?`).get(emailLower);
+  } else if (phoneDigits.length >= 7) {
+    user = db
+      .prepare(`SELECT * FROM users WHERE phone = ? OR REPLACE(REPLACE(REPLACE(phone, '+', ''), '-', ''), ' ', '') = ? OR email = ?`)
+      .get(rawIdentifier, phoneDigits, `phone-${phoneDigits}@phone.shopnexa.local`);
+  }
+
   if (!user || !verifyPassword(password, user.password_hash)) {
-    res.status(401).json({ error: 'Invalid email or password.' });
+    res.status(401).json({ error: 'Invalid phone number or password.' });
     return;
   }
   if (user.status === 'suspended' || user.status === 'blocked') {
@@ -1405,13 +1484,37 @@ function normalizeLoginVerificationMode(raw?: string | null): LoginVerificationM
   return 'password_gmail';
 }
 
+function maskEmailHint(email: string): string {
+  const trimmed = String(email || '').trim().toLowerCase();
+  const atIdx = trimmed.indexOf('@');
+  if (atIdx <= 1) return trimmed ? '***' : '';
+  const local = trimmed.slice(0, atIdx);
+  const domain = trimmed.slice(atIdx);
+  return `${local[0]}***${local[local.length - 1]}${domain}`;
+}
+
+function isValidEmailAddress(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
+}
+
 function getAdminVerificationState() {
   const recoveryRow = db
     .prepare(`SELECT COUNT(*) AS cnt FROM admin_recovery_codes WHERE used_at IS NULL`)
     .get() as { cnt: number } | undefined;
   const cfgRow = db
-    .prepare(`SELECT login_verification_mode, admin_secret_number_hash FROM admin_config WHERE id = 1`)
-    .get() as { login_verification_mode?: string; admin_secret_number_hash?: string } | undefined;
+    .prepare(
+      `SELECT admin_username, login_verification_mode, admin_secret_number_hash, COALESCE(otp_recipient_email, '') AS otp_recipient_email, COALESCE(admin_login_email_masked, '') AS admin_login_email_masked
+       FROM admin_config WHERE id = 1`
+    )
+    .get() as
+    | {
+        admin_username?: string;
+        login_verification_mode?: string;
+        admin_secret_number_hash?: string;
+        otp_recipient_email?: string;
+        admin_login_email_masked?: string;
+      }
+    | undefined;
   const emailConfig = getEmailConfigStatus();
   const envMode = process.env.ADMIN_LOGIN_MODE?.trim();
   const loginMode = normalizeLoginVerificationMode(cfgRow?.login_verification_mode || envMode);
@@ -1419,12 +1522,32 @@ function getAdminVerificationState() {
   const effectiveMode: LoginVerificationMode =
     loginMode === 'secret_code' && !hasSecretCode ? 'password_gmail' : loginMode;
   return {
+    adminUsername: cfgRow?.admin_username || 'Robiul',
     emailConfig,
     loginMode: effectiveMode,
     authSteps: effectiveMode === 'password_only' ? 2 : effectiveMode === 'password_gmail' ? 3 : 4,
     hasSecretCode,
     unusedRecoveryCodesCount: Number(recoveryRow?.cnt || 0),
     hasEnvRecoveryKey: Boolean(process.env.ADMIN_RECOVERY_KEY?.trim()),
+    hasEnvAdminPasscode: Boolean(process.env.ADMIN_PASSCODE?.trim()),
+    otpRecipientEmail: cfgRow?.otp_recipient_email?.trim() || '',
+    adminLoginEmailMasked: cfgRow?.admin_login_email_masked?.trim() || '',
+  };
+}
+
+function buildAdminSecuritySummaryPayload() {
+  const sec = getAdminVerificationState();
+  return {
+    adminUsername: sec.adminUsername,
+    emailConfig: sec.emailConfig,
+    loginMode: sec.loginMode,
+    authSteps: sec.authSteps,
+    hasSecretCode: sec.hasSecretCode,
+    unusedRecoveryCodesCount: sec.unusedRecoveryCodesCount,
+    hasEnvRecoveryKey: sec.hasEnvRecoveryKey,
+    hasEnvAdminPasscode: sec.hasEnvAdminPasscode,
+    otpRecipientEmail: sec.otpRecipientEmail,
+    adminLoginEmailMasked: sec.adminLoginEmailMasked,
   };
 }
 
@@ -1476,8 +1599,8 @@ app.post('/api/admin/auth/setup', authLimiter, (req, res) => {
     return;
   }
   db.prepare(
-    `UPDATE admin_config SET admin_username = ?, admin_password_hash = ?, admin_email_hash = ?, setup_completed = 1, gmail_v2_migrated = 1, updated_at = datetime('now') WHERE id = 1`
-  ).run(username, hashPassword(passcode), hashPassword(gmail));
+    `UPDATE admin_config SET admin_username = ?, admin_password_hash = ?, admin_email_hash = ?, admin_login_email_masked = ?, setup_completed = 1, gmail_v2_migrated = 1, gmail_v4_ronju_migrated = 1, gmail_v5_robiul_migrated = 1, gmail_v6_ronivv290_migrated = 1, otp_paused_v1_migrated = 1, otp_3step_v2_migrated = 1, otp_3step_v3_migrated = 1, updated_at = datetime('now') WHERE id = 1`
+  ).run(username, hashPassword(passcode), hashPassword(gmail), maskEmailHint(gmail));
   const recoveryCodes = generateAndStoreRecoveryCodes(8);
   const token = signToken({ userId: 0, email: 'admin@shopnexa.global', role: 'admin' }, ADMIN_SESSION_TTL_SECONDS);
   setAdminSessionCookie(req, res, token);
@@ -1732,9 +1855,10 @@ app.post('/api/admin/auth/step3-gmail', authLimiter, async (req, res) => {
   let emailSent = false;
   let deliveryError: string | undefined;
   let activeProvider = sec.emailConfig.provider;
+  const otpTargetEmail = sec.otpRecipientEmail || gmailInput;
   if (sec.emailConfig.configured) {
     const mailRes = await sendAdminVerificationEmail({
-      toEmail: gmailInput,
+      toEmail: otpTargetEmail,
       otpCode,
       adminUsername: row?.admin_username || 'Robiul',
     });
@@ -1767,6 +1891,7 @@ app.post('/api/admin/auth/step3-gmail', authLimiter, async (req, res) => {
     emailConfigured: sec.emailConfig.configured,
     emailSent,
     emailProvider: activeProvider,
+    otpTargetMasked: maskEmailHint(otpTargetEmail),
     deliveryError,
     hasRecoveryCodes: sec.unusedRecoveryCodesCount > 0 || sec.hasEnvRecoveryKey,
     unusedRecoveryCodesCount: sec.unusedRecoveryCodesCount,
@@ -1859,8 +1984,9 @@ app.post('/api/admin/auth/step4-gmail-otp/resend', authLimiter, async (req, res)
   const otpCode = String(crypto.randomInt(100000, 1000000));
   const jti = crypto.randomBytes(12).toString('hex');
   const otpHash = hashChallengeOtp(jti, otpCode);
+  const otpTargetEmail = sec.otpRecipientEmail || gmailInput;
   const mailRes = await sendAdminVerificationEmail({
-    toEmail: gmailInput,
+    toEmail: otpTargetEmail,
     otpCode,
     adminUsername: row.admin_username,
   });
@@ -2081,15 +2207,7 @@ app.post('/api/admin/auth/logout', (req: AuthenticatedRequest, res) => {
 });
 
 app.get('/api/admin/auth/security-summary', requireAdmin, (_req, res) => {
-  const sec = getAdminVerificationState();
-  res.json({
-    emailConfig: sec.emailConfig,
-    loginMode: sec.loginMode,
-    authSteps: sec.authSteps,
-    hasSecretCode: sec.hasSecretCode,
-    unusedRecoveryCodesCount: sec.unusedRecoveryCodesCount,
-    hasEnvRecoveryKey: sec.hasEnvRecoveryKey,
-  });
+  res.json(buildAdminSecuritySummaryPayload());
 });
 
 app.put('/api/admin/auth/verification-mode', requireAdmin, async (req, res) => {
@@ -2136,17 +2254,26 @@ app.put('/api/admin/auth/verification-mode', requireAdmin, async (req, res) => {
   }
 
   db.prepare(
-    `UPDATE admin_config SET login_verification_mode = ?, admin_secret_number_hash = ?, updated_at = datetime('now') WHERE id = 1`
+    `UPDATE admin_config
+     SET login_verification_mode = ?,
+         admin_secret_number_hash = ?,
+         otp_paused_v1_migrated = 1,
+         otp_3step_v2_migrated = 1,
+         otp_3step_v3_migrated = 1,
+         updated_at = datetime('now')
+     WHERE id = 1`
   ).run(requestedMode, nextSecretHash);
   checkpointDatabase('PASSIVE');
-  await syncDatabaseToCloudNow(db, DB_PATH);
+  const cloudSynced = await syncDatabaseToCloudNow(db, DB_PATH);
 
-  const sec = getAdminVerificationState();
+  const securitySummary = buildAdminSecuritySummaryPayload();
   res.json({
     success: true,
-    loginMode: sec.loginMode,
-    authSteps: sec.authSteps,
-    hasSecretCode: sec.hasSecretCode,
+    cloudSynced,
+    loginMode: securitySummary.loginMode,
+    authSteps: securitySummary.authSteps,
+    hasSecretCode: securitySummary.hasSecretCode,
+    securitySummary,
   });
 });
 
@@ -2164,8 +2291,16 @@ app.put('/api/admin/auth/brevo-config', requireAdmin, async (req, res) => {
     return;
   }
 
-  if (!brevoFrom || !brevoFrom.includes('@')) {
+  if (!brevoFrom || !isValidEmailAddress(brevoFrom)) {
     res.status(400).json({ error: 'Please enter the verified sender Gmail/email from your Brevo account.' });
+    return;
+  }
+
+  const rawOtpRecipient = typeof req.body.otpRecipientEmail === 'string'
+    ? sanitizeString(req.body.otpRecipientEmail, 160).toLowerCase()
+    : undefined;
+  if (rawOtpRecipient !== undefined && rawOtpRecipient !== '' && !isValidEmailAddress(rawOtpRecipient)) {
+    res.status(400).json({ error: 'Please enter a valid OTP receiving Gmail address.' });
     return;
   }
 
@@ -2178,13 +2313,23 @@ app.put('/api/admin/auth/brevo-config', requireAdmin, async (req, res) => {
     return;
   }
 
-  db.prepare(
-    `UPDATE admin_config SET brevo_api_key_enc = ?, brevo_from = ?, updated_at = datetime('now') WHERE id = 1`
-  ).run(finalKeyEnc, brevoFrom);
+  if (rawOtpRecipient !== undefined) {
+    db.prepare(
+      `UPDATE admin_config SET brevo_api_key_enc = ?, brevo_from = ?, otp_recipient_email = ?, updated_at = datetime('now') WHERE id = 1`
+    ).run(finalKeyEnc, brevoFrom, rawOtpRecipient);
+    if (rawOtpRecipient) {
+      db.prepare(`DELETE FROM blocked_gmails WHERE lower(email) = ?`).run(rawOtpRecipient);
+    }
+  } else {
+    db.prepare(
+      `UPDATE admin_config SET brevo_api_key_enc = ?, brevo_from = ?, updated_at = datetime('now') WHERE id = 1`
+    ).run(finalKeyEnc, brevoFrom);
+  }
   checkpointDatabase('PASSIVE');
-  await syncDatabaseToCloudNow(db, DB_PATH);
+  const cloudSynced = await syncDatabaseToCloudNow(db, DB_PATH);
 
-  res.json({ success: true, emailConfig: getEmailConfigStatus() });
+  const securitySummary = buildAdminSecuritySummaryPayload();
+  res.json({ success: true, cloudSynced, emailConfig: securitySummary.emailConfig, securitySummary });
 });
 
 app.put('/api/admin/auth/email-config', requireAdmin, async (req, res) => {
@@ -2204,7 +2349,7 @@ app.put('/api/admin/auth/email-config', requireAdmin, async (req, res) => {
     return;
   }
 
-  if (!smtpUser || !smtpUser.includes('@')) {
+  if (!smtpUser || !isValidEmailAddress(smtpUser)) {
     res.status(400).json({ error: 'Please enter a valid sender Gmail / email address.' });
     return;
   }
@@ -2227,9 +2372,41 @@ app.put('/api/admin/auth/email-config', requireAdmin, async (req, res) => {
     `UPDATE admin_config SET smtp_host = ?, smtp_port = ?, smtp_user = ?, smtp_pass_enc = ?, smtp_from = ?, updated_at = datetime('now') WHERE id = 1`
   ).run(smtpHost, smtpPort, smtpUser, finalPassEnc, smtpFrom);
   checkpointDatabase('PASSIVE');
-  await syncDatabaseToCloudNow(db, DB_PATH);
+  const cloudSynced = await syncDatabaseToCloudNow(db, DB_PATH);
 
-  res.json({ success: true, emailConfig: getEmailConfigStatus() });
+  const securitySummary = buildAdminSecuritySummaryPayload();
+  res.json({ success: true, cloudSynced, emailConfig: securitySummary.emailConfig, securitySummary });
+});
+
+app.put('/api/admin/auth/otp-recipient', requireAdmin, async (req, res) => {
+  const currentPasscode = typeof req.body.currentPasscode === 'string' ? req.body.currentPasscode : '';
+  const otpRecipientEmail = sanitizeString(req.body.otpRecipientEmail, 160).toLowerCase();
+
+  const row = db
+    .prepare(`SELECT admin_password_hash FROM admin_config WHERE id = 1`)
+    .get() as { admin_password_hash: string } | undefined;
+
+  if (!row || !verifyAdminPasswordValue(currentPasscode, row.admin_password_hash)) {
+    res.status(401).json({ error: 'Current administrator password is incorrect.' });
+    return;
+  }
+
+  if (otpRecipientEmail && !isValidEmailAddress(otpRecipientEmail)) {
+    res.status(400).json({ error: 'Please enter a valid OTP receiving Gmail address (or leave blank to use login Gmail).' });
+    return;
+  }
+
+  db.prepare(
+    `UPDATE admin_config SET otp_recipient_email = ?, updated_at = datetime('now') WHERE id = 1`
+  ).run(otpRecipientEmail);
+  if (otpRecipientEmail) {
+    db.prepare(`DELETE FROM blocked_gmails WHERE lower(email) = ?`).run(otpRecipientEmail);
+  }
+  checkpointDatabase('PASSIVE');
+  const cloudSynced = await syncDatabaseToCloudNow(db, DB_PATH);
+
+  const securitySummary = buildAdminSecuritySummaryPayload();
+  res.json({ success: true, cloudSynced, otpRecipientEmail, securitySummary });
 });
 
 app.post('/api/admin/auth/email-config/test', requireAdmin, async (req, res) => {
@@ -2287,16 +2464,22 @@ app.put('/api/admin/auth/credentials', requireAdmin, async (req, res) => {
     ? req.body.newPassword
     : '';
   const newGmail = sanitizeString(req.body.newGmail, 160).toLowerCase();
+  const hasOtpRecipientField = Object.prototype.hasOwnProperty.call(req.body || {}, 'otpRecipientEmail') && req.body.updateOtpRecipient === true;
+  const otpRecipientEmail = hasOtpRecipientField
+    ? sanitizeString(req.body.otpRecipientEmail, 160).toLowerCase()
+    : '';
 
   const row = db
     .prepare(
-      `SELECT admin_username, admin_password_hash, admin_email_hash, brevo_api_key_enc, smtp_pass_enc FROM admin_config WHERE id = 1`
+      `SELECT admin_username, admin_password_hash, admin_email_hash, COALESCE(admin_login_email_masked, '') AS admin_login_email_masked, COALESCE(otp_recipient_email, '') AS otp_recipient_email, brevo_api_key_enc, smtp_pass_enc FROM admin_config WHERE id = 1`
     )
     .get() as
     | {
         admin_username: string;
         admin_password_hash: string;
         admin_email_hash: string;
+        admin_login_email_masked?: string;
+        otp_recipient_email?: string;
         brevo_api_key_enc?: string;
         smtp_pass_enc?: string;
       }
@@ -2310,14 +2493,20 @@ app.put('/api/admin/auth/credentials', requireAdmin, async (req, res) => {
     res.status(400).json({ error: 'New password must be at least 6 characters.' });
     return;
   }
-  if (newGmail && !newGmail.includes('@')) {
+  if (newGmail && !isValidEmailAddress(newGmail)) {
     res.status(400).json({ error: 'Please enter a valid Gmail address.' });
+    return;
+  }
+  if (hasOtpRecipientField && otpRecipientEmail && !isValidEmailAddress(otpRecipientEmail)) {
+    res.status(400).json({ error: 'Please enter a valid OTP receiving Gmail address.' });
     return;
   }
 
   const finalUsername = newUsername || row.admin_username;
   const finalPassHash = newPassword ? hashPassword(newPassword) : row.admin_password_hash;
   const finalEmailHash = newGmail ? hashPassword(newGmail) : row.admin_email_hash;
+  const finalMaskedEmail = newGmail ? maskEmailHint(newGmail) : (row.admin_login_email_masked || '');
+  const finalOtpRecipient = hasOtpRecipientField ? otpRecipientEmail : (row.otp_recipient_email || '');
 
   let nextBrevoKeyEnc = row.brevo_api_key_enc || '';
   let nextSmtpPassEnc = row.smtp_pass_enc || '';
@@ -2333,12 +2522,50 @@ app.put('/api/admin/auth/credentials', requireAdmin, async (req, res) => {
   }
 
   db.prepare(
-    `UPDATE admin_config SET admin_username = ?, admin_password_hash = ?, admin_email_hash = ?, brevo_api_key_enc = ?, smtp_pass_enc = ?, gmail_v2_migrated = 1, updated_at = datetime('now') WHERE id = 1`
-  ).run(finalUsername, finalPassHash, finalEmailHash, nextBrevoKeyEnc, nextSmtpPassEnc);
-  checkpointDatabase('PASSIVE');
-  await syncDatabaseToCloudNow(db, DB_PATH);
+    `UPDATE admin_config
+     SET admin_username = ?,
+         admin_password_hash = ?,
+         admin_email_hash = ?,
+         admin_login_email_masked = ?,
+         otp_recipient_email = ?,
+         brevo_api_key_enc = ?,
+         smtp_pass_enc = ?,
+         gmail_v2_migrated = 1,
+         gmail_v4_ronju_migrated = 1,
+         gmail_v5_robiul_migrated = 1,
+         gmail_v6_ronivv290_migrated = 1,
+         otp_paused_v1_migrated = 1,
+         otp_3step_v2_migrated = 1,
+         otp_3step_v3_migrated = 1,
+         updated_at = datetime('now')
+     WHERE id = 1`
+  ).run(finalUsername, finalPassHash, finalEmailHash, finalMaskedEmail, finalOtpRecipient, nextBrevoKeyEnc, nextSmtpPassEnc);
 
-  res.json({ success: true, username: finalUsername });
+  // Never let the owner's newly saved login or OTP Gmail remain blocked
+  if (newGmail) {
+    db.prepare(`DELETE FROM blocked_gmails WHERE lower(email) = ?`).run(newGmail);
+  }
+  if (finalOtpRecipient) {
+    db.prepare(`DELETE FROM blocked_gmails WHERE lower(email) = ?`).run(finalOtpRecipient);
+  }
+
+  checkpointDatabase('PASSIVE');
+  const cloudSynced = await syncDatabaseToCloudNow(db, DB_PATH);
+  invalidateStoreCache();
+
+  // Refresh admin session cookie & token so the updated session continues seamlessly
+  const freshToken = signToken({ userId: 0, email: 'admin@shopnexa.global', role: 'admin' }, ADMIN_SESSION_TTL_SECONDS);
+  setAdminSessionCookie(req, res, freshToken);
+  const securitySummary = buildAdminSecuritySummaryPayload();
+
+  res.json({
+    success: true,
+    cloudSynced,
+    token: freshToken,
+    username: finalUsername,
+    envPasscodeActive: securitySummary.hasEnvAdminPasscode,
+    securitySummary,
+  });
 });
 
 // ---------- CUSTOMER ADDRESSES ----------
@@ -5682,7 +5909,7 @@ app.post('/api/admin/payments/verify-trx', requireAdmin, async (req, res) => {
 });
 
 // Admin Website Settings & Backup
-app.put('/api/admin/settings', requireAdmin, (req, res) => {
+app.put('/api/admin/settings', requireAdmin, async (req, res) => {
   const b = req.body || {};
   const urlFields = [
     'facebook_url',
@@ -5703,7 +5930,8 @@ app.put('/api/admin/settings', requireAdmin, (req, res) => {
   const saved = saveSiteSettings(b);
   checkpointDatabase('PASSIVE');
   invalidateStoreCache();
-  res.json({ ...saved, telegram_configured: isTelegramConfigured() });
+  const cloudSynced = await syncDatabaseToCloudNow(db, DB_PATH);
+  res.json({ ...saved, telegram_configured: isTelegramConfigured(), cloud_synced: cloudSynced });
 });
 
 app.post('/api/admin/upload-apk', requireAdmin, (req, res) => {

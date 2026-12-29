@@ -11,7 +11,18 @@ function syncRootDropInUpdates(): void {
     const rootEntries = fs.readdirSync(rootDir);
     const rules: Array<{ pattern: RegExp; targetRel: string }> = [
       { pattern: /^AdminProductEditor(?:\s*\((\d+)\))?\.tsx$/i, targetRel: 'src/components/AdminProductEditor.tsx' },
+      { pattern: /^ProductDetailView(?:\s*\((\d+)\))?\.tsx$/i, targetRel: 'src/components/ProductDetailView.tsx' },
+      { pattern: /^CustomerAccountView(?:\s*\((\d+)\))?\.tsx$/i, targetRel: 'src/components/CustomerAccountView.tsx' },
+      { pattern: /^AdminDashboard(?:\s*\((\d+)\))?\.tsx$/i, targetRel: 'src/components/AdminDashboard.tsx' },
+      { pattern: /^mailer(?:\s*\((\d+)\))?\.ts$/i, targetRel: 'server/mailer.ts' },
       { pattern: /^productAi(?:\s*\((\d+)\))?\.ts$/i, targetRel: 'server/productAi.ts' },
+      { pattern: /^pwa-512x512(?:\s*\((\d+)\))?\.png$/i, targetRel: 'public/pwa-512x512.png' },
+      { pattern: /^pwa-maskable-512x512(?:\s*\((\d+)\))?\.png$/i, targetRel: 'public/pwa-maskable-512x512.png' },
+      { pattern: /^pwa-192x192(?:\s*\((\d+)\))?\.png$/i, targetRel: 'public/pwa-192x192.png' },
+      { pattern: /^apple-touch-icon(?:\s*\((\d+)\))?\.png$/i, targetRel: 'public/apple-touch-icon.png' },
+      { pattern: /^favicon-96x96(?:\s*\((\d+)\))?\.png$/i, targetRel: 'public/favicon-96x96.png' },
+      { pattern: /^favicon-48x48(?:\s*\((\d+)\))?\.png$/i, targetRel: 'public/favicon-48x48.png' },
+      { pattern: /^favicon(?:\s*\((\d+)\))?\.ico$/i, targetRel: 'public/favicon.ico' },
     ];
 
     for (const rule of rules) {
@@ -60,8 +71,8 @@ export default defineConfig(() => {
           name: 'SHOPNEXA MERIDIAN STORE – THE FUTURE OF SHOPPING',
           short_name: 'SHOPNEXA MERIDIAN',
           description: 'SHOP • DISCOVER • ENJOY — Direct luxury shopping & global marketplace.',
-          theme_color: '#162544',
-          background_color: '#132441',
+          theme_color: '#182948',
+          background_color: '#182948',
           display: 'standalone',
           orientation: 'portrait-primary',
           categories: ['shopping', 'business'],
