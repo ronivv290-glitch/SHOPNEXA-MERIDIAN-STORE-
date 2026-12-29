@@ -10,12 +10,12 @@ function syncRootDropInUpdates(): void {
     const rootDir = __dirname;
     const rootEntries = fs.readdirSync(rootDir);
     const rules: Array<{ pattern: RegExp; targetRel: string }> = [
-      { pattern: /^AdminProductEditor(?:\s*\((\d+)\))?\.tsx$/i, targetRel: 'src/components/AdminProductEditor.tsx' },
-      { pattern: /^ProductDetailView(?:\s*\((\d+)\))?\.tsx$/i, targetRel: 'src/components/ProductDetailView.tsx' },
-      { pattern: /^CustomerAccountView(?:\s*\((\d+)\))?\.tsx$/i, targetRel: 'src/components/CustomerAccountView.tsx' },
-      { pattern: /^AdminDashboard(?:\s*\((\d+)\))?\.tsx$/i, targetRel: 'src/components/AdminDashboard.tsx' },
-      { pattern: /^mailer(?:\s*\((\d+)\))?\.ts$/i, targetRel: 'server/mailer.ts' },
-      { pattern: /^productAi(?:\s*\((\d+)\))?\.ts$/i, targetRel: 'server/productAi.ts' },
+      { pattern: /^AdminProductEditor(?:\s*\((\d+)\))?\.tsx(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'src/components/AdminProductEditor.tsx' },
+      { pattern: /^ProductDetailView(?:\s*\((\d+)\))?\.tsx(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'src/components/ProductDetailView.tsx' },
+      { pattern: /^CustomerAccountView(?:\s*\((\d+)\))?\.tsx(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'src/components/CustomerAccountView.tsx' },
+      { pattern: /^AdminDashboard(?:\s*\((\d+)\))?\.tsx(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'src/components/AdminDashboard.tsx' },
+      { pattern: /^mailer(?:\s*\((\d+)\))?\.ts(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'server/mailer.ts' },
+      { pattern: /^productAi(?:\s*\((\d+)\))?\.ts(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'server/productAi.ts' },
       { pattern: /^pwa-512x512(?:\s*\((\d+)\))?\.png$/i, targetRel: 'public/pwa-512x512.png' },
       { pattern: /^pwa-maskable-512x512(?:\s*\((\d+)\))?\.png$/i, targetRel: 'public/pwa-maskable-512x512.png' },
       { pattern: /^pwa-192x192(?:\s*\((\d+)\))?\.png$/i, targetRel: 'public/pwa-192x192.png' },
@@ -34,7 +34,7 @@ function syncRootDropInUpdates(): void {
         try {
           const st = fs.statSync(full);
           if (!st.isFile() || st.size <= 0) continue;
-          matches.push({ file: full, num: m[1] ? Number(m[1]) : 0, mtimeMs: st.mtimeMs });
+          matches.push({ file: full, num: m[1] ? Number(m[1]) : (m[2] ? Number(m[2]) : 0), mtimeMs: st.mtimeMs });
         } catch {
           // ignore unreadable entry
         }
