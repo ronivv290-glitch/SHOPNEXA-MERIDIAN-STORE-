@@ -612,7 +612,8 @@ export function CheckoutView() {
 
   if (lastCompletedOrder && cart.length === 0) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-12 space-y-8 text-zinc-800">
+      <div className="w-full bg-white text-zinc-900 min-h-[70vh]">
+        <div className="max-w-3xl mx-auto px-4 py-12 space-y-8 text-zinc-800">
         <div className="border border-[#11245C]/45 bg-white text-zinc-900 p-8 space-y-4">
           <div className="flex items-center gap-3 text-[#11245C]">
             <CheckCircle2 className="w-7 h-7" />
@@ -719,7 +720,7 @@ export function CheckoutView() {
             </div>
           </div>
 
-          <div className="bg-[#F5F7FA] text-zinc-800 border border-[#11245C]/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="bg-white text-zinc-800 border border-[#11245C]/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <p className="text-[11px] font-semibold tracking-[0.18em] text-[#11245C]">
                 {tr(language, 'BUYER EXCLUSIVE ACCESS', 'ক্রেতা অ্যাপ')}
@@ -758,36 +759,40 @@ export function CheckoutView() {
             </button>
           </div>
         </div>
+        </div>
       </div>
     );
   }
 
   if (cart.length === 0) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-4 text-zinc-800">
-        <h1 className="font-display text-3xl font-semibold text-zinc-900">
-          {tr(language, 'Direct Checkout', 'সরাসরি চেকআউট')}
-        </h1>
-        <p className="text-sm text-zinc-500">
-          {tr(language, 'Your cart has no direct-selling items to check out.', 'চেকআউট করার জন্য আপনার কার্টে কোনো পণ্য নেই।')}
-        </p>
-        <button
-          type="button"
-          onClick={() => navigate({ page: 'shop', filter: 'own' })}
-          className="px-6 py-3 bg-[#11245C] hover:bg-[#0B1A44] text-white text-xs font-semibold transition-colors"
-        >
-          {tr(language, 'Browse Own Products', 'সকল পণ্য দেখুন')}
-        </button>
+      <div className="w-full bg-white text-zinc-900 min-h-[70vh]">
+        <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-4 text-zinc-800">
+          <h1 className="font-display text-3xl font-semibold text-zinc-900">
+            {tr(language, 'Direct Checkout', 'সরাসরি চেকআউট')}
+          </h1>
+          <p className="text-sm text-zinc-500">
+            {tr(language, 'Your cart has no direct-selling items to check out.', 'চেকআউট করার জন্য আপনার কার্টে কোনো পণ্য নেই।')}
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate({ page: 'shop', filter: 'own' })}
+            className="px-6 py-3 bg-[#11245C] hover:bg-[#0B1A44] text-white text-xs font-semibold transition-colors"
+          >
+            {tr(language, 'Browse Own Products', 'সকল পণ্য দেখুন')}
+          </button>
+        </div>
       </div>
     );
   }
 
   const selectedGatewayMeta = availableGateways.find((g) => g.gateway === paymentMethod);
   const inputCls =
-    'w-full bg-[#F5F7FA] border border-zinc-300 px-3 py-2.5 text-zinc-900 placeholder:text-zinc-400 focus:border-[#11245C] focus:outline-none';
+    'w-full bg-white border border-zinc-300 px-3 py-2.5 text-zinc-900 placeholder:text-zinc-400 focus:border-[#11245C] focus:outline-none';
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 text-zinc-800">
+    <div className="w-full bg-white text-zinc-900 min-h-[75vh]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 text-zinc-800">
       <div className="border-b border-zinc-200 pb-6 mb-8 space-y-4">
         <div>
           <p className="text-xs font-semibold tracking-[0.18em] text-[#11245C]">
@@ -798,7 +803,7 @@ export function CheckoutView() {
           </h1>
         </div>
         {draftExpiresAt > 0 && draftRemainingMs > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#11245C]/20 bg-[#F5F7FA] px-4 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#11245C]/20 bg-white px-4 py-2.5 text-xs">
             <div className="flex items-center gap-2 text-[#11245C]">
               <Clock className="w-4 h-4 shrink-0" />
               <span>
@@ -874,7 +879,7 @@ export function CheckoutView() {
                 <button
                   type="button"
                   onClick={() => setShowOptionalRegisterBox(false)}
-                  className="px-4 py-2 rounded-lg border border-zinc-300 bg-zinc-50 hover:bg-zinc-100 text-zinc-800 text-xs font-semibold transition-colors"
+                  className="px-4 py-2 rounded-lg border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-800 text-xs font-semibold transition-colors"
                 >
                   {tr(language, 'Continue as Guest', 'গেস্ট হিসেবে কিনুন')}
                 </button>
@@ -905,8 +910,8 @@ export function CheckoutView() {
                     }}
                     className={`p-3 border text-left text-xs transition-colors ${
                       address.id === sa.id
-                        ? 'border-[#11245C] bg-[#F5F7FA] text-zinc-900'
-                        : 'border-zinc-200 bg-[#F5F7FA] text-zinc-600 hover:border-[#11245C]'
+                        ? 'border-[#11245C] bg-white text-zinc-900 ring-1 ring-[#11245C]'
+                        : 'border-zinc-200 bg-white text-zinc-600 hover:border-[#11245C]'
                     }`}
                   >
                     <p className="font-semibold text-zinc-900">
@@ -976,11 +981,11 @@ export function CheckoutView() {
               <h2 className="text-sm font-semibold text-[#11245C] uppercase tracking-wider">
                 {tr(language, '2. Bangladesh Detailed Delivery Address', '২. বাংলাদেশের বিস্তারিত ডেলিভারি ঠিকানা')}
               </h2>
-              <span className="border border-[#11245C]/30 px-3 py-1 text-xs font-semibold bg-[#F5F7FA] text-[#11245C]">
+              <span className="border border-[#11245C]/30 px-3 py-1 text-xs font-semibold bg-white text-[#11245C]">
                 {tr(language, 'Bangladesh Only (Own Products)', 'শুধু বাংলাদেশ (নিজস্ব পণ্য)')}
               </span>
             </div>
-            <p className="text-[11px] text-zinc-600 bg-blue-50/70 border border-blue-200 px-3 py-2 rounded">
+            <p className="text-[11px] text-zinc-600 bg-white border border-zinc-200 px-3 py-2 rounded">
               {tr(
                 language,
                 'Our own products ship within Bangladesh only. For worldwide delivery, please browse our Trusted Partner products.',
@@ -1020,7 +1025,7 @@ export function CheckoutView() {
                 return (
                   <div className="space-y-4">
                     {/* Top 4 Mandatory Cascading Dropdowns */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs p-3.5 rounded-lg bg-[#F5F7FA] border border-[#11245C]/15">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs p-3.5 rounded-lg bg-white border border-[#11245C]/20">
                       <div>
                         <label className="block font-semibold text-[#11245C] mb-1">
                           {tr(language, 'Country *', 'দেশ *')}
@@ -1475,7 +1480,7 @@ export function CheckoutView() {
                   className={`p-3.5 border text-left text-xs transition-colors ${
                     paymentMethod === gw.gateway
                       ? 'border-[#11245C] bg-[#11245C] text-white'
-                      : 'border-zinc-300 bg-[#F5F7FA] text-zinc-800 hover:border-[#11245C]'
+                      : 'border-zinc-300 bg-white text-zinc-800 hover:border-[#11245C]'
                   }`}
                 >
                   <p className="font-semibold">{translatePaymentGatewayName(gw.gateway, gw.display_name, language)}</p>
@@ -1489,7 +1494,7 @@ export function CheckoutView() {
             </div>
 
             {selectedGatewayMeta && (
-              <div className="bg-[#F5F7FA] border border-zinc-200 p-4 space-y-3 text-xs">
+              <div className="bg-white border border-zinc-200 p-4 space-y-3 text-xs">
                 <p className="text-zinc-600 leading-relaxed">
                   {translatePaymentInstructions(
                     selectedGatewayMeta.gateway,
@@ -1657,13 +1662,13 @@ export function CheckoutView() {
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value)}
                   placeholder={tr(language, 'Coupon code', 'কুপন কোড লিখুন')}
-                  className="w-full bg-[#F5F7FA] border border-zinc-300 text-zinc-900 placeholder:text-zinc-400 pl-8 pr-3 py-2 text-xs focus:border-[#11245C] focus:outline-none"
+                  className="w-full bg-white border border-zinc-300 text-zinc-900 placeholder:text-zinc-400 pl-8 pr-3 py-2 text-xs focus:border-[#11245C] focus:outline-none"
                 />
               </div>
               <button
                 type="button"
                 onClick={(e) => void handleApplyCoupon(e)}
-                className="px-4 py-2 bg-[#F5F7FA] border border-zinc-300 hover:border-[#11245C] text-zinc-900 text-xs font-semibold transition-colors"
+                className="px-4 py-2 bg-white border border-zinc-300 hover:border-[#11245C] text-zinc-900 text-xs font-semibold transition-colors"
               >
                 {tr(language, 'Apply', 'প্রয়োগ করুন')}
               </button>
@@ -1720,6 +1725,7 @@ export function CheckoutView() {
           </div>
         </div>
       </form>
+      </div>
     </div>
   );
 }
