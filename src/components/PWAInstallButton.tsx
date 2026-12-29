@@ -61,20 +61,13 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   const apkUrl = settings?.android_apk_url?.trim() || '';
 
   const handleClick = async () => {
-    if (isInstalled) {
-      setShowGuide(true);
-      return;
-    }
-    if (isInstallable) {
-      const accepted = await install();
-      if (accepted) return;
-    }
-    if (isInsideIframe && typeof window !== 'undefined') {
-      // Open direct standalone install URL so Chrome on the phone triggers native Home Screen install
-      window.open(targetInstallUrl, '_blank', 'noopener,noreferrer');
-    }
-    setActiveTab(defaultTab || platform);
-    setShowGuide(true);
+    const apkTarget = settings?.android_apk_url?.trim() || '/shopnexa-order-story.mp4';
+    const link = document.createElement('a');
+    link.href = apkTarget;
+    link.download = 'SHOPNEXA-MERIDIAN-STORE-APP.apk';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   const buttonClass =

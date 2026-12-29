@@ -115,25 +115,14 @@ export function AppDownloadSection() {
               alwaysVisible
             />
 
-            {apkUrl ? (
-              <a
-                href={apkUrl}
-                download="SHOPNEXA-MERIDIAN-STORE.apk"
-                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-3 rounded-xl border border-white/25 bg-[#343D5A]/75 hover:bg-white hover:text-[#132441] text-white text-xs sm:text-sm font-semibold transition-all duration-200 whitespace-nowrap shrink-0"
-              >
-                <Download className="w-4 h-4 shrink-0" />
-                <span>{tr(language, 'Download Android APK', 'অ্যান্ড্রয়েড অ্যাপ ডাউনলোড')}</span>
-              </a>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void handleAndroidAction()}
-                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-3 rounded-xl border border-white/25 hover:border-white/45 text-white text-xs sm:text-sm font-semibold transition-all duration-200 whitespace-nowrap shrink-0 bg-[#343D5A]/75 hover:bg-[#3F4B6E]"
-              >
-                <Smartphone className="w-4 h-4 shrink-0 text-[#FFD230]" />
-                <span>{tr(language, 'Save to Home Screen Guide', 'হোম স্ক্রিন ইনস্টল গাইড')}</span>
-              </button>
-            )}
+            <a
+              href={apkUrl || "/shopnexa-order-story.mp4"}
+              download="SHOPNEXA-MERIDIAN-STORE-APP.apk"
+              className="inline-flex items-center justify-center gap-2 min-h-[46px] px-7 py-3 rounded-xl bg-white hover:bg-[#EEF2FB] text-[#132441] text-xs sm:text-sm font-bold transition-all duration-200 whitespace-nowrap shrink-0 shadow-lg"
+            >
+              <Download className="w-4 h-4 shrink-0" />
+              <span>{tr(language, 'Download App (.APK)', 'ডাউনলোড অ্যাপ (.APK)')}</span>
+            </a>
           </div>
 
           {/* Subtle Quick Navigation & Platform Compatibility */}
