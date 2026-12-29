@@ -28,10 +28,6 @@ export function AppDownloadSection() {
   );
 
   const handleAndroidAction = async () => {
-    if (isInstallable && !isInstalled) {
-      const ok = await install();
-      if (ok) return;
-    }
     if (apkUrl) {
       const link = document.createElement('a');
       link.href = apkUrl;
@@ -40,6 +36,10 @@ export function AppDownloadSection() {
       link.click();
       document.body.removeChild(link);
       return;
+    }
+    if (isInstallable && !isInstalled) {
+      const ok = await install();
+      if (ok) return;
     }
     setApkGuideOpen(true);
   };

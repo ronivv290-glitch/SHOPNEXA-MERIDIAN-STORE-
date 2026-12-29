@@ -61,13 +61,21 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   const apkUrl = settings?.android_apk_url?.trim() || '';
 
   const handleClick = async () => {
-    const apkTarget = settings?.android_apk_url?.trim() || '/shopnexa-order-story.mp4';
-    const link = document.createElement('a');
-    link.href = apkTarget;
-    link.download = 'SHOPNEXA-MERIDIAN-STORE-APP.apk';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const apkTarget = settings?.android_apk_url?.trim() || '';
+    if (apkTarget) {
+      const link = document.createElement('a');
+      link.href = apkTarget;
+      link.download = 'SHOPNEXA-MERIDIAN-STORE.apk';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return;
+    }
+    if (isInstallable) {
+      await install();
+    } else {
+      setShowGuide(true);
+    }
   };
 
   const buttonClass =
