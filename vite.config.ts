@@ -63,18 +63,28 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
+      {
+        name: 'sync-pwa-short-title',
+        transformIndexHtml(html: string): string {
+          return html.replace(
+            /(<meta\s+name="apple-mobile-web-app-title"\s+content=")[^"]*(")/i,
+            '$1SHOPNEXA$2',
+          );
+        },
+      },
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['favicon.ico', 'favicon-48x48.png', 'favicon-96x96.png', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png', 'shopnexa-bag-icon.png'],
+        includeAssets: [],
         manifest: {
           id: '/',
           name: 'SHOPNEXA MERIDIAN STORE – THE FUTURE OF SHOPPING',
-          short_name: 'SHOPNEXA MERIDIAN',
+          short_name: 'SHOPNEXA',
           description: 'SHOP • DISCOVER • ENJOY — Direct luxury shopping & global marketplace.',
           theme_color: '#182948',
           background_color: '#182948',
           display: 'standalone',
           orientation: 'portrait-primary',
+          prefer_related_applications: false,
           categories: ['shopping', 'business'],
           start_url: '/',
           scope: '/',
@@ -82,14 +92,14 @@ export default defineConfig(() => {
             {
               name: 'Admin Dashboard',
               short_name: 'Admin',
-              description: 'Open SHOPNEXA MERIDIAN STORE Admin Console',
+              description: 'Open SHOPNEXA Admin Console',
               url: '/?page=admin',
               icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
             },
             {
               name: 'Shop All Products',
               short_name: 'Shop',
-              description: 'Browse full SHOPNEXA MERIDIAN STORE catalog',
+              description: 'Browse full SHOPNEXA catalog',
               url: '/?page=shop',
               icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
             },
@@ -127,6 +137,12 @@ export default defineConfig(() => {
           clientsClaim: true,
           skipWaiting: true,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globIgnores: [
+            '**/assets/aistudio/**',
+            '**/Screenshot_*',
+            '**/download/**',
+            '**/shopnexa-one-upload*',
+          ],
           navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /^\/robots\.txt$/, /^\/sitemap\.xml$/, /^\/health$/, /^\/google[a-z0-9]+\.html$/i],
           runtimeCaching: [
             {
