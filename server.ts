@@ -6849,17 +6849,7 @@ async function startServer(): Promise<void> {
 
     const cachedIndexPayload = cachedIndexHtml ? buildCachedPayload(cachedIndexHtml) : null;
 
-    // Serve root /sw.js with Monetag Multitag verification snippet prepended while preserving VitePWA Workbox SW.
-    const MONETAG_SW_HEADER = [
-      'self.options = {',
-      '    "domain": "5gvci.com",',
-      '    "zoneId": 12584226',
-      '}',
-      'self.lary = ""',
-      "try { importScripts('https://5gvci.com/act/files/service-worker.min.js?r=sw'); } catch (e) {}",
-      '',
-    ].join('\n');
-
+    // Serve clean VitePWA Workbox /sw.js without third-party scripts for fast, reliable WebAPK installation.
     app.get('/sw.js', (_req, res) => {
       const swPath = path.join(distDir, 'sw.js');
       let existingSw = '';
@@ -6870,12 +6860,21 @@ async function startServer(): Promise<void> {
       } catch {
         existingSw = '';
       }
-      const body = existingSw.includes('5gvci.com/act/files/service-worker.min.js')
-        ? existingSw
-        : `${MONETAG_SW_HEADER}\n${existingSw}`;
       res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
       res.setHeader('Cache-Control', 'no-cache, must-revalidate');
-      res.send(body);
+      res.setHeader('Service-Worker-Allowed', '/');
+      res.send(existingSw);
+    });
+
+    app.get('/manifest.webmanifest', (_req, res, next) => {
+      const manifestPath = path.join(distDir, 'manifest.webmanifest');
+      if (!fs.existsSync(manifestPath)) {
+        next();
+        return;
+      }
+      res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      res.sendFile(manifestPath);
     });
 
     app.use(
