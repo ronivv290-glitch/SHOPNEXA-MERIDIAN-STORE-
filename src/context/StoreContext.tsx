@@ -14,6 +14,7 @@ import {
   SupportedTranslationLang,
 } from '../types.ts';
 import type { LanguageCode } from '../i18n.ts';
+import { detectClientLocale } from '../localeDetection.ts';
 
 export type AppRoute =
   | { page: 'home'; section?: string }
@@ -247,7 +248,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       return 'en';
     }
   });
-  const [detectedCountry, setDetectedCountry] = useState('BD');
+  const [detectedCountry, setDetectedCountry] = useState<string>(() => {
+  try {
+    return detectClientLocale().countryCode || 'US';
+  } catch {
+    return 'US';
+  }
+});
   const [route, setRoute] = useState<AppRoute>(() => parseRouteFromUrl());
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [adminToken, setAdminToken] = useState<string | null>(() => {
