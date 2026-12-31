@@ -190,7 +190,7 @@ export function registerProductManagerRoutes(app: Express, options: ProductManag
       const createdProduct = getProductById(newId);
       invalidateStoreCache({ productId: newId, clearSitemap: true });
       checkpointDatabase();
-      scheduleCloudSync();
+      scheduleCloudSync(db, DB_PATH);
 
       res.json({
         success: true,
@@ -230,14 +230,24 @@ export function registerProductManagerRoutes(app: Express, options: ProductManag
 
       for (const file of files) {
         if (!file.mimetype.startsWith('image/')) continue;
-        const ext = MIME_TO_EXT[file.mimetype] || '.jpg';
+        const b = file.buffer;
+        const realMime =
+          b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47
+            ? 'image/png'
+            : b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff
+            ? 'image/jpeg'
+            : b.length >= 12 && b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP'
+            ? 'image/webp'
+            : file.mimetype;
+        const ext = MIME_TO_EXT[realMime] || MIME_TO_EXT[file.mimetype] || '.jpg';
         const filename = `prod_ai_${Date.now()}_${crypto.randomBytes(4).toString('hex')}${ext}`;
         const filePath = path.join(UPLOADS_DIR, filename);
-        fs.writeFileSync(filePath, file.buffer);
+        fs.writeFileSync(filePath, b);
+        await saveCloudMedia(filename, filePath, realMime);
         const publicUrl = `/uploads/${filename}`;
         savedUrls.push(publicUrl);
         if (visionDataUrls.length < MAX_AI_PHOTOS) {
-          visionDataUrls.push(`data:${file.mimetype};base64,${file.buffer.toString('base64')}`);
+          visionDataUrls.push(`data:${realMime};base64,${b.toString('base64')}`);
         }
       }
 
@@ -285,6 +295,7 @@ export function registerProductManagerRoutes(app: Express, options: ProductManag
         createdProduct = getProductById(newId);
         invalidateStoreCache({ productId: newId, clearSitemap: true });
         checkpointDatabase();
+        scheduleCloudSync(db, DB_PATH);
       } catch {
         // non-fatal when DB is mocked in memory
       }

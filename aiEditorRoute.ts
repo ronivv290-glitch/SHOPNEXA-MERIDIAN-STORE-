@@ -63,7 +63,7 @@ async function getTypeScriptModule(): Promise<typeof import('typescript') | null
   } catch {
     cachedTsModule = null;
   }
-  return cachedTsModule;
+  return cachedTsModule ?? null;
 }
 
 const DEFAULT_GITHUB_REPO = 'ronivv290-glitch/SHOPNEXA-MERIDIAN-STORE-';
@@ -1040,7 +1040,7 @@ async function smartPickFilesWithAi(
       },
     }));
 
-    const parsed = extractJsonObject<{ files?: string[] }>(res.text || '') || {};
+    const parsed = extractJsonObject<{ files?: string[] }>(res.response.text || '') || {};
     const allowed = new Set(candidates);
     const merged: string[] = [];
     for (const f of Array.isArray(parsed.files) ? parsed.files : []) {

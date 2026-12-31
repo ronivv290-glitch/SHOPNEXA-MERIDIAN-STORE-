@@ -917,7 +917,7 @@ function scheduleProductTranslationsAndCloudSync(pid: number): void {
         try {
           await syncDatabaseToCloudNow(db, DB_PATH);
         } catch {
-          scheduleCloudSync();
+          scheduleCloudSync(db, DB_PATH);
         }
       }
     })();
@@ -4926,7 +4926,7 @@ app.post('/api/admin/products', requireAdmin, async (req, res) => {
 
     checkpointDatabase('PASSIVE');
     invalidateStoreCache({ productId: created.id });
-    scheduleCloudSync();
+    scheduleCloudSync(db, DB_PATH);
     scheduleProductTranslationsAndCloudSync(created.id);
     const refreshedCreated = getProductById(created.id) || created;
     res.status(201).json({
@@ -5346,7 +5346,7 @@ app.put('/api/admin/products/:id', requireAdmin, async (req, res) => {
 
     checkpointDatabase('PASSIVE');
     invalidateStoreCache({ productId: updated.id });
-    scheduleCloudSync();
+    scheduleCloudSync(db, DB_PATH);
     scheduleProductTranslationsAndCloudSync(updated.id);
     const refreshedUpdated = getProductById(updated.id) || updated;
     res.json({
