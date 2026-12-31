@@ -791,7 +791,48 @@ app.get('/api/store/bootstrap', (req, res) => {
          ORDER BY c.sort_order ASC, c.id ASC`
       )
       .all();
-    const products = getAllProducts({ excludeDrafts: true });
+    const compactTr = (tr: any) =>
+      tr && typeof tr === 'object'
+        ? {
+            name: tr.name,
+            subcategory: tr.subcategory,
+            collection_tag: tr.collection_tag,
+            short_description: tr.short_description,
+            ...(Array.isArray(tr.color_names) && tr.color_names.length > 0 ? { color_names: tr.color_names } : {}),
+            ...(Array.isArray(tr.variation_names) && tr.variation_names.length > 0
+              ? { variation_names: tr.variation_names }
+              : {}),
+          }
+        : undefined;
+    const products = getAllProducts({ excludeDrafts: true }).map((p: any) => {
+      const compactTranslations: Record<string, any> = {};
+      if (p.translations && typeof p.translations === 'object') {
+        for (const [langKey, val] of Object.entries(p.translations)) {
+          const c = compactTr(val);
+          if (c) compactTranslations[langKey] = c;
+        }
+      }
+      const {
+        full_description: _fd,
+        highlights: _hl,
+        specs: _sp,
+        package_contents: _pc,
+        included_accessories: _ia,
+        shipping_info: _si,
+        return_policy: _rp,
+        bn_translation: rawBn,
+        translations: _tr,
+        ...cardFields
+      } = p;
+      const out: any = {
+        ...cardFields,
+        translations: compactTranslations,
+      };
+      if (!compactTranslations.bn && rawBn) {
+        out.bn_translation = compactTr(rawBn);
+      }
+      return out;
+    });
     const paymentSettings = (db.prepare(`SELECT * FROM payment_settings ORDER BY id ASC`).all() as any[]).map((p) => ({
       ...p,
       is_enabled: p.is_enabled === 1,
@@ -826,6 +867,7 @@ app.get('/api/store/bootstrap', (req, res) => {
       paymentSettings,
       shippingZones,
       reviews: approvedReviews,
+      exchangeRates: cachedRates,
     });
   }
 

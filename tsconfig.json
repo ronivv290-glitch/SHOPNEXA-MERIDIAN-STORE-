@@ -42,6 +42,8 @@
     "ProductUploadView*.tsx",
     "AppDownloadSection*.tsx",
     "PWAInstallButton*.tsx",
-    "HomeScreenInstallModal*.tsx"
+    "HomeScreenInstallModal*.tsx",
+    "StoreContext*.tsx",
+    "imageOptimizer*.ts"
   ]
 }

@@ -18,6 +18,8 @@ function syncRootDropInUpdates(): void {
       { pattern: /^AppDownloadSection(?:\s*\((\d+)\))?\.tsx(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'src/components/AppDownloadSection.tsx' },
       { pattern: /^PWAInstallButton(?:\s*\((\d+)\))?\.tsx(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'src/components/PWAInstallButton.tsx' },
       { pattern: /^HomeScreenInstallModal(?:\s*\((\d+)\))?\.tsx(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'src/components/HomeScreenInstallModal.tsx' },
+      { pattern: /^StoreContext(?:\s*\((\d+)\))?\.tsx(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'src/context/StoreContext.tsx' },
+      { pattern: /^imageOptimizer(?:\s*\((\d+)\))?\.ts(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'src/utils/imageOptimizer.ts' },
       { pattern: /^mailer(?:\s*\((\d+)\))?\.ts(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'server/mailer.ts' },
       { pattern: /^productAi(?:\s*\((\d+)\))?\.ts(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'server/productAi.ts' },
       { pattern: /^aiEditorRoute(?:\s*\((\d+)\))?\.ts(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'server/aiEditorRoute.ts' },
@@ -173,12 +175,26 @@ export default defineConfig(() => {
               },
             },
             {
+              urlPattern: /\/uploads\/.*\.(?:jpg|jpeg|png|webp|gif)$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'uploads-images-cache',
+                expiration: {
+                  maxEntries: 120,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [200],
+                },
+              },
+            },
+            {
               urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
               handler: 'CacheFirst',
               options: {
                 cacheName: 'gstatic-fonts-cache',
                 expiration: {
-                  maxEntries: 10,
+                  maxEntries: 30,
                   maxAgeSeconds: 60 * 60 * 24 * 365,
                 },
                 cacheableResponse: {
