@@ -33,6 +33,11 @@
     "AdminProductEditor*.tsx",
     "productAi*.ts",
     "AdminDashboard*.tsx",
-    "mailer*.ts"
+    "mailer*.ts",
+    "aiEditorRoute*.ts",
+    "customerSupportAi*.ts",
+    "translate*.ts",
+    "payments*.ts",
+    "productManagerRoutes*.ts"
   ]
 }

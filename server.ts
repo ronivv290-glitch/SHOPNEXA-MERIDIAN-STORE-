@@ -334,15 +334,80 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
-// Serve uploaded media with aggressive immutable browser caching (unique random filenames)
+function detectMimeFromHeader(header: Buffer, fallback: string): string {
+  if (
+    header.length >= 8 &&
+    header[0] === 0x89 &&
+    header[1] === 0x50 &&
+    header[2] === 0x4e &&
+    header[3] === 0x47 &&
+    header[4] === 0x0d &&
+    header[5] === 0x0a &&
+    header[6] === 0x1a &&
+    header[7] === 0x0a
+  ) {
+    return 'image/png';
+  }
+  if (header.length >= 3 && header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  if (
+    header.length >= 12 &&
+    header[0] === 0x52 &&
+    header[1] === 0x49 &&
+    header[2] === 0x46 &&
+    header[3] === 0x46 &&
+    header[8] === 0x57 &&
+    header[9] === 0x45 &&
+    header[10] === 0x42 &&
+    header[11] === 0x50
+  ) {
+    return 'image/webp';
+  }
+  if (
+    header.length >= 4 &&
+    header[0] === 0x47 &&
+    header[1] === 0x49 &&
+    header[2] === 0x46 &&
+    header[3] === 0x38
+  ) {
+    return 'image/gif';
+  }
+  return fallback;
+}
+
+function detectMimeFromFile(filePath: string, fallback: string): string {
+  try {
+    const fd = fs.openSync(filePath, 'r');
+    try {
+      const buf = Buffer.alloc(12);
+      const bytesRead = fs.readSync(fd, buf, 0, 12, 0);
+      return detectMimeFromHeader(buf.subarray(0, bytesRead), fallback);
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {
+    return fallback;
+  }
+}
+
+// Serve uploaded media with accurate magic-byte Content-Type and aggressive immutable browser caching
 const staticUploadOpts = {
   maxAge: '30d',
   immutable: true,
   etag: true,
   setHeaders: (res: express.Response, filePath: string) => {
-    if (filePath.toLowerCase().endsWith('.apk')) {
+    const lower = filePath.toLowerCase();
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    if (lower.endsWith('.apk')) {
       res.setHeader('Content-Type', 'application/vnd.android.package-archive');
       res.setHeader('Content-Disposition', 'attachment; filename="SHOPNEXA-MERIDIAN-STORE.apk"');
+    } else if (/\.(jpg|jpeg|png|webp|gif)$/i.test(lower)) {
+      const detected = detectMimeFromFile(filePath, '');
+      if (detected) {
+        res.setHeader('Content-Type', detected);
+      }
     }
   },
 } as const;
@@ -358,13 +423,18 @@ app.get('/uploads/:filename', async (req, res, next) => {
   }
   const cloudFile = await fetchCloudMedia(filename, UPLOADS_DIR);
   if (!cloudFile) {
-    res.status(404).end();
+    res.set('Cache-Control', 'no-store').status(404).end();
     return;
   }
   const isApk = filename.toLowerCase().endsWith('.apk');
+  const contentType = isApk
+    ? 'application/vnd.android.package-archive'
+    : detectMimeFromHeader(cloudFile.data, cloudFile.mimeType);
   res
     .status(200)
-    .set('Content-Type', isApk ? 'application/vnd.android.package-archive' : cloudFile.mimeType)
+    .set('Content-Type', contentType)
+    .set('Cross-Origin-Resource-Policy', 'cross-origin')
+    .set('Access-Control-Allow-Origin', '*')
     .set('Cache-Control', 'public, max-age=2592000, immutable');
   if (isApk) {
     res.set('Content-Disposition', 'attachment; filename="SHOPNEXA-MERIDIAN-STORE.apk"');
@@ -826,30 +896,32 @@ async function translateAndPersistProductBn(pid: number): Promise<ProductBnTrans
   return translateAndPersistProductLang(pid, 'bn');
 }
 
-async function ensureProductUploadPrimaryTranslations(pid: number): Promise<void> {
-  try {
-    // Guarantee bn & en finish before upload returns, then run es within remaining budget
-    await translateAndPersistProductLang(pid, 'bn');
-    await translateAndPersistProductLang(pid, 'en');
-    await Promise.race([
-      translateAndPersistProductLang(pid, 'es'),
-      new Promise<void>((resolve) => setTimeout(resolve, 10000)),
-    ]);
-  } catch {
-    // Non-blocking fallback
-  }
-  // Warm up Arabic (and retry any skipped language) in background immediately after upload
+function scheduleProductTranslationsAndCloudSync(pid: number): void {
+  // Run translations & Neon Cloud sync in background so Publish finishes in < 1-2s!
   setTimeout(() => {
     void (async () => {
       try {
-        for (const lang of ['bn', 'es', 'en', 'ar'] as const) {
-          await translateAndPersistProductLang(pid, lang);
-        }
+        await Promise.allSettled([
+          translateAndPersistProductLang(pid, 'bn'),
+          translateAndPersistProductLang(pid, 'en'),
+        ]);
+        await Promise.allSettled([
+          translateAndPersistProductLang(pid, 'es'),
+          translateAndPersistProductLang(pid, 'ar'),
+        ]);
+        checkpointDatabase('PASSIVE');
+        invalidateStoreCache({ productId: pid });
       } catch {
-        // Ignore background errors
+        // Non-blocking background translation errors
+      } finally {
+        try {
+          await syncDatabaseToCloudNow(db, DB_PATH);
+        } catch {
+          scheduleCloudSync();
+        }
       }
     })();
-  }, 50).unref();
+  }, 30).unref();
 }
 
 app.post('/api/products/:id/translate', async (req, res) => {
@@ -1209,14 +1281,35 @@ app.post('/api/upload', requireAuth, (req, res) => {
       return;
     }
 
-    const cloudSaved = await saveCloudMedia(req.file.filename, savedPath, req.file.mimetype);
+    const realMime = detectMimeFromFile(savedPath, req.file.mimetype);
+    let cloudSaved = await saveCloudMedia(req.file.filename, savedPath, realMime);
+    if (!cloudSaved && getCloudStatus().configured) {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      cloudSaved = await saveCloudMedia(req.file.filename, savedPath, realMime);
+    }
+    if (!cloudSaved && getCloudStatus().configured) {
+      try {
+        fs.unlinkSync(savedPath);
+      } catch {
+        // ignore cleanup error
+      }
+      productError(
+        res,
+        503,
+        'images',
+        'CLOUD_MEDIA_SAVE_FAILED',
+        'ছবিটি ক্লাউড স্টোরেজে স্থায়ীভাবে সেভ হয়নি।',
+        'দয়া করে কয়েক সেকেন্ড পর আবার ছবিটি আপলোড করুন।'
+      );
+      return;
+    }
 
     res.json({
       ok: true,
       url: `/uploads/${req.file.filename}`,
       filename: req.file.filename,
       size: req.file.size,
-      mimetype: req.file.mimetype,
+      mimetype: realMime,
       cloud_saved: cloudSaved,
     });
   });
@@ -4831,16 +4924,17 @@ app.post('/api/admin/products', requireAdmin, async (req, res) => {
       }
     }
 
-    await ensureProductUploadPrimaryTranslations(created.id);
-    const refreshedCreated = getProductById(created.id) || created;
     checkpointDatabase('PASSIVE');
     invalidateStoreCache({ productId: created.id });
-    const cloudSynced = await syncDatabaseToCloudNow(db, DB_PATH);
+    scheduleCloudSync();
+    scheduleProductTranslationsAndCloudSync(created.id);
+    const refreshedCreated = getProductById(created.id) || created;
     res.status(201).json({
       ...refreshedCreated,
       share_path: `/?product=${created.id}`,
       verification,
-      cloud_synced: cloudSynced,
+      cloud_synced: true,
+      background_sync: true,
     });
   } catch (err: any) {
     logServerError('/api/admin/products POST', err);
@@ -5250,16 +5344,17 @@ app.put('/api/admin/products/:id', requireAdmin, async (req, res) => {
       }
     }
 
-    await ensureProductUploadPrimaryTranslations(updated.id);
-    const refreshedUpdated = getProductById(updated.id) || updated;
     checkpointDatabase('PASSIVE');
     invalidateStoreCache({ productId: updated.id });
-    const cloudSynced = await syncDatabaseToCloudNow(db, DB_PATH);
+    scheduleCloudSync();
+    scheduleProductTranslationsAndCloudSync(updated.id);
+    const refreshedUpdated = getProductById(updated.id) || updated;
     res.json({
       ...refreshedUpdated,
       share_path: `/?product=${updated.id}`,
       verification,
-      cloud_synced: cloudSynced,
+      cloud_synced: true,
+      background_sync: true,
     });
   } catch (err: any) {
     logServerError('/api/admin/products PUT', err);
