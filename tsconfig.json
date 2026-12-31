@@ -39,6 +39,9 @@
     "translate*.ts",
     "payments*.ts",
     "productManagerRoutes*.ts",
-    "ProductUploadView*.tsx"
+    "ProductUploadView*.tsx",
+    "AppDownloadSection*.tsx",
+    "PWAInstallButton*.tsx",
+    "HomeScreenInstallModal*.tsx"
   ]
 }

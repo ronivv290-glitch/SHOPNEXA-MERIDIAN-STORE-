@@ -12,7 +12,13 @@ export function AppDownloadSection() {
   const [apkGuideOpen, setApkGuideOpen] = useState(false);
 
   const brandName = settings?.brand_name || 'SHOPNEXA MERIDIAN STORE';
-  const apkUrl = settings?.android_apk_url?.trim() || '';
+  const rawApkUrl = settings?.android_apk_url?.trim() || '';
+  const apkUrl =
+    rawApkUrl &&
+    (/^https?:\/\//i.test(rawApkUrl) || rawApkUrl.startsWith('/uploads/')) &&
+    !/\.(png|jpe?g|webp|gif|svg|ico)(\?|$)/i.test(rawApkUrl)
+      ? rawApkUrl
+      : '';
 
   const taglineText = translateSiteDefault(
     settings?.tagline,
@@ -32,7 +38,10 @@ export function AppDownloadSection() {
       const link = document.createElement('a');
       link.href = apkUrl;
       link.setAttribute('download', 'SHOPNEXA-MERIDIAN-STORE.apk');
-      link.setAttribute('target', '_blank');
+      if (/^https?:\/\//i.test(apkUrl)) {
+        link.setAttribute('target', '_blank');
+        link.setAttribute('rel', 'noopener noreferrer');
+      }
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
