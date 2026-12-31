@@ -1,0 +1,45 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "experimentalDecorators": true,
+    "useDefineForClassFields": false,
+    "module": "ESNext",
+    "types": [
+      "vite/client"
+    ],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "allowJs": true,
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": [
+        "./*"
+      ]
+    },
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  },
+  "exclude": [
+    "dist",
+    "ProductDetailView*.tsx",
+    "CustomerAccountView*.tsx",
+    "AdminProductEditor*.tsx",
+    "productAi*.ts",
+    "AdminDashboard*.tsx",
+    "mailer*.ts",
+    "aiEditorRoute*.ts",
+    "customerSupportAi*.ts",
+    "translate*.ts",
+    "payments*.ts",
+    "productManagerRoutes*.ts",
+    "ProductUploadView*.tsx",
+    "AppDownloadSection*.tsx"
+  ]
+}
