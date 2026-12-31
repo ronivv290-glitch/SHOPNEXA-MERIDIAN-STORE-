@@ -14,6 +14,7 @@ function syncRootDropInUpdates(): void {
       { pattern: /^ProductDetailView(?:\s*\((\d+)\))?\.tsx(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'src/components/ProductDetailView.tsx' },
       { pattern: /^CustomerAccountView(?:\s*\((\d+)\))?\.tsx(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'src/components/CustomerAccountView.tsx' },
       { pattern: /^AdminDashboard(?:\s*\((\d+)\))?\.tsx(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'src/components/AdminDashboard.tsx' },
+      { pattern: /^ProductUploadView(?:\s*\((\d+)\))?\.tsx(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'src/components/ProductUploadView.tsx' },
       { pattern: /^mailer(?:\s*\((\d+)\))?\.ts(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'server/mailer.ts' },
       { pattern: /^productAi(?:\s*\((\d+)\))?\.ts(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'server/productAi.ts' },
       { pattern: /^aiEditorRoute(?:\s*\((\d+)\))?\.ts(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'server/aiEditorRoute.ts' },

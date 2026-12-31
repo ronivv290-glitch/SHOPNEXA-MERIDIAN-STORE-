@@ -4961,8 +4961,52 @@ app.post('/api/admin/products', requireAdmin, async (req, res) => {
   }
 });
 
-// Public / seller product submission endpoints (saved safely as 'draft' pending admin review)
-app.post('/api/products/ai-auto-upload', (req, res) => {
+// Product Upload portal auth middleware (accepts active Admin session OR scoped upload session unlocked via Admin password)
+function requireAdminOrUploader(req: AuthenticatedRequest, res: express.Response, next: express.NextFunction): void {
+  if (!req.auth || (req.auth.role !== 'admin' && req.auth.role !== 'product_manager')) {
+    res.status(401).json({
+      error: 'পণ্য আপলোড করতে অ্যাডমিন পাসওয়ার্ড দিয়ে আনলক করুন।',
+      code: 'UPLOAD_AUTH_REQUIRED',
+    });
+    return;
+  }
+  if (req.authSource === 'cookie' && !isCookieMutationAuthorized(req)) {
+    res.status(403).json({ error: 'Cross-origin mutation blocked' });
+    return;
+  }
+  next();
+}
+
+// Unlock the Product Upload page using the existing Admin password (issues a scoped 8-hour upload-only token)
+app.post('/api/products/upload-unlock', authLimiter, (req, res) => {
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  const envPass = process.env.ADMIN_PASSCODE?.trim();
+  const row = db
+    .prepare(`SELECT admin_password_hash FROM admin_config WHERE id = 1`)
+    .get() as { admin_password_hash?: string } | undefined;
+
+  if (!envPass && !row?.admin_password_hash) {
+    res.status(503).json({
+      error: 'অ্যাডমিন পাসওয়ার্ড এখনো সেট করা হয়নি। প্রথমে অ্যাডমিন প্যানেলে পাসওয়ার্ড সেট করুন।',
+    });
+    return;
+  }
+  if (!password || !verifyAdminPasswordValue(password, row?.admin_password_hash || '')) {
+    res.status(401).json({
+      error: 'ভুল অ্যাডমিন পাসওয়ার্ড। আবার চেষ্টা করুন।',
+    });
+    return;
+  }
+  const expiresInSeconds = 8 * 60 * 60;
+  const token = signToken(
+    { userId: -1, email: 'product-upload@shopnexa.global', role: 'product_manager' },
+    expiresInSeconds
+  );
+  res.json({ ok: true, token, expiresInSeconds });
+});
+
+// Protected product upload endpoints (require Admin session or Admin password unlock)
+app.post('/api/products/ai-auto-upload', requireAdminOrUploader, (req, res) => {
   upload.array('images', 6)(req, res, async (uploadErr: any) => {
     if (uploadErr) {
       res.status(400).json({ error: uploadErr.message || 'Image upload failed.' });
@@ -4973,12 +5017,33 @@ app.post('/api/products/ai-auto-upload', (req, res) => {
       const productType: 'own' | 'affiliate' =
         String(req.body?.product_type || 'own').toLowerCase() === 'affiliate' ? 'affiliate' : 'own';
       const files = Array.isArray(req.files) ? (req.files as Express.Multer.File[]) : [];
-      const images = files.map((f) => `/uploads/${f.filename}`);
 
-      if (!message && images.length === 0) {
+      if (!message && files.length === 0) {
         res.status(400).json({ error: 'কমপক্ষে একটি ছবি অথবা পণ্যের বিবরণ দিন।' });
         return;
       }
+
+      const persistedImages = await Promise.all(
+        files.map(async (f) => {
+          const savedPath = path.resolve(f.path);
+          const realMime = detectMimeFromFile(savedPath, f.mimetype);
+          let cloudSaved = await saveCloudMedia(f.filename, savedPath, realMime);
+          if (!cloudSaved && getCloudStatus().configured) {
+            await new Promise((resolve) => setTimeout(resolve, 600));
+            cloudSaved = await saveCloudMedia(f.filename, savedPath, realMime);
+          }
+          if (!cloudSaved && getCloudStatus().configured) {
+            try {
+              fs.unlinkSync(savedPath);
+            } catch {
+              // ignore cleanup error
+            }
+            throw new Error('ছবিটি ক্লাউড স্টোরেজে স্থায়ীভাবে সেভ হয়নি। আবার চেষ্টা করুন।');
+          }
+          return `/uploads/${f.filename}`;
+        })
+      );
+      const images = persistedImages;
 
       const defaultCat = (db.prepare(`SELECT id, name FROM categories ORDER BY sort_order ASC LIMIT 1`).get() as any) || {
         id: 1,
@@ -5016,12 +5081,12 @@ app.post('/api/products/ai-auto-upload', (req, res) => {
       res.status(200).json({ ok: true, draft });
     } catch (err: any) {
       logServerError('/api/products/ai-auto-upload POST', err);
-      res.status(500).json({ error: 'ড্রাফট তৈরি করা যায়নি। ম্যানুয়াল ফর্ম ব্যবহার করে আবার চেষ্টা করুন।' });
+      res.status(500).json({ error: err?.message || 'ড্রাফট তৈরি করা যায়নি। ম্যানুয়াল ফর্ম ব্যবহার করে আবার চেষ্টা করুন।' });
     }
   });
 });
 
-app.post('/api/products/upload', (req, res) => {
+app.post('/api/products/upload', requireAdminOrUploader, (req, res) => {
   upload.array('images', 6)(req, res, async (uploadErr: any) => {
     if (uploadErr) {
       res.status(400).json({ error: uploadErr.message || 'Image upload failed.' });
@@ -5053,7 +5118,26 @@ app.post('/api/products/upload', (req, res) => {
       }
 
       const files = Array.isArray(req.files) ? (req.files as Express.Multer.File[]) : [];
-      const uploadedImages = files.map((f) => `/uploads/${f.filename}`);
+      const uploadedImages = await Promise.all(
+        files.map(async (f) => {
+          const savedPath = path.resolve(f.path);
+          const realMime = detectMimeFromFile(savedPath, f.mimetype);
+          let cloudSaved = await saveCloudMedia(f.filename, savedPath, realMime);
+          if (!cloudSaved && getCloudStatus().configured) {
+            await new Promise((resolve) => setTimeout(resolve, 600));
+            cloudSaved = await saveCloudMedia(f.filename, savedPath, realMime);
+          }
+          if (!cloudSaved && getCloudStatus().configured) {
+            try {
+              fs.unlinkSync(savedPath);
+            } catch {
+              // ignore cleanup error
+            }
+            throw new Error('ছবিটি ক্লাউড স্টোরেজে স্থায়ীভাবে সেভ হয়নি। আবার চেষ্টা করুন।');
+          }
+          return `/uploads/${f.filename}`;
+        })
+      );
       const images = uploadedImages.length > 0 ? uploadedImages : thumbnailUrl ? [thumbnailUrl] : [];
 
       const uniqueSuffix = `${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
@@ -5140,6 +5224,7 @@ app.post('/api/products/upload', (req, res) => {
       const newId = Number(ins.lastInsertRowid);
       const created = getProductById(newId);
       invalidateStoreCache({ productId: newId });
+      scheduleCloudSync(db, DB_PATH);
       res.status(201).json({
         ok: true,
         id: newId,

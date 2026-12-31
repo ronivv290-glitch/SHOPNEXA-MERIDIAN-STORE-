@@ -38,6 +38,7 @@
     "customerSupportAi*.ts",
     "translate*.ts",
     "payments*.ts",
-    "productManagerRoutes*.ts"
+    "productManagerRoutes*.ts",
+    "ProductUploadView*.tsx"
   ]
 }

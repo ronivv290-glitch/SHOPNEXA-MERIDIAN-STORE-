@@ -134,7 +134,23 @@ export function registerProductManagerRoutes(app: Express, options: ProductManag
     });
   });
 
-  app.post('/api/products/upload', upload.array('images', 10), async (req: Request, res: Response) => {
+  const requireAdminOrUploader = (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
+    if (!req.auth || (req.auth.role !== 'admin' && req.auth.role !== 'product_manager')) {
+      res.status(401).json({
+        success: false,
+        error: 'পণ্য আপলোড করতে অ্যাডমিন পাসওয়ার্ড দিয়ে আনলক করুন।',
+        code: 'UPLOAD_AUTH_REQUIRED',
+      });
+      return;
+    }
+    if (req.authSource === 'cookie' && !isCookieMutationAuthorized(req)) {
+      res.status(403).json({ success: false, error: 'Cross-origin mutation blocked' });
+      return;
+    }
+    next();
+  };
+
+  app.post('/api/products/upload', requireAdminOrUploader, upload.array('images', 10), async (req: Request, res: Response) => {
     try {
       const body = req.body || {};
       const name = sanitizeString(body.name || body.title || 'Untitled Product');
@@ -203,7 +219,7 @@ export function registerProductManagerRoutes(app: Express, options: ProductManag
     }
   });
 
-  app.post('/api/products/ai-auto-upload', upload.array('images', 50), async (req: Request, res: Response) => {
+  app.post('/api/products/ai-auto-upload', requireAdminOrUploader, upload.array('images', 50), async (req: Request, res: Response) => {
     try {
       const body = req.body || {};
       const message = sanitizeString(body.message || body.description || body.prompt || '');
