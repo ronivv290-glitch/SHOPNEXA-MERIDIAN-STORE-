@@ -22,6 +22,7 @@ function syncRootDropInUpdates(): void {
       { pattern: /^imageOptimizer(?:\s*\((\d+)\))?\.ts(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'src/utils/imageOptimizer.ts' },
       { pattern: /^Header(?:\s*\((\d+)\))?\.tsx(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'src/components/Header.tsx' },
       { pattern: /^ShopnexaLogo(?:\s*\((\d+)\))?\.tsx(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'src/components/ShopnexaLogo.tsx' },
+      { pattern: /^main(?:\s*\((\d+)\))?\.tsx(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'src/main.tsx' },
       { pattern: /^mailer(?:\s*\((\d+)\))?\.ts(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'server/mailer.ts' },
       { pattern: /^telegram(?:\s*\((\d+)\))?\.ts(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'server/telegram.ts' },
       { pattern: /^productAi(?:\s*\((\d+)\))?\.ts(?:\s*\((\d+)\))?(?:\.txt)?$/i, targetRel: 'server/productAi.ts' },
@@ -87,7 +88,7 @@ export default defineConfig(() => {
         },
       },
       VitePWA({
-        registerType: 'autoUpdate',
+        registerType: 'prompt',
         includeAssets: [],
         manifest: {
           id: '/',
@@ -148,16 +149,29 @@ export default defineConfig(() => {
         },
         workbox: {
           cleanupOutdatedCaches: true,
-          clientsClaim: true,
-          skipWaiting: true,
+          clientsClaim: false,
+          skipWaiting: false,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           globIgnores: [
             '**/assets/aistudio/**',
             '**/Screenshot_*',
             '**/download/**',
             '**/shopnexa-one-upload*',
+            '**/pwa-192x192.png',
+            '**/pwa-512x512.png',
+            '**/pwa-maskable-512x512.png',
           ],
-          navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /^\/robots\.txt$/, /^\/sitemap\.xml$/, /^\/health$/, /^\/google[a-z0-9]+\.html$/i],
+          navigateFallbackDenylist: [
+            /^\/api\//,
+            /^\/uploads\//,
+            /^\/\.well-known\//,
+            /^\/manifest\.json$/,
+            /^\/manifest\.webmanifest$/,
+            /^\/robots\.txt$/,
+            /^\/sitemap\.xml$/,
+            /^\/health$/,
+            /^\/google[a-z0-9]+\.html$/i,
+          ],
           runtimeCaching: [
             {
               urlPattern: /\/api\/.*/i,

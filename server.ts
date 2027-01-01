@@ -301,6 +301,17 @@ const PORT =
     : Number(process.env.PORT) || 3000;
 
 app.set('trust proxy', 1);
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+  if (req.secure || proto === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  next();
+});
 app.use(express.json({ limit: '35mb' }));
 app.use(attachOptionalAuth);
 ensureTelegramColumns();
@@ -7236,6 +7247,47 @@ async function startServer(): Promise<void> {
       res.sendFile(manifestPath);
     });
 
+    app.get('/manifest.json', (_req, res, next) => {
+      const manifestPath = path.join(distDir, 'manifest.webmanifest');
+      if (!fs.existsSync(manifestPath)) {
+        next();
+        return;
+      }
+      res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      res.sendFile(manifestPath);
+    });
+
+    app.get('/.well-known/assetlinks.json', (_req, res) => {
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      const envJson = (process.env.ANDROID_ASSETLINKS_JSON || '').trim();
+      if (envJson) {
+        try {
+          const parsed = JSON.parse(envJson);
+          res.status(200).json(parsed);
+          return;
+        } catch {
+          // Fall through to file check / 404
+        }
+      }
+      const candidates = [
+        path.join(distDir, '.well-known', 'assetlinks.json'),
+        path.join(process.cwd(), 'public', '.well-known', 'assetlinks.json'),
+      ];
+      for (const file of candidates) {
+        try {
+          if (fs.existsSync(file)) {
+            res.status(200).sendFile(file);
+            return;
+          }
+        } catch {
+          // Ignore unreadable path
+        }
+      }
+      res.status(404).json({ error: 'assetlinks.json not configured' });
+    });
+
     app.use(
       express.static(distDir, {
         index: false,
@@ -7252,6 +7304,10 @@ async function startServer(): Promise<void> {
         },
       })
     );
+
+    app.all('/api/*', (_req, res) => {
+      res.status(404).json({ error: 'API endpoint not found' });
+    });
 
     app.get('*', (req, res) => {
       if (!req.path.startsWith('/admin')) {
