@@ -219,6 +219,19 @@ function buildUrlFromRoute(route: AppRoute): string {
 
 const StoreContext = createContext<StoreContextType | undefined>(undefined);
 
+function normalizeRateMap(raw: any): Record<string, number> | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const candidate = raw.rates && typeof raw.rates === 'object' ? raw.rates : raw;
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(candidate)) {
+    const num = Number(v);
+    if (typeof k === 'string' && /^[A-Z]{3}$/.test(k) && Number.isFinite(num) && num > 0) {
+      out[k] = num;
+    }
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
 const STORE_SNAPSHOT_KEY = 'shopnexa_store_snapshot_v1';
 
 function readCachedStoreSnapshot(): {
@@ -264,7 +277,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     Array.isArray(initialSnap?.reviews) ? initialSnap.reviews : []
   );
   const [exchangeRates, setExchangeRates] = useState<Record<string, number>>(
-    initialSnap?.exchangeRates ? { ...DEFAULT_RATES, ...initialSnap.exchangeRates } : DEFAULT_RATES
+    (() => { const n = normalizeRateMap(initialSnap?.exchangeRates); return n ? { ...DEFAULT_RATES, ...n } : DEFAULT_RATES; })()
   );
   const [currency, setCurrencyState] = useState<string>(() => {
     try {
@@ -627,9 +640,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (Array.isArray(data.paymentSettings)) setPaymentSettings(data.paymentSettings);
         if (Array.isArray(data.shippingZones)) setShippingZones(data.shippingZones);
         if (Array.isArray(data.reviews)) setReviews(data.reviews);
-        if (data.exchangeRates && typeof data.exchangeRates === 'object') {
+        const embeddedRates = normalizeRateMap(data.exchangeRates);
+        if (embeddedRates) {
           gotEmbeddedRates = true;
-          setExchangeRates((prev) => ({ ...prev, ...data.exchangeRates }));
+          setExchangeRates((prev) => ({ ...prev, ...embeddedRates }));
         }
         if (data.detectedCountry && typeof data.detectedCountry === 'string') {
           setDetectedCountry(data.detectedCountry);
@@ -644,7 +658,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               paymentSettings: data.paymentSettings,
               shippingZones: data.shippingZones,
               reviews: data.reviews,
-              exchangeRates: data.exchangeRates,
+              exchangeRates: embeddedRates || undefined,
             })
           );
         } catch {

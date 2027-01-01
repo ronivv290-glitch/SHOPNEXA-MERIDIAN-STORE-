@@ -444,12 +444,16 @@ app.get('/uploads/:filename', async (req, res, next) => {
 
 const ALLOWED_MIME = new Set([
   'image/jpeg',
+  'image/jpg',
+  'image/pjpeg',
   'image/png',
+  'image/x-png',
   'image/webp',
   'image/gif',
   'video/mp4',
   'video/webm',
 ]);
+const ALLOWED_MEDIA_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.mp4', '.webm']);
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, UPLOADS_DIR),
@@ -463,7 +467,9 @@ const upload = multer({
   storage,
   limits: { fileSize: 20 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    if (ALLOWED_MIME.has(file.mimetype)) {
+    const mime = (file.mimetype || '').toLowerCase();
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    if (ALLOWED_MIME.has(mime) || ((mime === '' || mime === 'application/octet-stream') && ALLOWED_MEDIA_EXT.has(ext))) {
       cb(null, true);
     } else {
       cb(new Error('Unsupported media format'));
@@ -867,7 +873,7 @@ app.get('/api/store/bootstrap', (req, res) => {
       paymentSettings,
       shippingZones,
       reviews: approvedReviews,
-      exchangeRates: cachedRates,
+      exchangeRates: cachedRates.rates,
     });
   }
 
@@ -1326,8 +1332,11 @@ app.post('/api/upload', requireAuth, (req, res) => {
     const realMime = detectMimeFromFile(savedPath, req.file.mimetype);
     let cloudSaved = await saveCloudMedia(req.file.filename, savedPath, realMime);
     if (!cloudSaved && getCloudStatus().configured) {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      cloudSaved = await saveCloudMedia(req.file.filename, savedPath, realMime);
+      for (const delay of [500, 1200]) {
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        cloudSaved = await saveCloudMedia(req.file.filename, savedPath, realMime);
+        if (cloudSaved) break;
+      }
     }
     if (!cloudSaved && getCloudStatus().configured) {
       try {
@@ -5047,11 +5056,52 @@ app.post('/api/products/upload-unlock', authLimiter, (req, res) => {
   res.json({ ok: true, token, expiresInSeconds });
 });
 
+async function persistUploadedImagesToCloud(files: Express.Multer.File[]): Promise<string[]> {
+  const results: string[] = [];
+  const cloudConfigured = getCloudStatus().configured;
+  for (let i = 0; i < files.length; i += 2) {
+    const batch = files.slice(i, i + 2);
+    const saved = await Promise.all(
+      batch.map(async (f) => {
+        const savedPath = path.resolve(f.path);
+        const realMime = detectMimeFromFile(savedPath, f.mimetype);
+        let cloudSaved = await saveCloudMedia(f.filename, savedPath, realMime);
+        if (!cloudSaved && cloudConfigured) {
+          for (const delay of [500, 1000, 1800]) {
+            await new Promise((resolve) => setTimeout(resolve, delay));
+            cloudSaved = await saveCloudMedia(f.filename, savedPath, realMime);
+            if (cloudSaved) break;
+          }
+        }
+        if (!cloudSaved && cloudConfigured) {
+          try {
+            fs.unlinkSync(savedPath);
+          } catch {
+            // ignore cleanup error
+          }
+          const cloudErr: any = new Error('ছবিটি ক্লাউড স্টোরেজে সংরক্ষণ করা যায়নি। কয়েক সেকেন্ড পর আবার চেষ্টা করুন।');
+          cloudErr.status = 503;
+          throw cloudErr;
+        }
+        return `/uploads/${f.filename}`;
+      })
+    );
+    results.push(...saved);
+  }
+  return results;
+}
+
+function formatMulterUploadError(uploadErr: any): string {
+  if (uploadErr?.code === 'LIMIT_FILE_SIZE') return 'একটি ছবির সাইজ ২০ MB-এর বেশি। ছোট ছবি দিন।';
+  if (uploadErr?.code === 'LIMIT_UNEXPECTED_FILE') return 'একসাথে সর্বোচ্চ ২০টি ছবি আপলোড করা যাবে।';
+  return uploadErr?.message || 'Image upload failed.';
+}
+
 // Protected product upload endpoints (require Admin session or Admin password unlock)
 app.post('/api/products/ai-auto-upload', requireAdminOrUploader, (req, res) => {
-  upload.array('images', 6)(req, res, async (uploadErr: any) => {
+  upload.array('images', 20)(req, res, async (uploadErr: any) => {
     if (uploadErr) {
-      res.status(400).json({ error: uploadErr.message || 'Image upload failed.' });
+      res.status(400).json({ error: formatMulterUploadError(uploadErr) });
       return;
     }
     try {
@@ -5065,27 +5115,7 @@ app.post('/api/products/ai-auto-upload', requireAdminOrUploader, (req, res) => {
         return;
       }
 
-      const persistedImages = await Promise.all(
-        files.map(async (f) => {
-          const savedPath = path.resolve(f.path);
-          const realMime = detectMimeFromFile(savedPath, f.mimetype);
-          let cloudSaved = await saveCloudMedia(f.filename, savedPath, realMime);
-          if (!cloudSaved && getCloudStatus().configured) {
-            await new Promise((resolve) => setTimeout(resolve, 600));
-            cloudSaved = await saveCloudMedia(f.filename, savedPath, realMime);
-          }
-          if (!cloudSaved && getCloudStatus().configured) {
-            try {
-              fs.unlinkSync(savedPath);
-            } catch {
-              // ignore cleanup error
-            }
-            throw new Error('ছবিটি ক্লাউড স্টোরেজে স্থায়ীভাবে সেভ হয়নি। আবার চেষ্টা করুন।');
-          }
-          return `/uploads/${f.filename}`;
-        })
-      );
-      const images = persistedImages;
+      const images = await persistUploadedImagesToCloud(files);
 
       const defaultCat = (db.prepare(`SELECT id, name FROM categories ORDER BY sort_order ASC LIMIT 1`).get() as any) || {
         id: 1,
@@ -5123,15 +5153,15 @@ app.post('/api/products/ai-auto-upload', requireAdminOrUploader, (req, res) => {
       res.status(200).json({ ok: true, draft });
     } catch (err: any) {
       logServerError('/api/products/ai-auto-upload POST', err);
-      res.status(500).json({ error: err?.message || 'ড্রাফট তৈরি করা যায়নি। ম্যানুয়াল ফর্ম ব্যবহার করে আবার চেষ্টা করুন।' });
+      res.status(Number(err?.status) || 500).json({ error: err?.message || 'ড্রাফট তৈরি করা যায়নি। ম্যানুয়াল ফর্ম ব্যবহার করে আবার চেষ্টা করুন।' });
     }
   });
 });
 
 app.post('/api/products/upload', requireAdminOrUploader, (req, res) => {
-  upload.array('images', 6)(req, res, async (uploadErr: any) => {
+  upload.array('images', 20)(req, res, async (uploadErr: any) => {
     if (uploadErr) {
-      res.status(400).json({ error: uploadErr.message || 'Image upload failed.' });
+      res.status(400).json({ error: formatMulterUploadError(uploadErr) });
       return;
     }
     try {
@@ -5160,26 +5190,7 @@ app.post('/api/products/upload', requireAdminOrUploader, (req, res) => {
       }
 
       const files = Array.isArray(req.files) ? (req.files as Express.Multer.File[]) : [];
-      const uploadedImages = await Promise.all(
-        files.map(async (f) => {
-          const savedPath = path.resolve(f.path);
-          const realMime = detectMimeFromFile(savedPath, f.mimetype);
-          let cloudSaved = await saveCloudMedia(f.filename, savedPath, realMime);
-          if (!cloudSaved && getCloudStatus().configured) {
-            await new Promise((resolve) => setTimeout(resolve, 600));
-            cloudSaved = await saveCloudMedia(f.filename, savedPath, realMime);
-          }
-          if (!cloudSaved && getCloudStatus().configured) {
-            try {
-              fs.unlinkSync(savedPath);
-            } catch {
-              // ignore cleanup error
-            }
-            throw new Error('ছবিটি ক্লাউড স্টোরেজে স্থায়ীভাবে সেভ হয়নি। আবার চেষ্টা করুন।');
-          }
-          return `/uploads/${f.filename}`;
-        })
-      );
+      const uploadedImages = await persistUploadedImagesToCloud(files);
       const images = uploadedImages.length > 0 ? uploadedImages : thumbnailUrl ? [thumbnailUrl] : [];
 
       const uniqueSuffix = `${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
@@ -5276,7 +5287,7 @@ app.post('/api/products/upload', requireAdminOrUploader, (req, res) => {
       });
     } catch (err: any) {
       logServerError('/api/products/upload POST', err);
-      res.status(500).json({ error: 'পণ্য জমা করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।' });
+      res.status(Number(err?.status) || 500).json({ error: err?.message || 'পণ্য জমা করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।' });
     }
   });
 });

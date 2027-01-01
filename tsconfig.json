@@ -44,6 +44,7 @@
     "PWAInstallButton*.tsx",
     "HomeScreenInstallModal*.tsx",
     "StoreContext*.tsx",
-    "imageOptimizer*.ts"
+    "imageOptimizer*.ts",
+    "Header*.tsx"
   ]
 }
