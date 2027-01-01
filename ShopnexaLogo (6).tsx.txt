@@ -1,0 +1,164 @@
+import React, { useLayoutEffect, useRef } from 'react';
+
+interface ShopnexaLogoProps {
+  size?: 'header' | 'splash';
+  surface?: 'dark' | 'light';
+}
+
+export function ShopnexaLogo({ size = 'header', surface = 'dark' }: ShopnexaLogoProps) {
+  const isSplash = size === 'splash';
+  const isDark = surface === 'dark';
+
+  const containerRef = useRef<HTMLSpanElement | null>(null);
+  const bagRef = useRef<HTMLSpanElement | null>(null);
+  const slotRef = useRef<HTMLSpanElement | null>(null);
+  const textRef = useRef<HTMLSpanElement | null>(null);
+
+  useLayoutEffect(() => {
+    if (isSplash) return;
+    const container = containerRef.current;
+    const bag = bagRef.current;
+    const slot = slotRef.current;
+    const text = textRef.current;
+    if (!container || !bag || !slot || !text) return;
+
+    const resetDesktop = () => {
+      slot.style.width = '';
+      slot.style.height = '';
+      text.style.transform = '';
+      text.style.transformOrigin = '';
+    };
+
+    const fit = () => {
+      if (window.innerWidth >= 768) {
+        resetDesktop();
+        return;
+      }
+      const gapPx = 6; // Exact 1-space gap on both left (bag <-> text) and right (text <-> EN)
+      const availW = container.clientWidth - bag.offsetWidth - gapPx;
+      if (availW <= 30) return;
+
+      // Measure natural unscaled width of the text lockup
+      text.style.transform = 'none';
+      const naturalW = text.scrollWidth;
+      const naturalH = text.offsetHeight;
+      if (naturalW <= 0 || naturalH <= 0) return;
+
+      // Scale smoothly so text fills available space with exact ~6px symmetric spacing on every phone
+      const rawScale = availW / naturalW;
+      const scale = Math.max(0.45, Math.min(1.65, rawScale));
+      slot.style.width = `${Math.floor(naturalW * scale)}px`;
+      slot.style.height = `${Math.ceil(naturalH * scale)}px`;
+      text.style.transformOrigin = 'left top';
+      text.style.transform = `scale(${scale.toFixed(4)})`;
+    };
+
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(container);
+    window.addEventListener('resize', fit);
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      void document.fonts.ready.then(fit).catch(() => undefined);
+    }
+
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', fit);
+      resetDesktop();
+    };
+  }, [isSplash]);
+
+  return (
+    <span
+      ref={containerRef}
+      className={`inline-flex items-center select-none min-w-0 max-w-full ${
+        isSplash ? 'gap-3 sm:gap-4 shrink-0' : 'w-full md:w-auto gap-[6px] md:gap-2.5'
+      }`}
+      aria-label="SHOPNEXA MERIDIAN STORE"
+    >
+      <span
+        ref={bagRef}
+        className={`inline-flex items-center justify-center shrink-0 overflow-hidden ${
+          isDark
+            ? isSplash
+              ? 'bg-[#C4D0E5] border border-[#FFD230]/45 rounded-2xl p-1.5 shadow-xl shadow-black/35'
+              : 'bg-[#C4D0E5] border border-[#FFD230]/45 rounded-xl sm:rounded-2xl p-1 sm:p-1.5 shadow-lg shadow-black/35'
+            : ''
+        }`}
+      >
+        <img
+          src="/shopnexa-bag-icon.png"
+          alt="SHOPNEXA MERIDIAN STORE Shopping Bag Logo"
+          className={
+            isSplash
+              ? 'h-16 w-16 sm:h-24 sm:w-24 object-contain shrink-0 mix-blend-multiply brightness-[0.95] contrast-[1.06]'
+              : 'h-[clamp(24px,8.2vw,36px)] w-[clamp(24px,8.2vw,36px)] md:h-10 md:w-10 lg:h-11 lg:w-11 object-contain shrink-0 mix-blend-multiply brightness-[0.95] contrast-[1.06]'
+          }
+        />
+      </span>
+
+      <span ref={slotRef} className="inline-flex items-start shrink-0 overflow-visible">
+        <span
+          ref={textRef}
+          className="inline-flex flex-col items-center justify-center leading-none shrink-0"
+        >
+          <span
+            className={`font-display font-extrabold tracking-[-0.025em] leading-[0.88] whitespace-nowrap ${
+              isSplash
+                ? 'text-[34px] sm:text-[52px]'
+                : 'text-[23px] md:text-[25px] lg:text-[28px]'
+            }`}
+          >
+            <span className={isDark ? 'text-white' : 'text-[#132441]'}>SHOP</span>
+            <span className={isDark ? 'text-[#FFD230]' : 'text-[#CA8A04]'}>NEXA</span>
+          </span>
+
+          <span
+            className={`flex items-center justify-center w-full whitespace-nowrap ${
+              isSplash ? 'gap-2 mt-1' : 'gap-[4px] md:gap-1.5 mt-[2px]'
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`${isDark ? 'bg-white/90' : 'bg-[#132441]'} rounded-full shrink-0 ${
+                isSplash ? 'h-[3px] w-6 sm:w-8' : 'h-[1.8px] md:h-[2px] w-2 md:w-3 xl:w-4'
+              }`}
+            />
+            <span
+              className={`font-brand font-black uppercase ${isDark ? 'text-white' : 'text-[#132441]'} leading-none ${
+                isSplash
+                  ? 'text-[22px] sm:text-[32px] tracking-[0.05em]'
+                  : 'text-[16px] md:text-[17px] lg:text-[19px] tracking-[0.03em] md:tracking-[0.05em]'
+              }`}
+            >
+              MERIDIAN STORE
+            </span>
+            <span
+              aria-hidden="true"
+              className={`${isDark ? 'bg-white/90' : 'bg-[#132441]'} rounded-full shrink-0 ${
+                isSplash ? 'h-[3px] w-6 sm:w-8' : 'h-[1.8px] md:h-[2px] w-2 md:w-3 xl:w-4'
+              }`}
+            />
+          </span>
+
+          <svg
+            viewBox="0 0 220 14"
+            className={`w-full overflow-visible ${
+              isSplash ? 'h-[10px] sm:h-[13px] mt-1.5' : 'h-[5px] md:h-[6px] mt-[2px]'
+            }`}
+            aria-hidden="true"
+          >
+            <path
+              d="M2 12 C62 1, 152 0, 210 6 C150 3, 66 5, 2 12 Z"
+              fill={isDark ? '#FFFFFF' : '#132441'}
+            />
+            <path
+              d="M36 13 C88 4, 158 4, 218 9 C158 7, 92 8, 36 13 Z"
+              fill={isDark ? '#FFD230' : '#CA8A04'}
+            />
+          </svg>
+        </span>
+      </span>
+    </span>
+  );
+}
