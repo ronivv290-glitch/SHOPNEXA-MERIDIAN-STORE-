@@ -62,7 +62,22 @@ import {
   decryptSmtpSecret,
 } from './server/mailer.ts';
 import { resolveLocaleFromCountryCode, parseAcceptLanguageHeader } from './src/localeDetection.ts';
-import { sendTelegramAlert, isTelegramConfigured } from './server/telegram.ts';
+import * as telegramMod from './server/telegram.ts';
+const tgMod = telegramMod as Record<string, any>;
+const isTelegramConfigured = (): boolean => Boolean(telegramMod.isTelegramConfigured());
+const sendTelegramAlert = telegramMod.sendTelegramAlert;
+const ensureTelegramColumns = (): void => { if (typeof tgMod.ensureTelegramColumns === 'function') tgMod.ensureTelegramColumns(); };
+const getTelegramConfigSummary = () => typeof tgMod.getTelegramConfigSummary === 'function' ? tgMod.getTelegramConfigSummary() : { configured: isTelegramConfigured(), source: isTelegramConfigured() ? 'env' : 'none', maskedToken: '', chatId: '', hasDbToken: false, hasDbConfig: false, hasEnvConfig: isTelegramConfigured() };
+const normalizeTelegramBotToken = (raw: string): string => typeof tgMod.normalizeTelegramBotToken === 'function' ? tgMod.normalizeTelegramBotToken(raw) : (raw || '').trim();
+const isValidTelegramBotToken = (tok: string): boolean => typeof tgMod.isValidTelegramBotToken === 'function' ? Boolean(tgMod.isValidTelegramBotToken(tok)) : /^\d{6,15}:[A-Za-z0-9_-]{25,80}$/.test(tok);
+const normalizeTelegramChatId = (raw: string): string => typeof tgMod.normalizeTelegramChatId === 'function' ? tgMod.normalizeTelegramChatId(raw) : (raw || '').trim();
+const isValidTelegramChatId = (cid: string): boolean => typeof tgMod.isValidTelegramChatId === 'function' ? Boolean(tgMod.isValidTelegramChatId(cid)) : /^(?:-?\d{4,20}|@[A-Za-z0-9_]{5,32})$/.test(cid);
+const extractChatIdFromTelegramUrl = (raw: string): string => typeof tgMod.extractChatIdFromTelegramUrl === 'function' ? tgMod.extractChatIdFromTelegramUrl(raw) : '';
+const saveDbTelegramCredentials = (tok: string, cid: string): void => { if (typeof tgMod.saveDbTelegramCredentials !== 'function') throw new Error('Telegram module needs update (upload telegram.ts).'); tgMod.saveDbTelegramCredentials(tok, cid); };
+const clearDbTelegramCredentials = (): void => { if (typeof tgMod.clearDbTelegramCredentials === 'function') tgMod.clearDbTelegramCredentials(); };
+const getSavedDbTelegramToken = (): string => typeof tgMod.getSavedDbTelegramToken === 'function' ? tgMod.getSavedDbTelegramToken() : '';
+const detectTelegramChatId = async (tok?: string) => typeof tgMod.detectTelegramChatId === 'function' ? tgMod.detectTelegramChatId(tok) : { ok: false, error: 'টেলিগ্রাম মডিউল আপডেট করা প্রয়োজন (telegram.ts আপলোড করুন)।' };
+const sendTelegramTestAlert = async () => typeof tgMod.sendTelegramTestAlert === 'function' ? tgMod.sendTelegramTestAlert() : { sent: await sendTelegramAlert('support', 'Test notification from SHOPNEXA MERIDIAN STORE Admin Dashboard.') };
 import { isGatewayEnvConfigured, verifyGatewayTransaction, analyzeTrxIdWithAi } from './server/payments.ts';
 import {
   ensureProductTranslationForLang,
@@ -288,6 +303,7 @@ const PORT =
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '35mb' }));
 app.use(attachOptionalAuth);
+ensureTelegramColumns();
 
 // Auto-schedule cloud database snapshot sync whenever any mutating /api request completes
 app.use('/api', (req, res, next) => {
@@ -1692,6 +1708,7 @@ function buildAdminSecuritySummaryPayload() {
     hasEnvAdminPasscode: sec.hasEnvAdminPasscode,
     otpRecipientEmail: sec.otpRecipientEmail,
     adminLoginEmailMasked: sec.adminLoginEmailMasked,
+    telegramConfig: getTelegramConfigSummary(),
   };
 }
 
@@ -2615,7 +2632,7 @@ app.put('/api/admin/auth/credentials', requireAdmin, async (req, res) => {
 
   const row = db
     .prepare(
-      `SELECT admin_username, admin_password_hash, admin_email_hash, COALESCE(admin_login_email_masked, '') AS admin_login_email_masked, COALESCE(otp_recipient_email, '') AS otp_recipient_email, brevo_api_key_enc, smtp_pass_enc FROM admin_config WHERE id = 1`
+      `SELECT admin_username, admin_password_hash, admin_email_hash, COALESCE(admin_login_email_masked, '') AS admin_login_email_masked, COALESCE(otp_recipient_email, '') AS otp_recipient_email, brevo_api_key_enc, smtp_pass_enc, COALESCE(telegram_bot_token_enc, '') AS telegram_bot_token_enc FROM admin_config WHERE id = 1`
     )
     .get() as
     | {
@@ -2654,6 +2671,7 @@ app.put('/api/admin/auth/credentials', requireAdmin, async (req, res) => {
 
   let nextBrevoKeyEnc = row.brevo_api_key_enc || '';
   let nextSmtpPassEnc = row.smtp_pass_enc || '';
+  let nextTelegramTokenEnc = (row as any).telegram_bot_token_enc || '';
   if (finalEmailHash !== row.admin_email_hash) {
     if (nextBrevoKeyEnc) {
       const plainBrevo = decryptSmtpSecret(nextBrevoKeyEnc, row.admin_email_hash);
@@ -2662,6 +2680,10 @@ app.put('/api/admin/auth/credentials', requireAdmin, async (req, res) => {
     if (nextSmtpPassEnc) {
       const plainSmtp = decryptSmtpSecret(nextSmtpPassEnc, row.admin_email_hash);
       if (plainSmtp) nextSmtpPassEnc = encryptSmtpSecret(plainSmtp, finalEmailHash);
+    }
+    if (nextTelegramTokenEnc) {
+      const plainTg = decryptSmtpSecret(nextTelegramTokenEnc, row.admin_email_hash);
+      if (plainTg) nextTelegramTokenEnc = encryptSmtpSecret(plainTg, finalEmailHash);
     }
   }
 
@@ -2674,6 +2696,7 @@ app.put('/api/admin/auth/credentials', requireAdmin, async (req, res) => {
          otp_recipient_email = ?,
          brevo_api_key_enc = ?,
          smtp_pass_enc = ?,
+         telegram_bot_token_enc = ?,
          gmail_v2_migrated = 1,
          gmail_v4_ronju_migrated = 1,
          gmail_v5_robiul_migrated = 1,
@@ -2683,7 +2706,7 @@ app.put('/api/admin/auth/credentials', requireAdmin, async (req, res) => {
          otp_3step_v3_migrated = 1,
          updated_at = datetime('now')
      WHERE id = 1`
-  ).run(finalUsername, finalPassHash, finalEmailHash, finalMaskedEmail, finalOtpRecipient, nextBrevoKeyEnc, nextSmtpPassEnc);
+  ).run(finalUsername, finalPassHash, finalEmailHash, finalMaskedEmail, finalOtpRecipient, nextBrevoKeyEnc, nextSmtpPassEnc, nextTelegramTokenEnc);
 
   // Never let the owner's newly saved login or OTP Gmail remain blocked
   if (newGmail) {
@@ -6218,13 +6241,116 @@ app.post('/api/admin/upload-apk', requireAdmin, (req, res) => {
   });
 });
 
+app.get('/api/admin/telegram/config', requireAdmin, (_req, res) => {
+  res.json(getTelegramConfigSummary());
+});
+
+app.put('/api/admin/telegram/config', requireAdmin, async (req, res) => {
+  try {
+    const rawToken = typeof req.body?.botToken === 'string' ? req.body.botToken : '';
+    const rawChatId = typeof req.body?.chatId === 'string' ? req.body.chatId : '';
+    const normalizedToken = normalizeTelegramBotToken(rawToken);
+    let normalizedChatId = normalizeTelegramChatId(rawChatId) || extractChatIdFromTelegramUrl(rawToken);
+
+    if (normalizedToken && !isValidTelegramBotToken(normalizedToken)) {
+      res.status(400).json({
+        error: 'সঠিক Telegram Bot Token বা API লিঙ্ক দিন (যেমন: 123456789:ABCdef...)।',
+      });
+      return;
+    }
+
+    const tokenToUse = normalizedToken || getSavedDbTelegramToken();
+    if (!tokenToUse) {
+      res.status(400).json({
+        error: 'প্রথমে Telegram Bot Token বা API লিঙ্ক পেস্ট করুন।',
+      });
+      return;
+    }
+
+    let detectedBotUsername = '';
+    if (!normalizedChatId) {
+      const detected = await detectTelegramChatId(tokenToUse);
+      if (detected.ok && detected.chatId) {
+        normalizedChatId = detected.chatId;
+        detectedBotUsername = detected.botUsername || '';
+      } else {
+        saveDbTelegramCredentials(normalizedToken || '', '');
+        checkpointDatabase('PASSIVE');
+        void syncDatabaseToCloudNow(db, DB_PATH);
+        res.status(400).json({
+          error:
+            detected.error ||
+            'Bot Token সেভ করা হয়েছে, কিন্তু Chat ID পাওয়া যায়নি। বটে Start চেপে আবার চেষ্টা করুন অথবা Chat ID লিখুন।',
+          tokenSaved: true,
+          botUsername: detected.botUsername || '',
+          telegramConfig: getTelegramConfigSummary(),
+          securitySummary: buildAdminSecuritySummaryPayload(),
+        });
+        return;
+      }
+    }
+
+    if (!isValidTelegramChatId(normalizedChatId)) {
+      res.status(400).json({
+        error: 'সঠিক Telegram Chat ID দিন (যেমন: 123456789 বা -100... অথবা @channel)।',
+      });
+      return;
+    }
+
+    saveDbTelegramCredentials(normalizedToken || '', normalizedChatId);
+    checkpointDatabase('PASSIVE');
+    const cloudSynced = await syncDatabaseToCloudNow(db, DB_PATH);
+    invalidateStoreCache();
+
+    const securitySummary = buildAdminSecuritySummaryPayload();
+    res.json({
+      success: true,
+      cloudSynced,
+      botUsername: detectedBotUsername,
+      telegramConfig: securitySummary.telegramConfig,
+      securitySummary,
+    });
+  } catch (err) {
+    logServerError('/api/admin/telegram/config PUT', err);
+    res.status(500).json({ error: 'টেলিগ্রাম সেটিংস সেভ করা যায়নি। আবার চেষ্টা করুন।' });
+  }
+});
+
+app.post('/api/admin/telegram/detect-chat-id', requireAdmin, async (req, res) => {
+  const rawToken = typeof req.body?.botToken === 'string' ? req.body.botToken : '';
+  const result = await detectTelegramChatId(rawToken);
+  res.status(result.ok ? 200 : 400).json(result);
+});
+
+app.delete('/api/admin/telegram/config', requireAdmin, async (_req, res) => {
+  try {
+    clearDbTelegramCredentials();
+    checkpointDatabase('PASSIVE');
+    const cloudSynced = await syncDatabaseToCloudNow(db, DB_PATH);
+    invalidateStoreCache();
+    const securitySummary = buildAdminSecuritySummaryPayload();
+    res.json({
+      success: true,
+      cloudSynced,
+      telegramConfig: securitySummary.telegramConfig,
+      securitySummary,
+    });
+  } catch (err) {
+    logServerError('/api/admin/telegram/config DELETE', err);
+    res.status(500).json({ error: 'টেলিগ্রাম সেটিংস মুছতে সমস্যা হয়েছে।' });
+  }
+});
+
 app.post('/api/admin/telegram/test', requireAdmin, async (_req, res) => {
   if (!isTelegramConfigured()) {
-    res.status(400).json({ error: 'TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID must be set in server environment Secrets.' });
+    res.status(400).json({
+      sent: false,
+      error: 'টেলিগ্রাম বট এখনো চালু হয়নি। “ওয়েবসাইট, পাসওয়ার্ড ও ব্যাকআপ” ট্যাবে Bot Token ও Chat ID সেভ করুন।',
+    });
     return;
   }
-  const sent = await sendTelegramAlert('support', 'Test notification from SHOPNEXA MERIDIAN STORE Admin Dashboard.');
-  res.json({ sent });
+  const result = await sendTelegramTestAlert();
+  res.status(result.sent ? 200 : 400).json(result);
 });
 
 const downloadTickets = new Map<string, { type: 'zip' | 'backup' | 'github-zip'; expiresAt: number }>();

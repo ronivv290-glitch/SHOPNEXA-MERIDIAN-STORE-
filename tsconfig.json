@@ -45,6 +45,10 @@
     "HomeScreenInstallModal*.tsx",
     "StoreContext*.tsx",
     "imageOptimizer*.ts",
-    "Header*.tsx"
+    "Header*.tsx",
+    "ShopnexaLogo*.tsx",
+    "telegram*.ts",
+    "* (*).ts",
+    "* (*).tsx"
   ]
 }
