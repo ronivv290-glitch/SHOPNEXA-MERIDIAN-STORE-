@@ -258,6 +258,15 @@ export function AdminDashboard() {
     hasEnvAdminPasscode?: boolean;
     otpRecipientEmail?: string;
     adminLoginEmailMasked?: string;
+    telegramConfig?: {
+      configured: boolean;
+      source: 'db' | 'env' | 'none';
+      maskedToken: string;
+      chatId: string;
+      hasDbToken: boolean;
+      hasDbConfig: boolean;
+      hasEnvConfig: boolean;
+    };
   } | null>(null);
   const [modeForm, setModeForm] = useState<{
     loginMode: 'password_gmail' | 'brevo_otp' | 'secret_code';
@@ -289,6 +298,13 @@ export function AdminDashboard() {
     currentPasscode: '',
   });
   const [smtpSaving, setSmtpSaving] = useState(false);
+  const [telegramForm, setTelegramForm] = useState({ botToken: '', chatId: '' });
+  const [showTelegramToken, setShowTelegramToken] = useState(false);
+  const [telegramSaving, setTelegramSaving] = useState(false);
+  const [telegramDetecting, setTelegramDetecting] = useState(false);
+  const [telegramTesting, setTelegramTesting] = useState(false);
+  const [telegramRemoving, setTelegramRemoving] = useState(false);
+  const [telegramStatusMsg, setTelegramStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [showCredCurrentPass, setShowCredCurrentPass] = useState(false);
   const [showCredNewPass, setShowCredNewPass] = useState(false);
   const [showCredGmail, setShowCredGmail] = useState(true);
@@ -552,6 +568,9 @@ export function AdminDashboard() {
         smtpFrom: prev.smtpFrom || sec.emailConfig?.smtpFrom || '',
       }));
       setTestEmailAddress((prev) => prev || sec.otpRecipientEmail || sec.emailConfig?.brevoFrom || sec.emailConfig?.smtpUser || '');
+      if (sec.telegramConfig?.chatId) {
+        setTelegramForm((prev) => ({ ...prev, chatId: prev.chatId || sec.telegramConfig?.chatId || '' }));
+      }
     }
     setAdminProducts(pr);
     setPmSubmissions(Array.isArray(pms) ? pms : []);
@@ -1201,6 +1220,171 @@ export function AdminDashboard() {
       await loadAllAdminData();
     } finally {
       setSmtpSaving(false);
+    }
+  };
+
+  const handleSaveTelegramConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!adminToken || telegramSaving) return;
+    setTelegramSaving(true);
+    setTelegramStatusMsg(null);
+    try {
+      const res = await fetch('/api/admin/telegram/config', {
+        method: 'PUT',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({
+          botToken: telegramForm.botToken.trim(),
+          chatId: telegramForm.chatId.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (data.securitySummary) setSecuritySummary(data.securitySummary);
+      if (data.telegramConfig?.chatId) {
+        setTelegramForm((prev) => ({ ...prev, chatId: data.telegramConfig.chatId }));
+      }
+      if (!res.ok) {
+        const errText =
+          translateApiMessage(data.error, language) ||
+          tr(language, 'Could not save Telegram bot settings.', 'টেলিগ্রাম বট সেটিংস সেভ করা যায়নি।');
+        setTelegramStatusMsg({ type: 'error', text: errText });
+        if (data.tokenSaved) {
+          setTelegramForm((prev) => ({ ...prev, botToken: '' }));
+        }
+        showToast(errText, 'error');
+        return;
+      }
+      setTelegramForm((prev) => ({ ...prev, botToken: '' }));
+      const okText = data.botUsername
+        ? tr(
+            language,
+            `Telegram Alert Bot activated (${data.botUsername})!`,
+            `টেলিগ্রাম অ্যালার্ট বট চালু হয়ে গেছে (${data.botUsername})!`
+          )
+        : tr(
+            language,
+            'Telegram Alert Bot saved & active!',
+            'টেলিগ্রাম অ্যালার্ট বট সেভ ও চালু হয়ে গেছে!'
+          );
+      setTelegramStatusMsg({ type: 'success', text: okText });
+      showToast(okText, 'success');
+      await Promise.all([loadAllAdminData(), refreshStore(true)]);
+    } catch {
+      const errText = tr(language, 'Network error. Please try again.', 'নেটওয়ার্ক সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+      setTelegramStatusMsg({ type: 'error', text: errText });
+      showToast(errText, 'error');
+    } finally {
+      setTelegramSaving(false);
+    }
+  };
+
+  const handleDetectTelegramChatId = async () => {
+    if (!adminToken || telegramDetecting) return;
+    setTelegramDetecting(true);
+    setTelegramStatusMsg(null);
+    try {
+      const res = await fetch('/api/admin/telegram/detect-chat-id', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({ botToken: telegramForm.botToken.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok || !data.chatId) {
+        const errText =
+          translateApiMessage(data.error, language) ||
+          tr(language, 'Chat ID not found yet. Open your bot and press Start.', 'Chat ID এখনো পাওয়া যায়নি। টেলিগ্রামে আপনার বট খুলে একবার Start চাপুন।');
+        setTelegramStatusMsg({ type: 'error', text: errText });
+        showToast(errText, 'error');
+        return;
+      }
+      setTelegramForm((prev) => ({ ...prev, chatId: String(data.chatId) }));
+      const okText = tr(
+        language,
+        `Found Chat ID: ${data.chatId}${data.chatTitle ? ` (${data.chatTitle})` : ''}. Click Save to activate!`,
+        `Chat ID পাওয়া গেছে: ${data.chatId}${data.chatTitle ? ` (${data.chatTitle})` : ''}। এখন “সেভ ও চালু করুন” বাটনে চাপ দিন!`
+      );
+      setTelegramStatusMsg({ type: 'success', text: okText });
+      showToast(okText, 'success');
+    } catch {
+      const errText = tr(language, 'Could not reach Telegram right now.', 'এখন টেলিগ্রামের সাথে সংযোগ করা যাচ্ছে না।');
+      setTelegramStatusMsg({ type: 'error', text: errText });
+      showToast(errText, 'error');
+    } finally {
+      setTelegramDetecting(false);
+    }
+  };
+
+  const handleTestTelegramAlert = async () => {
+    if (!adminToken || telegramTesting) return;
+    setTelegramTesting(true);
+    setTelegramStatusMsg(null);
+    try {
+      const res = await fetch('/api/admin/telegram/test', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          Authorization: `Bearer ${adminToken}`,
+        },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.sent) {
+        const okText = tr(language, 'Test alert sent to your Telegram!', 'আপনার টেলিগ্রামে টেস্ট অ্যালার্ট পাঠানো হয়েছে!');
+        setTelegramStatusMsg({ type: 'success', text: okText });
+        showToast(okText, 'success');
+      } else {
+        const errText =
+          translateApiMessage(data.error, language) ||
+          tr(language, 'Telegram bot not active yet.', 'টেলিগ্রাম বট এখনো চালু হয়নি।');
+        setTelegramStatusMsg({ type: 'error', text: errText });
+        showToast(errText, 'error');
+      }
+    } catch {
+      const errText = tr(language, 'Could not send test alert.', 'টেস্ট অ্যালার্ট পাঠানো যায়নি।');
+      setTelegramStatusMsg({ type: 'error', text: errText });
+      showToast(errText, 'error');
+    } finally {
+      setTelegramTesting(false);
+    }
+  };
+
+  const handleClearTelegramConfig = async () => {
+    if (!adminToken || telegramRemoving) return;
+    setTelegramRemoving(true);
+    setTelegramStatusMsg(null);
+    try {
+      const res = await fetch('/api/admin/telegram/config', {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          Authorization: `Bearer ${adminToken}`,
+        },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (data.securitySummary) setSecuritySummary(data.securitySummary);
+      if (!res.ok) {
+        const errText = translateApiMessage(data.error, language) || tr(language, 'Could not remove settings.', 'সেটিংস মুছতে সমস্যা হয়েছে।');
+        setTelegramStatusMsg({ type: 'error', text: errText });
+        showToast(errText, 'error');
+        return;
+      }
+      setTelegramForm({ botToken: '', chatId: '' });
+      const okText = tr(language, 'Saved Telegram bot settings removed.', 'সেভ করা টেলিগ্রাম বট সেটিংস মুছে ফেলা হয়েছে।');
+      setTelegramStatusMsg({ type: 'success', text: okText });
+      showToast(okText, 'success');
+      await refreshStore(true);
+    } finally {
+      setTelegramRemoving(false);
     }
   };
 
@@ -4873,13 +5057,22 @@ export function AdminDashboard() {
                       </label>
                     ))}
                   </div>
-                  <p className="text-[11px] text-zinc-600 bg-blue-50/70 border border-blue-200 px-3 py-2">
-                    {tr(
-                      language,
-                      'To receive instant bKash/Nagad Send Money TrxID & AI check alerts on your phone (outside the website), add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in Render Environment.',
-                      'কেউ বিকাশ/নগদ সেন্ড মানি TrxID দিলে সাথে সাথে ওয়েবসাইটের বাইরে আপনার মোবাইলে নোটিফিকেশন ও AI চেক রিপোর্ট পেতে Render Environment-এ TELEGRAM_BOT_TOKEN ও TELEGRAM_CHAT_ID যোগ করুন।'
-                    )}
-                  </p>
+                  <div className="text-[11px] text-zinc-700 bg-blue-50/70 border border-blue-200 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <p className="flex-1 min-w-[200px]">
+                      {tr(
+                        language,
+                        'Set up your Telegram Alert Bot directly inside the Dashboard — just paste your Bot Token or API link in “Website, Credentials & Backup” (no Render Environment needed).',
+                        'কোনো Render Environment ছাড়াই সরাসরি ড্যাশবোর্ডের “ওয়েবসাইট, পাসওয়ার্ড ও ব্যাকআপ” ট্যাবে গিয়ে Bot Token বা API লিঙ্ক বসিয়ে টেলিগ্রাম অ্যালার্ট বট চালু করতে পারবেন।'
+                      )}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setTab('settings')}
+                      className="px-3 py-1.5 bg-[#11245C] hover:bg-[#0B1A44] text-white font-semibold shrink-0"
+                    >
+                      {tr(language, 'Open Bot Setup', 'বট সেটিংস খুলুন')}
+                    </button>
+                  </div>
                   <button
                     type="button"
                     onClick={async () => {
@@ -5711,6 +5904,189 @@ export function AdminDashboard() {
                       {regenRecoveryBusy
                         ? tr(language, 'Generating...', 'তৈরি হচ্ছে...')
                         : tr(language, 'Generate 8 Recovery Codes', '৮টি রিকভারি কোড তৈরি করুন')}
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              {/* TELEGRAM ALERT BOT SETUP (No Render Env Needed) */}
+              <div className="bg-white text-zinc-900 border border-[#11245C]/25 p-6 space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-200 pb-3">
+                  <div className="flex items-start gap-3">
+                    <span className="w-10 h-10 bg-[#11245C] text-[#F1D58A] flex items-center justify-center shrink-0">
+                      <Send className="w-5 h-5" />
+                    </span>
+                    <div>
+                      <p className="text-[11px] font-semibold tracking-[0.18em] text-[#11245C] uppercase">
+                        {tr(language, 'Instant Phone Alerts', 'তাৎক্ষণিক মোবাইল অ্যালার্ট')}
+                      </p>
+                      <h3 className="font-display text-xl font-semibold text-zinc-900">
+                        {tr(language, 'Telegram Alert Bot Setup (Easy Link Paste)', 'টেলিগ্রাম অ্যালার্ট বট সেটিংস (শুধু লিঙ্ক বা টোকেন বসান)')}
+                      </h3>
+                      <p className="text-[11px] text-zinc-600 mt-0.5">
+                        {tr(
+                          language,
+                          'Receive new order, bKash/Nagad payment TrxID, customer & support alerts directly on your Telegram — encrypted & saved automatically.',
+                          'নতুন অর্ডার, বিকাশ/নগদ পেমেন্ট TrxID, নতুন ক্রেতা ও সাপোর্ট মেসেজের অ্যালার্ট সরাসরি আপনার টেলিগ্রামে পাবেন। আপনার টোকেন নিরাপদে এনক্রিপ্ট করে সার্ভার ডাটাবেজে সংরক্ষিত থাকবে।'
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className={`px-2.5 py-1 text-[11px] font-semibold border shrink-0 ${
+                      securitySummary?.telegramConfig?.configured
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : securitySummary?.telegramConfig?.hasDbToken
+                          ? 'bg-amber-50 text-amber-800 border-amber-200'
+                          : 'bg-zinc-100 text-zinc-600 border-zinc-200'
+                    }`}
+                  >
+                    {securitySummary?.telegramConfig?.configured
+                      ? securitySummary.telegramConfig.source === 'db'
+                        ? tr(language, 'Active (Saved in Dashboard)', 'চালু আছে (ড্যাশবোর্ড থেকে সেভ)')
+                        : tr(language, 'Active (Server Config)', 'চালু আছে (সার্ভার সেটিং)')
+                      : securitySummary?.telegramConfig?.hasDbToken
+                        ? tr(language, 'Token Saved — Needs Chat ID', 'টোকেন সেভ আছে — Chat ID বাকি')
+                        : tr(language, 'Not Connected Yet', 'এখনো চালু হয়নি')}
+                  </span>
+                </div>
+
+                <div className="bg-[#F5F7FA] border border-zinc-200 p-3 text-[11px] text-zinc-700 space-y-1">
+                  <p className="font-semibold text-zinc-900">
+                    {tr(language, 'Simple 3-Step Setup:', 'খুব সহজ ৩ ধাপে চালু করুন:')}
+                  </p>
+                  <p>{tr(language, '1. Open Telegram → search @BotFather → send /newbot → copy the Bot Token (or full Telegram API link).', '১. টেলিগ্রামে @BotFather লিখে সার্চ করুন → /newbot পাঠান → পাওয়া Bot Token (অথবা পুরো API লিঙ্ক) কপি করুন।')}</p>
+                  <p>{tr(language, '2. Open your newly created bot in Telegram and tap Start (send “Hi”).', '২. আপনার নতুন বটটি ওপেন করে Start বাটনে চাপ দিন (একটি “Hi” মেসেজ পাঠান)।')}</p>
+                  <p>{tr(language, '3. Paste the Token/Link below and click “Save & Activate Bot” — Chat ID will be detected automatically!', '৩. নিচে টোকেন বা API লিঙ্কটি পেস্ট করে “সেভ ও চালু করুন” বাটনে চাপ দিন — Chat ID অটো খুঁজে বসিয়ে নেবে!')}</p>
+                </div>
+
+                {securitySummary?.telegramConfig?.maskedToken && (
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-zinc-600 bg-emerald-50/60 border border-emerald-200 px-3 py-2">
+                    <span>
+                      <strong>{tr(language, 'Saved Token:', 'সেভ করা টোকেন:')}</strong>{' '}
+                      <span className="font-mono">{securitySummary.telegramConfig.maskedToken}</span>
+                    </span>
+                    {securitySummary.telegramConfig.chatId && (
+                      <span>
+                        <strong>{tr(language, 'Chat ID:', 'Chat ID:')}</strong>{' '}
+                        <span className="font-mono">{securitySummary.telegramConfig.chatId}</span>
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                <form onSubmit={handleSaveTelegramConfig} className="space-y-3 text-xs" autoComplete="off">
+                  <div className="grid md:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-zinc-700 font-semibold mb-1">
+                        {tr(language, 'Telegram Bot Token or API Link', 'টেলিগ্রাম Bot Token বা API লিঙ্ক')}
+                      </label>
+                      <div className="relative">
+                        <input
+                          type={showTelegramToken ? 'text' : 'password'}
+                          value={telegramForm.botToken}
+                          onChange={(e) => setTelegramForm({ ...telegramForm, botToken: e.target.value })}
+                          placeholder={
+                            securitySummary?.telegramConfig?.hasDbToken
+                              ? tr(language, 'Saved securely — leave blank to keep current', 'নিরাপদে সেভ আছে — পরিবর্তন না করলে খালি রাখুন')
+                              : '123456789:ABC... বা https://api.telegram.org/bot.../sendMessage'
+                          }
+                          className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 pr-14 focus:border-[#11245C] focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowTelegramToken((v) => !v)}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-[#11245C] hover:underline"
+                        >
+                          {showTelegramToken
+                            ? tr(language, 'Hide', 'লুকান')
+                            : tr(language, 'Show', 'দেখুন')}
+                        </button>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-zinc-700 font-semibold mb-1">
+                        {tr(language, 'Chat ID or Channel Link (Optional — Auto-Detect)', 'Chat ID বা চ্যানেল লিঙ্ক (ঐচ্ছিক — অটো খুঁজবে)')}
+                      </label>
+                      <input
+                        type="text"
+                        value={telegramForm.chatId}
+                        onChange={(e) => setTelegramForm({ ...telegramForm, chatId: e.target.value })}
+                        placeholder={tr(language, 'Leave blank for auto-detect, or 123456789 / @channel / t.me/...', 'খালি রাখলে অটো খুঁজবে, অথবা 123456789 / @channel / t.me/...')}
+                        className="w-full border border-zinc-300 bg-[#F5F7FA] text-zinc-900 placeholder:text-zinc-400 px-3 py-2 focus:border-[#11245C] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {telegramStatusMsg && (
+                    <div
+                      className={`px-3 py-2 text-[11px] font-medium border ${
+                        telegramStatusMsg.type === 'success'
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          : 'bg-red-50 text-red-700 border-red-200'
+                      }`}
+                    >
+                      {telegramStatusMsg.text}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                    <button
+                      type="submit"
+                      disabled={telegramSaving}
+                      className="px-4 py-2 bg-[#11245C] hover:bg-[#0B1A44] disabled:opacity-50 text-white text-xs font-semibold transition-colors"
+                    >
+                      {telegramSaving
+                        ? tr(language, 'Saving...', 'সেভ হচ্ছে...')
+                        : tr(language, 'Save & Activate Bot', 'টেলিগ্রাম বট সেভ ও চালু করুন')}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={telegramDetecting}
+                      onClick={handleDetectTelegramChatId}
+                      className="px-3.5 py-2 border border-[#11245C] text-[#11245C] hover:bg-[#11245C] hover:text-white disabled:opacity-50 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${telegramDetecting ? 'animate-spin' : ''}`} />
+                      <span>
+                        {telegramDetecting
+                          ? tr(language, 'Detecting...', 'খোঁজা হচ্ছে...')
+                          : tr(language, 'Auto-Detect Chat ID', 'অটো Chat ID খুঁজে নিন')}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={telegramTesting}
+                      onClick={handleTestTelegramAlert}
+                      className="px-3.5 py-2 border border-emerald-600 text-emerald-700 hover:bg-emerald-600 hover:text-white disabled:opacity-50 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>
+                        {telegramTesting
+                          ? tr(language, 'Sending...', 'পাঠানো হচ্ছে...')
+                          : tr(language, 'Send Test Alert', 'টেস্ট মেসেজ পাঠান')}
+                      </span>
+                    </button>
+                    {(securitySummary?.telegramConfig?.hasDbToken || securitySummary?.telegramConfig?.hasDbConfig) && (
+                      <button
+                        type="button"
+                        disabled={telegramRemoving}
+                        onClick={handleClearTelegramConfig}
+                        className="px-3 py-2 border border-red-300 text-red-600 hover:bg-red-50 disabled:opacity-50 text-xs font-semibold inline-flex items-center gap-1 transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>
+                          {telegramRemoving
+                            ? tr(language, 'Removing...', 'মুছছে...')
+                            : tr(language, 'Remove', 'মুছে ফেলুন')}
+                        </span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setTab('social')}
+                      className="text-[11px] font-semibold text-[#11245C] hover:underline ml-auto"
+                    >
+                      {tr(language, 'Choose Alert Types →', 'কোন কোন অ্যালার্ট আসবে ঠিক করুন →')}
                     </button>
                   </div>
                 </form>
