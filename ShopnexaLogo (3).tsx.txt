@@ -1,0 +1,104 @@
+import React from 'react';
+
+interface ShopnexaLogoProps {
+  size?: 'header' | 'splash';
+  surface?: 'dark' | 'light';
+}
+
+export function ShopnexaLogo({ size = 'header', surface = 'dark' }: ShopnexaLogoProps) {
+  const isSplash = size === 'splash';
+  const isDark = surface === 'dark';
+
+  return (
+    <span
+      className={`inline-flex items-center select-none max-w-full min-w-0 ${
+        isSplash ? 'gap-3 sm:gap-4 shrink-0' : 'gap-[clamp(4px,1.4vw,10px)] shrink'
+      }`}
+      aria-label="SHOPNEXA MERIDIAN STORE"
+    >
+      <span
+        className={`inline-flex items-center justify-center shrink-0 overflow-hidden ${
+          isDark
+            ? isSplash
+              ? 'bg-[#C4D0E5] border border-[#FFD230]/45 rounded-2xl p-1.5 shadow-xl shadow-black/35'
+              : 'bg-[#C4D0E5] border border-[#FFD230]/45 rounded-xl sm:rounded-2xl p-[clamp(2.5px,0.8vw,6px)] shadow-lg shadow-black/35'
+            : ''
+        }`}
+      >
+        <img
+          src="/shopnexa-bag-icon.png"
+          alt="SHOPNEXA MERIDIAN STORE Shopping Bag Logo"
+          className={
+            isSplash
+              ? 'h-16 w-16 sm:h-24 sm:w-24 object-contain shrink-0 mix-blend-multiply brightness-[0.95] contrast-[1.06]'
+              : 'h-[clamp(24px,8.2vw,36px)] w-[clamp(24px,8.2vw,36px)] md:h-8 md:w-8 xl:h-9 xl:w-9 object-contain shrink-0 mix-blend-multiply brightness-[0.95] contrast-[1.06]'
+          }
+        />
+      </span>
+
+      <span className="flex flex-col items-center justify-center leading-none min-w-0">
+        <span
+          className={`font-display font-extrabold tracking-[-0.025em] leading-[0.88] whitespace-nowrap ${
+            isSplash
+              ? 'text-[34px] sm:text-[52px]'
+              : 'text-[clamp(14px,calc(10vw_-_16.5px),25px)] md:text-[20px] xl:text-[25px]'
+          }`}
+        >
+          <span className={isDark ? 'text-white' : 'text-[#132441]'}>SHOP</span>
+          <span className={isDark ? 'text-[#FFD230]' : 'text-[#CA8A04]'}>NEXA</span>
+        </span>
+
+        <span
+          className={`flex items-center justify-center w-full whitespace-nowrap ${
+            isSplash
+              ? 'gap-2 mt-1'
+              : 'gap-[clamp(2px,0.85vw,6px)] mt-[clamp(1.5px,0.4vw,3px)]'
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className={`${isDark ? 'bg-white/90' : 'bg-[#132441]'} rounded-full shrink-0 ${
+              isSplash
+                ? 'h-[3px] w-6 sm:w-8'
+                : 'h-[clamp(1px,0.35vw,2px)] w-[clamp(4px,1.6vw,14px)] md:w-2.5 xl:w-3.5'
+            }`}
+          />
+          <span
+            className={`font-brand font-black uppercase ${isDark ? 'text-white' : 'text-[#132441]'} leading-none ${
+              isSplash
+                ? 'text-[22px] sm:text-[32px] tracking-[0.05em]'
+                : 'text-[clamp(9px,calc(9vw_-_18.9px),17.5px)] md:text-[13.5px] xl:text-[17.5px] tracking-[clamp(0.01em,0.06vw,0.05em)]'
+            }`}
+          >
+            MERIDIAN STORE
+          </span>
+          <span
+            aria-hidden="true"
+            className={`${isDark ? 'bg-white/90' : 'bg-[#132441]'} rounded-full shrink-0 ${
+              isSplash
+                ? 'h-[3px] w-6 sm:w-8'
+                : 'h-[clamp(1px,0.35vw,2px)] w-[clamp(4px,1.6vw,14px)] md:w-2.5 xl:w-3.5'
+            }`}
+          />
+        </span>
+
+        <svg
+          viewBox="0 0 220 14"
+          className={`w-full overflow-visible ${
+            isSplash ? 'h-[10px] sm:h-[13px] mt-1.5' : 'h-[clamp(3.5px,1.1vw,6px)] mt-[clamp(1.5px,0.35vw,2.5px)]'
+          }`}
+          aria-hidden="true"
+        >
+          <path
+            d="M2 12 C62 1, 152 0, 210 6 C150 3, 66 5, 2 12 Z"
+            fill={isDark ? '#FFFFFF' : '#132441'}
+          />
+          <path
+            d="M36 13 C88 4, 158 4, 218 9 C158 7, 92 8, 36 13 Z"
+            fill={isDark ? '#FFD230' : '#CA8A04'}
+          />
+        </svg>
+      </span>
+    </span>
+  );
+}
